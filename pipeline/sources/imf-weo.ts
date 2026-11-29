@@ -28,7 +28,7 @@ const source: Source = {
   staleAfter: 200 * DAY,
   enabled: 'waits for the IMF to allow scheduled downloads',
   attribution: 'International Monetary Fund, World Economic Outlook',
-  licence: 'IMF terms of use (permission for scheduled downloads requested)',
+  licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit',
   async fetch(ctx) {
     const base = ctx.env.IMF_DATAMAPPER_BASE ?? 'https://www.imf.org/external/datamapper/api/v1';
     const list = await getJson<{ countries?: Record<string, unknown> }>(ctx.http, `${base}/countries`);

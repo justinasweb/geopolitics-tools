@@ -176,6 +176,10 @@ drops by itself once Ember's own other-fossil share for Costa Rica 2024 is above
 
 The This week shipping card and its "chokepoints below normal" count stay off while PortWatch is imported by hand once a month (D22): they turn on when PortWatch data arrives at least weekly (the IMF's permission for scheduled downloads, asked again 22 Nov 2026).
 
+### IMF permission: scheduled downloads (raised 29 Nov 2026)
+
+The IMF's permission of 28 Nov 2026 (Publications, Rights and Permissions) covers non-commercial reuse of the World Economic Outlook (via DataMapper) and IMF PortWatch, with the dataset credited and linked. As recorded, it does not say in so many words that scheduled API downloads are fine, so the WEO and PortWatch fetchers stay off and both are still imported by hand. If the email does cover scheduled downloads, switching them on would also turn on the This week shipping card (above). It also does not cover downloads of the data: both stay "shown only".
+
 ## Launch review leftovers (raised 5 Nov 2026)
 
 - **G7 and Russia (decided 5 Nov 2026).** Russia joins in 1998, as the G8, per the G7 Research Group

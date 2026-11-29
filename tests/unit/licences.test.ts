@@ -61,6 +61,20 @@ describe('licence table', () => {
     expect(sourceLinksHtml('Orbital data from CelesTrak')).toBe('Orbital data from <a href="https://celestrak.org" rel="noopener">CelesTrak</a>');
   });
 
+  it('names the IMF dataset and links its IMF page in every IMF source line', async () => {
+    const { creditName, sourceName } = await import('../../src/lib/data.ts');
+    const { sourcePieces } = await import('../../src/lib/source-links.ts');
+    const { SOURCE_SHORT } = await import('../../src/i18n/pages.en.ts');
+    const { CHOKEPOINTS_TEXT: X } = await import('../../src/i18n/chokepoints.en.ts');
+    const weo = 'https://www.imf.org/en/Publications/SPROLLs/world-economic-outlook-databases';
+    for (const l of LICENCES.filter((r) => r.source === 'imf-weo' || r.source === 'portwatch')) expect(l.status, l.source).toBe('checked');
+    const links = (t: string) => sourcePieces(t).filter((p) => p.href).map((p) => [p.text, p.href]);
+    for (const t of [creditName('imf-weo'), sourceName('imf-weo'), SOURCE_SHORT['imf-weo'], 'IMF World Economic Outlook, October 2026'])
+      expect(links(t), t).toEqual([['IMF World Economic Outlook', weo]]);
+    for (const t of [creditName('portwatch'), SOURCE_SHORT.portwatch, X.source, 'UN Global Platform; IMF PortWatch (portwatch.imf.org)'])
+      expect(links(t), t).toEqual([['IMF PortWatch', 'https://portwatch.imf.org/']]);
+  });
+
   it('matches docs/licences.md (regenerate with node scripts/licence-table.ts > docs/licences.md)', () => {
     expect(readFileSync(new URL('../../docs/licences.md', import.meta.url), 'utf8')).toBe(licenceTable());
   });

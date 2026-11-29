@@ -26,7 +26,7 @@ const source: Source = {
   staleAfter: 10 * DAY,
   enabled: 'waits for the IMF to allow scheduled downloads',
   attribution: 'UN Global Platform; IMF PortWatch (portwatch.imf.org)',
-  licence: 'IMF terms of use (permission for scheduled downloads requested)',
+  licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit',
   async fetch(ctx) {
     const base = ctx.env.PORTWATCH_BASE ?? BASE;
     const query = async (service: string, params: Record<string, string>) => {

@@ -73,8 +73,8 @@ export const IMPORTED: ImportedSource[] = [
   { id: 'aiddata', name: 'AidData Chinese development finance', attribution: 'AidData, Global Chinese Development Finance Dataset 3.0', licence: 'ODC-By 1.0', release: 'every few years' },
   { id: 'usgs-minerals', name: 'USGS Mineral Commodity Summaries', attribution: 'U.S. Geological Survey, Mineral Commodity Summaries', licence: 'Public domain (US government work)', release: 'each January' },
   { id: 'fas-forces', name: 'FAS Status of World Nuclear Forces, current table', attribution: 'Federation of American Scientists, Status of World Nuclear Forces', licence: 'CC BY 4.0', release: 'about twice a year (copied by hand from the FAS page)' },
-  { id: 'imf-weo', name: 'IMF World Economic Outlook', attribution: 'International Monetary Fund, World Economic Outlook', licence: 'IMF terms: reuse with credit (downloaded by hand; scheduled downloads need permission)', release: 'each April and October' },
-  { id: 'portwatch', name: 'IMF PortWatch chokepoints', attribution: 'UN Global Platform; IMF PortWatch (portwatch.imf.org)', licence: 'IMF terms: reuse with credit (downloaded by hand; scheduled downloads need permission)', release: 'monthly, downloaded by hand', staleAfter: 45 * DAY },
+  { id: 'imf-weo', name: 'IMF World Economic Outlook', attribution: 'International Monetary Fund, World Economic Outlook', licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit (downloaded by hand)', release: 'each April and October' },
+  { id: 'portwatch', name: 'IMF PortWatch chokepoints', attribution: 'UN Global Platform; IMF PortWatch (portwatch.imf.org)', licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit (downloaded by hand)', release: 'monthly, downloaded by hand', staleAfter: 45 * DAY },
   { id: 'treasury-history', name: 'US Treasury holdings by country, history', attribution: 'U.S. Department of the Treasury, Treasury International Capital (TIC) system', licence: 'Public domain (US government work)', release: 'built once from the historical tables' },
 ];
 
