@@ -1,5 +1,5 @@
 // IMF PortWatch chokepoints (portwatch/chokepoints.json and chokepoints_daily.json, ArcGIS
-// { features: [{ attributes }] }), fetched or imported by hand (D22). Each chokepoint gets its daily transits for the
+// { features: [{ attributes }] }), fetched daily (D22). Each chokepoint gets its daily transits for the
 // last 365 days, with each day's usual range; a 7-day average against the same week in the three years before, and a
 // status from it; the
 // vessel mix of the last 30 days; and its ships and estimated cargo by vessel type for each day.

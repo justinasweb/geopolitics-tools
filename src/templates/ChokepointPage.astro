@@ -15,7 +15,7 @@ import '../styles/atlas/keyfigure.css';
 import '../styles/atlas/table.css';
 import '../styles/atlas/place.css';
 import { CHOKEPOINTS_TEXT as X, changeCell, count, dayRange, ofCount, ships, tonnes, yearsText } from '../i18n/chokepoints.en';
-import { FEW, chokepointBySlug, descriptionLine, fewCrossings, importedOn, lastWeek, liveChokepoints, months, nearest, statusLine, tankerShare, typeCounts, weekByYear } from '../lib/chokepoints';
+import { FEW, chokepointBySlug, descriptionLine, fewCrossings, fetchedOn, lastWeek, liveChokepoints, months, nearest, statusLine, tankerShare, typeCounts, weekByYear } from '../lib/chokepoints';
 import { VESSEL_TYPES } from '../adapters/portwatch';
 import { creditLine } from '../lib/data';
 import { cutWords, formatDate, formatPartialDate, formatShare } from '../lib/format';
@@ -32,8 +32,8 @@ const path = route(key)!.path;
 const url = new URL(path, Astro.site).href;
 const last = formatDate(c.lastDate!);
 const first = formatDate(c.series[0].date);
-const imported = importedOn();
-const updated = imported ? X.imported(formatDate(imported)) : undefined;
+const fetched = fetchedOn();
+const updated = fetched ? X.fetched(formatDate(fetched)) : undefined;
 const week = X.week(c.lastDate!);
 const line = statusLine(c);
 const title = X.placeTitle(c.name);
@@ -68,7 +68,7 @@ const related = [
 const description = cutWords(descriptionLine(c), 160);
 const cite = `${creditLine('portwatch')}, ${X.dataTo(last)}.`;
 ---
-<Page title={title} description={description} footer={X.footer} hub="security" container="mv" image={route(key)!.image}
+<Page title={title} description={description} hub="security" container="mv" image={route(key)!.image}
   jsonld={[breadcrumbs(crumbs.map((x) => ({ label: x.label, href: x.href })))]}>
   <div class="gt-mvhead">
     <Breadcrumbs items={crumbs} />

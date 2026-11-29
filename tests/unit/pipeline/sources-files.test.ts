@@ -1,5 +1,5 @@
 // The zip and Excel readers, and the fetchers that need them or answer in bulk: FAOSTAT, the
-// Pink Sheet, UK sanctions, submarine cables, and the IMF sources (switched off). No network.
+// Pink Sheet, UK sanctions, submarine cables, and the IMF sources. No network.
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,13 +15,13 @@ import pinksheet, { FILES, findLink, norm } from '../../../pipeline/sources/pink
 import portwatch from '../../../pipeline/sources/portwatch.ts';
 import ukSanctions from '../../../pipeline/sources/uk-sanctions.ts';
 import M49_ISO3 from '../../../pipeline/reference/m49-iso3.json';
+import { PLACES } from '../../../src/lib/places.ts';
 import { ctxFor, fakeHttp, makeXlsx, makeZip } from './helpers.ts';
 
 const body = (r: FetchResult, name: string) => {
   const f = r.files.find((x) => x.name === name)!;
   return typeof f.body === 'string' ? f.body : new TextDecoder().decode(f.body);
 };
-const iso = (i: number) => String.fromCharCode(65 + (i % 26), 65 + (Math.floor(i / 26) % 26), 65 + Math.floor(i / 676));
 
 describe('zip and xlsx', () => {
   it('unpacks in memory and streams one entry from disk', async () => {
@@ -194,44 +194,71 @@ describe('faostat', () => {
   });
 });
 
-describe('IMF sources (switched off)', () => {
-  it('are off until the IMF answers', () => {
-    expect(imfWeo.enabled).toMatch(/IMF/);
-    expect(portwatch.enabled).toMatch(/IMF/);
+describe('IMF sources (scheduled since the permission of 28 Nov 2026)', () => {
+  it('are on: WEO weekly, PortWatch daily', () => {
+    expect(imfWeo.enabled).toBe(true);
+    expect(portwatch.enabled).toBe(true);
+    expect(imfWeo.every).toBe(7 * 24);
+    expect(portwatch.every).toBeLessThanOrEqual(24);
   });
 
-  it('imf-weo keeps countries and drops groups', async () => {
-    const countries = Object.fromEntries(Array.from({ length: 190 }, (_, i) => [iso(i), { label: `C${i}` }]));
-    const values = (code: string) => ({ values: { [code]: { ...Object.fromEntries(Object.keys(countries).map((c) => [c, { 2024: 1, 2031: 2 }])), WEOWORLD: { 2024: 9 } } } });
-    const r = await imfWeo.fetch(ctxFor(fakeHttp([[/countries$/, () => ({ countries })], [/v1\/(\w+)$/, (u) => values(u.split('/').pop()!)]])));
-    expect(r.files.map((f) => f.name)).toEqual(['NGDP_RPCH.json', 'PCPIPCH.json', 'GGXWDG_NGDP.json', 'GGXCNL_NGDP.json', 'LUR.json', 'BCA_NGDPD.json']);
-    const lur = JSON.parse(body(r, 'LUR.json'));
-    expect(Object.keys(lur.values.LUR)).toHaveLength(190);
-    expect(lur.values.LUR.WEOWORLD).toBeUndefined();
+  // Real ISO3 codes, so the codes.csv matcher keeps them; a country group and a fiscal-year country too.
+  const codes = PLACES.filter((p) => p.iso3 && /^[A-Z]{3}$/.test(p.iso3)).map((p) => p.iso3!).slice(0, 120);
+  const YEARS = Array.from({ length: 12 }, (_, i) => String(2020 + i));
+  const sdmx = (indicator: string) => toCsv([
+    ['STRUCTURE[;]', 'STRUCTURE_ID', 'ACTION', 'COUNTRY', 'INDICATOR', 'FREQUENCY', 'TIME_PERIOD', 'OBS_VALUE', 'PUBLICATION_DATE', 'LATEST_ACTUAL_ANNUAL_DATA'],
+    ...[...codes, 'G001'].flatMap((c, i) => YEARS.map((y) => ['dataflow', 'IMF.RES:WEO(9.0.0)', 'R', c, indicator, 'A', y, String(i + 0.123456), '2026-10-13T02:00:00Z', i === 1 ? 'FY2024/25' : '2025'])),
+  ]);
+
+  it('imf-weo reads the SDMX CSV as the portal download: release, each row’s last actual year, no groups', async () => {
+    const calls: string[] = [];
+    const r = await imfWeo.fetch(ctxFor(fakeHttp([[/IMF\.RES\/WEO\/%2B\/\*\.(\w+)\.A/, (u) => sdmx(u.match(/\*\.(\w+)\.A/)![1])]], calls)));
+    expect(calls).toHaveLength(3);
+    expect(new URL(calls[0]).searchParams.get('attributes')).toBe('LATEST_ACTUAL_ANNUAL_DATA,PUBLICATION_DATE');
+    expect(r.files.map((f) => f.name)).toEqual(['GGXWDG_NGDP.json', 'GGXCNL_NGDP.json', 'BCA_NGDPD.json', 'release.json']);
+    const debt = JSON.parse(body(r, 'GGXWDG_NGDP.json')).values.GGXWDG_NGDP;
+    expect(Object.keys(debt)).toHaveLength(codes.length);
+    expect(debt.G001).toBeUndefined();
+    expect(debt[codes[0]]).toEqual(Object.fromEntries(YEARS.map((y) => [y, 0.123456])));
+    const release = JSON.parse(body(r, 'release.json'));
+    expect(release).toMatchObject({ release: 'October 2026', lastActual: 2025 });
+    expect(release.byCountry.BCA_NGDPD[codes[1]]).toBe(2024);
     expect(r.dataTo).toBe('2031');
   });
 
-  it('portwatch saves the chokepoints and their daily rows in the ArcGIS format, dates as days', async () => {
-    const t0 = Date.UTC(2025, 8, 1);
-    const daily = (i: number) => ({ attributes: { date: t0 + Math.floor(i / 28) * 86_400_000, year: 2025, portid: `chokepoint${i % 28}`, portname: 'Suez Canal', n_total: 50 } });
+  it('imf-weo refuses an answer without the last actual year', async () => {
+    const bare = (i: string) => sdmx(i).replace(/,LATEST_ACTUAL_ANNUAL_DATA/, ',OTHER');
+    await expect(imfWeo.fetch(ctxFor(fakeHttp([[/WEO/, (u) => bare(u.match(/\*\.(\w+)\.A/)![1])]])))).rejects.toThrow(/missing columns: LATEST_ACTUAL_ANNUAL_DATA/);
+  });
+
+  const points = Array.from({ length: 28 }, (_, i) => ({ attributes: { portid: `chokepoint${i}`, portname: 'Suez Canal', fullname: 'Suez Canal', lat: 30, lon: 32, vessel_count_RoRo: 1.5 } }));
+
+  it('portwatch saves the chokepoints and four years and 40 days of daily rows in the ArcGIS format, dates as days', async () => {
+    const t0 = Date.UTC(2022, 0, 1);
+    const days = Math.round((Date.UTC(2026, 9, 9) - t0) / 86_400_000) + 1;
+    const all = days * 28;
+    const daily = (i: number) => ({ attributes: { date: t0 + Math.floor(i / 28) * 86_400_000, portid: `chokepoint${i % 28}`, portname: 'Suez Canal', n_total: 50, capacity: 1000 } });
     const calls: string[] = [];
     const r = await portwatch.fetch(ctxFor(fakeHttp([
-      [/chokepoints_database/, () => ({ features: Array.from({ length: 28 }, (_, i) => ({ attributes: { portid: `chokepoint${i}`, portname: 'Suez Canal', lat: 30, lon: 32 } })) })],
+      [/chokepoints_database/, () => ({ features: points })],
       [/Daily_Chokepoints_Data/, (u) => {
         const off = Number(new URL(u).searchParams.get('resultOffset'));
-        return { features: Array.from({ length: off < 10_000 ? 2000 : 1300 }, (_, i) => daily(off + i)), exceededTransferLimit: off < 10_000 };
+        const n = Math.min(5000, all - off);
+        return { features: Array.from({ length: n }, (_, i) => daily(off + i)), exceededTransferLimit: off + n < all };
       }],
     ], calls)));
-    expect(calls.filter((c) => c.includes('Daily'))).toHaveLength(6);
-    expect(new URL(calls[1]).searchParams.get('where')).toBe('year >= 2025');
-    const saved = JSON.parse(body(r, 'chokepoints_daily.json'));
-    expect(saved.features[0].attributes).toEqual({ date: '2025-09-19', portid: 'chokepoint0', portname: 'Suez Canal', n_total: 50 });
-    expect(JSON.parse(body(r, 'chokepoints.json')).features).toHaveLength(28);
+    expect(new URL(calls.find((c) => c.includes('Daily'))!).searchParams.get('where')).toBe('year >= 2022');
+    const saved = JSON.parse(body(r, 'chokepoints_daily.json')).features.map((f: { attributes: Record<string, unknown> }) => f.attributes);
+    expect(saved[0]).toMatchObject({ date: '2022-08-30', portid: 'chokepoint0', portname: 'Suez Canal', n_total: 50, capacity: 1000 });
+    expect(saved.at(-1).date).toBe('2026-10-09');
+    const pts = JSON.parse(body(r, 'chokepoints.json')).features;
+    expect(pts).toHaveLength(28);
+    expect(pts[0].attributes).toMatchObject({ lat: 30, lon: 32, vessel_count_roro: 1.5 });
     expect(r.dataTo).toBe('2026-10-09');
   });
 
-  it('portwatch refuses chokepoints without an id, a name or coordinates', async () => {
-    const points = Array.from({ length: 28 }, (_, i) => ({ attributes: { portid: `chokepoint${i}`, portname: 'Suez Canal', latitude: 30, longitude: 32 } }));
-    await expect(portwatch.fetch(ctxFor(fakeHttp([[/chokepoints_database/, () => ({ features: points })]])))).rejects.toThrow(/chokepoints lack "lat"/);
+  it('portwatch refuses chokepoints without coordinates', async () => {
+    const bad = points.map(({ attributes: a }) => ({ attributes: { portid: a.portid, portname: a.portname, latitude: 30 } }));
+    await expect(portwatch.fetch(ctxFor(fakeHttp([[/chokepoints_database/, () => ({ features: bad })]])))).rejects.toThrow(/no position in degrees/);
   });
 });

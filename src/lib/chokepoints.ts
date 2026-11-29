@@ -1,9 +1,7 @@
 // The chokepoints view (/chokepoints) and pages (/chokepoints/{slug}), from IMF PortWatch's daily transits
-// (src/adapters/portwatch.ts), imported by hand once a month (D22). They are live while the imported files are in the
-// snapshot and under 45 days old (the import's `staleAfter`, pipeline/sources/imported.ts): monthly figures any older
-// would not say what "the last 7 days" means. Every sentence and figure here comes with its last data day.
+// (src/adapters/portwatch.ts), fetched daily (D22). They are live while PortWatch's files are in the snapshot and
+// were fetched in the last 45 days: figures any older would not say what "the last 7 days" means. Every sentence and figure here comes with its last data day.
 import { chokepoints, sameDaysBefore, VESSEL_TYPES, yearsBefore, type Chokepoint, type Status, type VesselType } from '../adapters/portwatch.ts';
-import { IMPORTED } from '../../pipeline/sources/imported.ts';
 import { CHOKEPOINTS_TEXT as T, changeWords, count, dayRange, daysBefore, ships, yearsText } from '../i18n/chokepoints.en.ts';
 import { data, shared } from './data.ts';
 import { DESCRIPTION_MAX } from './format.ts';
@@ -13,20 +11,20 @@ const all = shared(chokepoints);
 /** The order statuses are listed in: furthest below first. */
 export const STATUSES: Status[] = ['disrupted', 'below', 'normal', 'above', 'unknown'];
 
-/** How long an import stays current, in hours (45 days). */
-export const FRESH_HOURS = IMPORTED.find((s) => s.id === 'portwatch')?.staleAfter ?? 45 * 24;
+/** How long a fetch stays current, in hours (45 days). */
+export const FRESH_HOURS = 45 * 24;
 
-/** Whether an import made at `importedAt` is current in a snapshot made at `created`: under 45 days old. */
-export const freshImport = (importedAt: string | undefined, created: string, hours = FRESH_HOURS) =>
-  !!importedAt && (Date.parse(created) - Date.parse(importedAt)) / 3_600_000 <= hours;
+/** Whether a fetch made at `fetchedAt` is current in a snapshot made at `created`: under 45 days old. */
+export const freshFetch = (fetchedAt: string | undefined, created: string, hours = FRESH_HOURS) =>
+  !!fetchedAt && (Date.parse(created) - Date.parse(fetchedAt)) / 3_600_000 <= hours;
 
 let cache: Chokepoint[] | null = null;
-/** Every chokepoint with a page, by name; none while the import is missing or older than 45 days. */
+/** Every chokepoint with a page, by name; none while PortWatch's files are missing or fetched over 45 days ago. */
 export function liveChokepoints(): Chokepoint[] {
   if (cache) return cache;
   const d = data();
   const list = all();
-  const fresh = freshImport(d.snapshot.sources.portwatch?.fetched, d.snapshot.created);
+  const fresh = freshFetch(d.snapshot.sources.portwatch?.fetched, d.snapshot.created);
   const out = list && fresh ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'en')) : [];
   const seen = new Map<string, string>();
   for (const c of out) {
@@ -39,8 +37,8 @@ export function liveChokepoints(): Chokepoint[] {
 
 export const chokepointBySlug = (slug: string) => liveChokepoints().find((c) => c.slug === slug);
 
-/** When the site imported PortWatch's files, and the last day they cover. */
-export const importedOn = () => data().snapshot.sources.portwatch?.fetched;
+/** When the site last fetched PortWatch's files, and the last day they cover. */
+export const fetchedOn = () => data().snapshot.sources.portwatch?.fetched;
 export const lastDataDay = () => liveChokepoints().map((c) => c.lastDate).filter((d): d is string => !!d).sort().at(-1) ?? null;
 
 /** The chokepoints furthest below their usual level first; no data last. */

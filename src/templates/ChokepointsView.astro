@@ -17,7 +17,7 @@ import '../styles/atlas/table.css';
 import '../styles/atlas/tools.css';
 import '../styles/atlas/place.css';
 import { CHOKEPOINTS_TEXT as X, changeCell, ships } from '../i18n/chokepoints.en';
-import { STATUSES, commonYears, importedOn, lastDataDay, liveChokepoints, ranked, statusCounts, viewLede } from '../lib/chokepoints';
+import { STATUSES, commonYears, fetchedOn, lastDataDay, liveChokepoints, ranked, statusCounts, viewLede } from '../lib/chokepoints';
 import { creditLine } from '../lib/data';
 import { formatDate } from '../lib/format';
 import { hubCrumb, live, route } from '../lib/routes';
@@ -32,9 +32,9 @@ const counts = statusCounts();
 const lastDay = lastDataDay()!;
 const last = formatDate(lastDay);
 const week = X.week(lastDay);
-const imported = importedOn();
+const fetched = fetchedOn();
 const answer = viewLede()!;
-const sourceParts = [X.dataTo(last), ...(imported ? [X.imported(formatDate(imported))] : [])];
+const sourceParts = [X.dataTo(last), ...(fetched ? [X.fetched(formatDate(fetched))] : [])];
 const below = list.filter((c) => c.status === 'below' || c.status === 'disrupted');
 const furthest = Math.max(...below.map((c) => -c.change!), 0.01);
 const pageOf = (slug: string) => live(`view:chokepoints:${slug}`)?.path;
@@ -46,7 +46,7 @@ const related = [
   ...(live('tool:supply-chains:oil') ? [{ href: live('tool:supply-chains:oil')!.path, name: X.oilChain, note: X.chain }] : []),
 ];
 ---
-<Page title={X.title} description={X.description(liveChokepoints().length, last)} footer={X.footer} hub="security" container="mv" image={route(key)!.image}
+<Page title={X.title} description={X.description(liveChokepoints().length, last)} hub="security" container="mv" image={route(key)!.image}
   jsonld={[breadcrumbs(crumbs.map((c) => ({ label: c.label, href: c.href })))]}>
   <div class="gt-mvhead">
     <Breadcrumbs items={crumbs} />

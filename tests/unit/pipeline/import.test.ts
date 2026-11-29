@@ -39,6 +39,9 @@ const SAMPLES: Record<string, string> = {
   'usgs': 'usgs/MCS2026_Commodities_Data.csv',
   'treasury-history': 'treasury/mfh_history.csv',
   'fas-forces': 'fas-forces/status-world-nuclear-forces.csv',
+};
+/** Layouts the IMF fetchers' checks read (imf-weo-file.ts, portwatch-file.ts), from the retired hand imports. */
+const IMF_SAMPLES: Record<string, string> = {
   // Made from the prototype's WEO sample in the layout of the IMF's "By Countries" table.
   'imf-weo': '../imports/WEOOct2026all.xls',
   // PortWatch's two downloads in their November 2026 layout: the real ids, names and positions, made-up counts.
@@ -77,7 +80,7 @@ describe('import kinds', () => {
   });
 
   it('writes the WEO table as the API fetcher’s files, with the release and each row’s last actual year', async () => {
-    const text = fixture(SAMPLES['imf-weo']);
+    const text = fixture(IMF_SAMPLES['imf-weo']);
     const { files, rows } = weoFiles(await readInput('WEOOct2026all.xls', enc(text)), 'WEOOct2026all.xls', {});
     expect(files.map((f) => f.name)).toEqual(['GGXWDG_NGDP.json', 'GGXCNL_NGDP.json', 'BCA_NGDPD.json', 'release.json']);
     const debt = JSON.parse(files[0].body as string);
@@ -114,20 +117,20 @@ describe('import kinds', () => {
   });
 
   it('reads the WEO release from the file name when the table has no footer, and refuses the wrong table', async () => {
-    const text = fixture(SAMPLES['imf-weo']).replace(/International Monetary Fund.*\n/, '');
+    const text = fixture(IMF_SAMPLES['imf-weo']).replace(/International Monetary Fund.*\n/, '');
     const input = await readInput('x.xls', enc(text));
     expect(JSON.parse(weoFiles(input, 'WEOApr2027all.xls', {}).files[3].body as string).release).toBe('April 2027');
     expect(() => weoFiles(input, 'download.xls', {})).toThrow(/which WEO release/);
     const wrong = await readInput('x.csv', enc('ISO,Country\nUSA,United States'));
     expect(() => weoFiles(wrong, 'WEOOct2026all.csv', {})).toThrow(/missing columns: WEO Subject Code/);
-    const half = fixture(SAMPLES['imf-weo']).split('\n').filter((l, i) => i === 0 || !/\t[A-M][A-Z]{2}\t/.test(l)).join('\n');
+    const half = fixture(IMF_SAMPLES['imf-weo']).split('\n').filter((l, i) => i === 0 || !/\t[A-M][A-Z]{2}\t/.test(l)).join('\n');
     const prev = { 'GGXWDG_NGDP.json': fixture('imf/GGXWDG_NGDP.json') };
     expect(() => weoFiles({ text: half }, 'WEOOct2026all.xls', prev)).toThrow(/only|values now against/);
   });
 
   it('writes PortWatch’s two downloads as the ArcGIS fetcher’s files, which the adapter reads', async () => {
-    const points = portwatchPoints(await readInput('p.csv', enc(fixture(SAMPLES['portwatch-points']))), 'p.csv', {});
-    const daily = portwatchDaily(await readInput('d.csv', enc(fixture(SAMPLES['portwatch-daily']))), 'd.csv', {});
+    const points = portwatchPoints(await readInput('p.csv', enc(fixture(IMF_SAMPLES['portwatch-points']))), 'p.csv', {});
+    const daily = portwatchDaily(await readInput('d.csv', enc(fixture(IMF_SAMPLES['portwatch-daily']))), 'd.csv', {});
     expect(points.files.map((f) => f.name)).toEqual(['chokepoints.json']);
     expect(daily.files.map((f) => f.name)).toEqual(['chokepoints_daily.json']);
     const meta = JSON.parse(points.files[0].body as string);
@@ -161,8 +164,8 @@ describe('import kinds', () => {
   });
 
   it('refuses a PortWatch file without its columns, with too few chokepoints, without positions or far smaller than the last', async () => {
-    const pts = fixture(SAMPLES['portwatch-points']);
-    const daily = fixture(SAMPLES['portwatch-daily']);
+    const pts = fixture(IMF_SAMPLES['portwatch-points']);
+    const daily = fixture(IMF_SAMPLES['portwatch-daily']);
     expect(() => portwatchDaily({ text: pts }, 'p.csv', {})).toThrow(/missing columns: date, n_total; is this PortWatch's "Daily Chokepoints Data" download\?/);
     expect(() => portwatchPoints({ text: daily }, 'd.csv', {})).toThrow(/missing columns: lat, lon/);
     expect(() => portwatchPoints({ text: pts.replace(/^(.*?)\blat,lon\b/m, '$1latx,lonx') }, 'p.csv', {})).toThrow(/missing columns: lat, lon/);
@@ -302,38 +305,19 @@ describe('importing into the stores', () => {
     expect(Object.keys(snap.sources.wpp.files).sort()).toEqual(['population_by_age.csv', 'total_population.csv']);
   });
 
-  it('saves the WEO table as four files, and the hourly run with the switched-off WEO fetcher leaves them alone', async () => {
-    const stores = tempStores();
-    const r = await importFile(base(stores, 'imf-weo', join(FIXTURES, SAMPLES['imf-weo'])));
-    expect(r).toMatchObject({ source: 'imf-weo', file: 'GGXWDG_NGDP.json, GGXCNL_NGDP.json, BCA_NGDPD.json, release.json', changed: true });
-    const off: Source = { ...fetched, id: 'imf-weo', name: 'IMF World Economic Outlook', enabled: 'waits for the IMF', fetch: async () => { throw new Error('not run'); } };
-    const later = new Date('2026-10-24T13:00:00Z');
-    await run({ sources: [fetched, off], imported: IMPORTED, stores, http, alerter, now: later, log: () => {} });
-    const snap = JSON.parse(new TextDecoder().decode((await stores.snapshots.get('latest.json'))!)) as Snapshot;
-    expect(Object.keys(snap.sources['imf-weo'].files).sort()).toEqual(['BCA_NGDPD.json', 'GGXCNL_NGDP.json', 'GGXWDG_NGDP.json', 'release.json']);
-    const status = JSON.parse(new TextDecoder().decode((await stores.snapshots.get('status.json'))!));
-    expect(status.sources['imf-weo']).toMatchObject({ imported: true, release: 'each April and October', lastImport: now.toISOString() });
-    // The same file again changes nothing.
-    expect(await importFile(base(stores, 'imf-weo', join(FIXTURES, SAMPLES['imf-weo']), later))).toMatchObject({ changed: false });
+  it('has no IMF imports: the WEO and PortWatch are fetched on a schedule since the permission of 28 Nov 2026', () => {
+    for (const k of ['imf-weo', 'portwatch-points', 'portwatch-daily']) expect(KINDS[k], k).toBeUndefined();
+    expect(IMPORTED.map((x) => x.id)).not.toContain('imf-weo');
+    expect(IMPORTED.map((x) => x.id)).not.toContain('portwatch');
   });
 
-  it('imports PortWatch’s two files under one source, with the last day of data, beside the switched-off fetcher', async () => {
-    const stores = tempStores();
-    await importFile(base(stores, 'portwatch-points', join(FIXTURES, SAMPLES['portwatch-points'])));
-    const r = await importFile(base(stores, 'portwatch-daily', join(FIXTURES, SAMPLES['portwatch-daily'])));
-    expect(r).toMatchObject({ source: 'portwatch', file: 'chokepoints_daily.json', rows: 84, changed: true });
-    const snap = JSON.parse(new TextDecoder().decode((await stores.snapshots.get('latest.json'))!)) as Snapshot;
-    expect(Object.keys(snap.sources.portwatch.files).sort()).toEqual(['chokepoints.json', 'chokepoints_daily.json']);
-    expect(snap.sources.portwatch).toMatchObject({ name: 'IMF PortWatch chokepoints', attribution: 'UN Global Platform; IMF PortWatch (portwatch.imf.org)', dataTo: '2026-11-15' });
-    expect(Object.keys(snap.sources.portwatch.imported!).sort()).toEqual(['chokepoints.json', 'chokepoints_daily.json']);
-    // Imported by hand, it is past its deadline 45 days after the last import (the fetcher's is 10 days).
-    const status = JSON.parse(new TextDecoder().decode((await stores.snapshots.get('status.json'))!));
-    expect(status.sources.portwatch).toMatchObject({ imported: true, deadlineHours: 45 * DAY, stale: false, dataTo: '2026-11-15', lastImport: now.toISOString() });
-    const st = (await loadState(stores)).sources.portwatch;
-    const pw = IMPORTED.find((x) => x.id === 'portwatch')!;
-    expect(importStale(pw, st, new Date(now.getTime() + 45 * 86_400_000))).toBe(false);
-    expect(importStale(pw, st, new Date(now.getTime() + 46 * 86_400_000))).toBe(true);
-    expect(importStale(pw, undefined, now)).toBe(true);
+  it('marks an import with a freshness deadline stale once it is older, or was never made', () => {
+    const at = now.toISOString();
+    const timed = { ...IMPORTED.find((x) => x.id === 'sipri')!, staleAfter: 45 * DAY };
+    const st = { lastSuccess: at } as Parameters<typeof importStale>[1];
+    expect(importStale(timed, st, new Date(now.getTime() + 45 * 86_400_000))).toBe(false);
+    expect(importStale(timed, st, new Date(now.getTime() + 46 * 86_400_000))).toBe(true);
+    expect(importStale(timed, undefined, now)).toBe(true);
     expect(importStale(IMPORTED.find((x) => x.id === 'sipri')!, undefined, now)).toBe(false);
   });
 

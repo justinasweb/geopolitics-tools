@@ -174,7 +174,7 @@ drops by itself once Ember's own other-fossil share for Costa Rica 2024 is above
 
 ### This week's shipping card (raised 22 Nov 2026)
 
-The This week shipping card and its "chokepoints below normal" count stay off while PortWatch is imported by hand once a month (D22): they turn on when PortWatch data arrives at least weekly (the IMF's permission for scheduled downloads, asked again 22 Nov 2026).
+The This week shipping card and its "chokepoints below normal" count were off while PortWatch was imported by hand once a month (D22). Since the IMF's permission of 28 Nov 2026, PortWatch is fetched daily, so that reason is gone, but the card was never built: it needs its headline and rows (which chokepoints are below usual in the week, from the status on the chokepoint pages), its place in the week summary's facts and the digest, and the frozen weeks' copy. PortWatch's counts end some days before each fetch, so the card would name the days it covers, not the week's.
 
 ## Launch review leftovers (raised 5 Nov 2026)
 

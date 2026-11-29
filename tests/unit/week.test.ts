@@ -159,7 +159,7 @@ describe('This week cards', () => {
     expect(fw.feed.some((x) => x.kind === 'food')).toBe(false);
   });
 
-  it('keeps the shipping card off with PortWatch in the snapshot: imported monthly, it cannot back a weekly count (D22)', () => {
+  it('builds no shipping card with PortWatch in the snapshot: the card is not built yet', () => {
     const withPortwatch = computeWeek(input({ sources: { gdacs: fresh, ioda: fresh, ucdp: fresh, pinksheet: fresh, csl: fresh, portwatch: fresh } }));
     expect(withPortwatch.cards.map((c) => c.kind)).not.toContain('shipping');
     expect(withPortwatch.feed.map((f) => f.kind as string)).not.toContain('shipping');

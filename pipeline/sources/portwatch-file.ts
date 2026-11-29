@@ -1,10 +1,10 @@
-// IMF PortWatch chokepoints as downloaded by hand from portwatch.imf.org (import kinds portwatch-points and
-// portwatch-daily, D22), one CSV per kind, as the site offers them:
+// IMF PortWatch chokepoints in the layout of portwatch.imf.org's two CSV downloads, which the daily fetcher
+// (portwatch.ts) builds from its ArcGIS answers (the hand import it replaced read the downloads, D22):
 //   "Chokepoints" (PortWatch_chokepoints_database.csv): one row per chokepoint, its id, name, position (lat, lon in
 //     degrees; X and Y are Web Mercator metres and are not read), yearly average vessel counts and main industries;
 //   "Daily Chokepoints Data" (Daily_Chokepoints_Data.csv): one row per chokepoint and day since 2019, ships counted by
 //     vessel type (n_*) and their estimated cargo in metric tonnes (capacity_*).
-// Written as the files the switched-off ArcGIS fetcher (portwatch.ts) would write, portwatch/chokepoints.json and
+// Written as portwatch/chokepoints.json and
 // portwatch/chokepoints_daily.json in { features: [{ attributes }] }, dates as YYYY-MM-DD, so src/adapters/portwatch.ts
 // reads them unchanged.
 import type { Input } from '../lib/importer.ts';
