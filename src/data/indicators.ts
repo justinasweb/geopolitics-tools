@@ -192,7 +192,7 @@ const LIST: Indicator[] = [
   { id: 'chinaloans', group: 'influence', source: 'aiddata', format: money, scale: 'log', load: (raw) => lending(raw).byYear },
 ];
 
-/** Growth, inflation and unemployment are the World Bank's; the WEO, imported by hand, gives debt, deficit and the current account. */
+/** Growth, inflation and unemployment are the World Bank's; the WEO, fetched weekly, gives debt, deficit and the current account. */
 export const INDICATORS: Record<string, Indicator> = Object.fromEntries(LIST.map((d) => [d.id, d]));
 
 export interface Loaded { indicator: Indicator; values: Series; years: number[] }

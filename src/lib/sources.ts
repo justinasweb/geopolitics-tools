@@ -85,7 +85,7 @@ export function sourceRows(): SourceRow[] {
   const used = sourcesInUse();
   const onSite = (id: string) => !withheld(id) && !!snap[id] && used.has(id);
   for (const s of SOURCES) {
-    // A switched-off fetcher whose files are imported by hand (the IMF WEO) is listed as the import.
+    // A switched-off fetcher whose files are imported by hand is listed as the import.
     if (s.enabled !== true && IMPORTED.some((x) => x.id === s.id)) continue;
     if (!onSite(s.id)) continue;
     const parts = IMPORTED.filter((x) => LICENCE_OF[x.id] === s.id).map((x) => importDate(x.id)).filter((x): x is string => !!x);

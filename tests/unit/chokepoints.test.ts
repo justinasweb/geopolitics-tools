@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseChokepoints, sameDaysBefore, slugOf, statusFor, usualRange, yearsBefore } from '../../src/adapters/portwatch.ts';
-import { freshImport, FRESH_HOURS, lastWeek, months, statusLine, tankerShare, weekByYear } from '../../src/lib/chokepoints.ts';
+import { freshFetch, FRESH_HOURS, lastWeek, months, statusLine, tankerShare, weekByYear } from '../../src/lib/chokepoints.ts';
 import { dailyChartHtml, dailyTicks } from '../../src/lib/dailychart.ts';
 import { CHOKEPOINTS_TEXT as X, changeCell, changeWords, ofCount, ships, tonnes, yearsText } from '../../src/i18n/chokepoints.en.ts';
 
@@ -90,13 +90,13 @@ describe('chokepoints', () => {
       .toEqual(['strait-of-hormuz', 'suez-canal', 'taiwan-strait', 'oresund-strait', 'oresund-strait', 'bab-el-mandeb-strait', 'cape-of-good-hope']);
   });
 
-  it('is live while the hand import is under 45 days old, hidden after', () => {
+  it('is live while the last fetch is under 45 days old, hidden after', () => {
     expect(FRESH_HOURS).toBe(45 * 24);
-    expect(freshImport('2026-11-22T10:00:00Z', '2027-01-06T10:00:00Z')).toBe(true);
-    expect(freshImport('2026-11-22T10:00:00Z', '2027-01-06T11:00:00Z')).toBe(false);
-    // A snapshot older than the import (a local build from an earlier pull) is fresh.
-    expect(freshImport('2026-11-22T10:00:00Z', '2026-11-10T13:29:11Z')).toBe(true);
-    expect(freshImport(undefined, '2026-11-22T10:00:00Z')).toBe(false);
+    expect(freshFetch('2026-11-22T10:00:00Z', '2027-01-06T10:00:00Z')).toBe(true);
+    expect(freshFetch('2026-11-22T10:00:00Z', '2027-01-06T11:00:00Z')).toBe(false);
+    // A snapshot older than the fetch (a local build from an earlier pull) is fresh.
+    expect(freshFetch('2026-11-22T10:00:00Z', '2026-11-10T13:29:11Z')).toBe(true);
+    expect(freshFetch(undefined, '2026-11-22T10:00:00Z')).toBe(false);
   });
 
   it('gives a place page its status line, last week by vessel type, and months with the usual level', () => {

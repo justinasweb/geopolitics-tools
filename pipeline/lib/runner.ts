@@ -164,7 +164,7 @@ export function buildSnapshot(id: string, now: Date, state: State, sources: Abou
   return out;
 }
 
-/** An import with a freshness deadline (PortWatch, 45 days) is stale when its last import is older, or it was never imported. */
+/** An import with a freshness deadline is stale when its last import is older, or it was never imported. */
 export const importStale = (src: ImportedSource, st: SourceState | undefined, now: Date) =>
   !!src.staleAfter && (!st?.lastSuccess || (now.getTime() - Date.parse(st.lastSuccess)) / 3_600_000 > src.staleAfter);
 
@@ -367,7 +367,7 @@ export async function run(opts: RunOptions): Promise<RunReport> {
     await opts.alerter.send(describe(src, st, d.kind, now));
   }
 
-  // A switched-off fetcher whose files are imported by hand (the IMF WEO) belongs to the import tool.
+  // A switched-off fetcher whose files are imported by hand belongs to the import tool.
   const own = opts.sources.map((s) => s.id).filter((id) => !opts.imported?.some((i) => i.id === id));
   const { snapshot, published } = await publish(stores, state, own, { sources: opts.sources, imported: opts.imported ?? [] }, now, changed);
 

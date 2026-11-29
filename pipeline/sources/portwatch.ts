@@ -1,17 +1,17 @@
-// IMF PortWatch chokepoints (Suez, Hormuz, Malacca, Panama…) → portwatch/, in the ArcGIS query
-// format of the prototype's samples ({ features: [{ attributes }] }):
-//   chokepoints.json        the chokepoints themselves: position, average vessel counts, main industries
-//   chokepoints_daily.json  daily transits by vessel type for the last 400 days, dates as YYYY-MM-DD
-// Only the fields the site uses are requested. Switched off with the other IMF sources until the
-// IMF allows scheduled downloads.
+// IMF PortWatch chokepoints (Suez, Hormuz, Malacca, Panama…) from its ArcGIS services → portwatch/, daily, under the
+// IMF's permission of 28 Nov 2026 for scheduled fetching (src/data/licences.ts):
+//   chokepoints.json        the 28 chokepoints: position, average vessel counts, main industries
+//   chokepoints_daily.json  ships by type and estimated cargo per chokepoint and day, four years and 40 days back
+// Only the columns the site keeps are asked for. The answers go through the same checks as PortWatch's CSV downloads
+// (portwatch-file.ts: columns, 28 chokepoints, dates, positions, the shrink check), which write the files in the
+// ArcGIS query format ({ features: [{ attributes }] }, dates as YYYY-MM-DD) that src/adapters/portwatch.ts reads.
 import { getJson } from '../lib/http.ts';
-import { type Source, HOUR, DAY, check, guardShrink, json } from '../lib/source.ts';
+import { toCsv } from '../lib/csv.ts';
+import { type Source, HOUR, DAY, check } from '../lib/source.ts';
+import { DAILY_COLUMNS, KEEP_SLACK_DAYS, KEEP_YEARS, POINT_COLUMNS, portwatchDaily, portwatchPoints } from './portwatch-file.ts';
 
 const BASE = 'https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services';
-const DAYS = 400;
-const PAGE = 2000;
-const DAILY_FIELDS = 'date,year,portid,portname,n_total,n_tanker,n_container,n_dry_bulk,n_general_cargo,n_roro';
-const POINT_FIELDS = 'portid,portname,lat,lon,vessel_count_total,vessel_count_tanker,vessel_count_container,vessel_count_dry_bulk,vessel_count_general_cargo,vessel_count_roro,industry_top1,industry_top2,industry_top3';
+const PAGE = 5000;
 
 type Attributes = Record<string, unknown>;
 type Answer = { features?: { attributes: Attributes }[]; exceededTransferLimit?: boolean; error?: { message?: string } };
@@ -19,14 +19,22 @@ type Answer = { features?: { attributes: Attributes }[]; exceededTransferLimit?:
 /** ArcGIS gives date fields as epoch milliseconds and date-only fields as text; both become YYYY-MM-DD. */
 export const day = (v: unknown) => (v === null || v === undefined ? null : typeof v === 'number' ? new Date(v).toISOString().slice(0, 10) : String(v).slice(0, 10));
 
+/** ArcGIS rows as the CSV PortWatch offers for download, so the download's checks read them. */
+export function asCsv(rows: Attributes[], columns: string[]): string {
+  const cell = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+  // ArcGIS answers with its own spelling of a field (vessel_count_RoRo); the CSV checks match columns without regard to case.
+  const keys = columns.map((c) => Object.keys(rows[0] ?? {}).find((k) => k.toLowerCase() === c.toLowerCase()) ?? c);
+  return toCsv([columns, ...rows.map((r) => keys.map((k, i) => (columns[i] === 'date' ? cell(day(r[k])) : cell(r[k]))))]);
+}
+
 const source: Source = {
   id: 'portwatch',
   name: 'IMF PortWatch chokepoints',
   every: 20 * HOUR,
   staleAfter: 10 * DAY,
-  enabled: 'waits for the IMF to allow scheduled downloads',
+  enabled: true,
   attribution: 'UN Global Platform; IMF PortWatch (portwatch.imf.org)',
-  licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit',
+  licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit, scheduled fetching included',
   async fetch(ctx) {
     const base = ctx.env.PORTWATCH_BASE ?? BASE;
     const query = async (service: string, params: Record<string, string>) => {
@@ -43,30 +51,17 @@ const source: Source = {
         check(offset < 200_000, `PortWatch ${service}: more pages than expected`);
       }
     };
+    const previous = { 'chokepoints.json': await ctx.previous('chokepoints.json'), 'chokepoints_daily.json': await ctx.previous('chokepoints_daily.json') };
 
-    const points = await query('PortWatch_chokepoints_database', { where: '1=1', outFields: POINT_FIELDS, orderByFields: 'portid' });
-    check(points.length >= 10, `only ${points.length} chokepoints`);
-    for (const f of ['portid', 'portname', 'lat', 'lon']) check(points.every((p) => p[f] !== undefined && p[f] !== null), `chokepoints lack "${f}"; the source format changed`);
-    // The server filters on the numeric year (whatever type "date" has); the exact cut-off is applied here.
-    const since = new Date(ctx.now.getTime() - DAYS * 86_400_000).toISOString().slice(0, 10);
-    const daily = (await query('Daily_Chokepoints_Data', { where: `year >= ${since.slice(0, 4)}`, outFields: DAILY_FIELDS, orderByFields: 'date' }))
-      .map((a) => {
-        const row: Attributes = { ...a, date: day(a.date) };
-        delete row.year;
-        return row;
-      })
-      .filter((a) => typeof a.date === 'string' && a.date >= since);
-    check(daily.length >= 2_000, `only ${daily.length} daily rows in ${DAYS} days`);
-    for (const f of ['portid', 'portname', 'n_total']) check(f in daily[0], `daily rows lack "${f}"; the source format changed`);
-    const prev = await ctx.previous('chokepoints_daily.json');
-    guardShrink(ctx, 'chokepoints_daily.json', daily.length, prev, (p) => (JSON.parse(p).features as unknown[]).length, 0.8);
-    const dataTo = daily.map((a) => a.date as string).sort().at(-1);
-    ctx.log(`${points.length} chokepoints, ${daily.length} daily rows to ${dataTo}`);
-    return {
-      files: [json('chokepoints.json', { features: points.map((attributes) => ({ attributes })) }), json('chokepoints_daily.json', { features: daily.map((attributes) => ({ attributes })) })],
-      rows: daily.length,
-      dataTo,
-    };
+    const pointRows = await query('PortWatch_chokepoints_database', { where: '1=1', outFields: POINT_COLUMNS.join(','), orderByFields: 'portid' });
+    const points = portwatchPoints({ text: asCsv(pointRows, POINT_COLUMNS) }, 'PortWatch_chokepoints_database', previous, ctx.allowShrink);
+    // The server filters on the numeric year, from the one that holds the day four years and 40 days back; the
+    // download's check keeps exactly that from the last day.
+    const from = new Date(ctx.now.getTime() - KEEP_SLACK_DAYS * 86_400_000).getUTCFullYear() - KEEP_YEARS;
+    const dailyRows = await query('Daily_Chokepoints_Data', { where: `year >= ${from}`, outFields: DAILY_COLUMNS.join(','), orderByFields: 'date,portid' });
+    const daily = portwatchDaily({ text: asCsv(dailyRows, DAILY_COLUMNS) }, 'Daily_Chokepoints_Data', previous, ctx.allowShrink);
+    ctx.log(`${points.rows} chokepoints, ${daily.rows} daily rows to ${daily.dataTo}`);
+    return { files: [...points.files, ...daily.files], rows: daily.rows, dataTo: daily.dataTo };
   },
 };
 export default source;

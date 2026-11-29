@@ -1,12 +1,12 @@
-// The IMF World Economic Outlook database as the IMF publishes it each April and October, downloaded by
-// hand (import kind imf-weo), in either layout:
+// The IMF World Economic Outlook database as the IMF publishes it each April and October, in either layout (the
+// weekly fetcher, imf-weo.ts, lays the IMF's SDMX answer out as the portal's CSV; the hand import it replaced read
+// the downloads):
 //   the IMF data portal's CSV (since October 2025): SERIES_CODE "<AREA>.<INDICATOR>.A", a column per year,
 //     LATEST_ACTUAL_ANNUAL_DATA and PUBLICATION_DATE;
 //   the older "By Countries" table, tab-delimited (the .xls that is really text) or the Excel workbook's
 //     Countries sheet: ISO, WEO Subject Code, a column per year, Estimates Start After, and a footer naming
 //     the release.
-// Written as the files the switched-off API fetcher (imf-weo.ts) would write, imf-weo/<indicator>.json, plus
-// release.json: the release and each row's last actual year, so the site's projection label follows the file.
+// Written as imf-weo/<indicator>.json in DataMapper's format, plus release.json: the release and each row's last actual year, so the site's projection label follows the file.
 import type { Input } from '../lib/importer.ts';
 import { csvRows } from '../lib/csv.ts';
 import { type SourceFile, check, guardShrink, json } from '../lib/source.ts';

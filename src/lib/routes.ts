@@ -254,7 +254,7 @@ function build(): Route[] {
     });
   }
 
-  // Chokepoints (D22): the map at /chokepoints and a page for each (slug from its name), while PortWatch's hand import is under 45 days old.
+  // Chokepoints (D22): the map at /chokepoints and a page for each (slug from its name), while PortWatch's last fetch is under 45 days old.
   const points = liveChokepoints();
   if (points.length) {
     families.add('chokepoints');

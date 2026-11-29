@@ -5,9 +5,8 @@
 //
 // One card per source the site has, in the design's order. The food crises card counts the countries whose IPC or Cadre
 // Harmonisé analysis in force on the period's last day has people in Phase 5; its new analyses are those missing from
-// the copy kept on the period's first day. PortWatch (shipping) is in the snapshot but imported by hand once a month (D22), which
-// cannot back a weekly claim: its card and the "chokepoints below normal" count stay off until it arrives at least
-// weekly (docs/open-questions.md). A card whose source has not changed since the
+// the copy kept on the period's first day. PortWatch (shipping) is fetched daily since the IMF's permission of
+// 28 Nov 2026, but its card and the "chokepoints below normal" count are not built yet (docs/open-questions.md). A card whose source has not changed since the
 // period began is "quiet": it keeps the source's dates and drops its figures, so last month's numbers never read as
 // this week's.
 //
@@ -22,8 +21,7 @@ import { changes, entries, type List, type UsPart } from '../../adapters/sanctio
 import { addDays, inPeriod, type Period } from './period.ts';
 
 export type CardKind = 'shipping' | 'disaster' | 'conflict' | 'prices' | 'food' | 'outage' | 'sanctions';
-/** The design's order. Shipping is listed so its place is kept; nothing builds it (it stays off while PortWatch is
- *  imported monthly). */
+/** The design's order. Shipping is listed so its place is kept; nothing builds it yet. */
 export const CARD_ORDER: CardKind[] = ['shipping', 'disaster', 'conflict', 'prices', 'food', 'outage', 'sanctions'];
 /** Each card's sources in the snapshot. */
 export const CARD_SOURCES: Record<CardKind, string[]> = {
