@@ -26,7 +26,7 @@ interface ManifestOverlay { id: string; label: string; variants: AtlasOverlayVar
 interface Words {
   found: { none: string; one: string; many: string }; on: string; hide: string; show: string; showLegend: string; remove: string;
   drawnFor: string; withCountry: string; loading: string; loadingNote: string; loadingNoteNone: string; pickHint: string; top: string;
-  seeFull: string; previous: string; greyMeans: string; otherLayers: string; shareText: string; borders: string;
+  seeFull: string; previous: string; greyMeans: string; otherLayers: string; noStart: string; noStartYear: string; shareText: string; borders: string;
   year: { years: string; months: string; days: string; kept: string; latest: string; earliest: string; nearest: string };
 }
 interface Manifest {
@@ -79,6 +79,9 @@ export function initAtlas(root: HTMLElement): void {
   const dockBtn = $('[data-at-layersopen]')!;
 
   const { state, askedYear } = readAtlasState(location.search, ctx);
+  // Arrived with a country and no layer (a country page's locator): while the map stays on the opening layer, a place
+  // it has no figure for is told so plainly ("No electricity data for Chad").
+  const bare = !new URLSearchParams(location.search).get('layer');
   let file: LayerFile | null = null;
   let ctrl: MapController | null = null;
   let starting: Promise<void> | null = null;
@@ -298,7 +301,10 @@ export function initAtlas(root: HTMLElement): void {
     const p = prev && loaded.get(byKey.get(prev.key)!.file);
     // The layer before keeps its own source, year and estimate tag.
     const after = p ? previousHtml(p, prev!.index, id, byKey.get(prev!.key)!.title, lineOn(p, prev!.index, id), W.previous) : '';
-    const empty = `<div class="gt-atempty">${EMPTY}<p class="gt-atempty__t">${esc(fill(f.text.none, { year: whenOf(f, yi()) }))}</p>`
+    const when = whenOf(f, yi());
+    const none = !(bare && state.layer === m.start) ? fill(f.text.none, { year: when })
+      : fill(f.data.some((d, i) => i !== yi() && d.v[id]) ? W.noStartYear : W.noStart, { country: nameOf(id), year: when });
+    const empty = `<div class="gt-atempty">${EMPTY}<p class="gt-atempty__t">${esc(none)}</p>`
       + `<p>${esc(fill(W.greyMeans, { none: f.missing.none.charAt(0).toLowerCase() + f.missing.none.slice(1) }))}</p></div><div class="gt-pblock" data-at-other hidden></div>`;
     panel.innerHTML = countryPanelHtml(f, yi(), id, { sheet: phone, empty, after, first, table: false });
     root.classList.add('is-country');

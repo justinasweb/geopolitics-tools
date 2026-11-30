@@ -52,6 +52,10 @@ export const ATLAS_TEXT = {
   /** No figure for the selected country: what grey means, in the layer's own words for it (lower-cased by the script). */
   greyMeans: (none: string) => `Grey on this map means ${none}, not zero.`,
   otherLayers: (country: string) => `${country} on other layers`,
+  /** Arriving with a country and no layer (a country page's locator), when the opening layer has no figure for it:
+   *  {layer} the opening layer's row, lower-cased ("electricity"); with the year shown when the place has figures
+   *  for other years (its trend line is in the panel). */
+  noStart: (layer: string, country: string, year?: string) => `No ${layer} data for ${country}${year ? ` in ${year}` : ''}`,
   year: {
     years: 'Year', months: 'Month', days: 'Period',
     kept: 'Year kept from your last layer.',
@@ -65,8 +69,9 @@ export const ATLAS_TEXT = {
   },
   hint: {
     title: 'Pick a layer',
-    body: (rows: number, topics: number) => `${rows} layers in ${topics} topics. The map opens on lithium; add overlays such as trade flows or a bloc outline on top.`,
-    phone: (rows: number, topics: number) => `${rows} layers in ${topics} topics. The map opens on lithium.`,
+    /** {start}: the opening layer, lower-cased ("low-carbon electricity"). */
+    body: (rows: number, topics: number, start: string) => `${rows} layers in ${topics} topics. The map opens on ${start}; add overlays such as trade flows or a bloc outline on top.`,
+    phone: (rows: number, topics: number, start: string) => `${rows} layers in ${topics} topics. The map opens on ${start}.`,
     ok: 'Got it',
   },
   phone: {

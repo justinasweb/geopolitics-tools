@@ -52,6 +52,9 @@ const nav = menu().top.map((u) => ({ href: u.path, label: NAV_TEXT.top[u.id] }))
 const sub = (n: number, l: (typeof layers)[number]) => (n > 1 ? l.name : l.measure);
 const src = (l: (typeof layers)[number]) => `${l.source} · ${l.span}`;
 const title = (l: (typeof layers)[number]) => A.current(rowLabel.get(l.family)!, l.name);
+// A name inside a sentence: its first letter lower-cased, unless it is an initialism ("AI").
+const inSentence = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+const startName = inSentence(title(first));
 const ramp = (scale: 'seq' | 'div') => Array.from({ length: scale === 'seq' ? 5 : 7 }, (_, i) => `<i style="background:var(--${scale}-${i + 1})"></i>`).join('');
 
 // Words the script fills in: {placeholders}, as in the layer files.
@@ -60,7 +63,7 @@ const words = {
   remove: A.removeOverlay('{name}'), drawnFor: A.drawnFor, withCountry: A.withCountry('{layer}', '{country}'),
   loading: A.loading('{layer}'), loadingNote: A.loadingNote('{country}'), loadingNoteNone: A.loadingNote(null),
   pickHint: A.pickHint, top: A.top('{year}'), seeFull: A.seeFull('{layer}'), previous: A.previous,
-  greyMeans: A.greyMeans('{none}'), otherLayers: A.otherLayers('{country}'),
+  greyMeans: A.greyMeans('{none}'), otherLayers: A.otherLayers('{country}'), noStart: A.noStart(inSentence(rowLabel.get(first.family)!), '{country}'), noStartYear: A.noStart(inSentence(rowLabel.get(first.family)!), '{country}', '{year}'),
   year: { ...A.year, latest: A.year.latest('{got}', '{want}'), earliest: A.year.earliest('{got}', '{want}'), nearest: A.year.nearest('{got}', '{want}') },
   shareText: A.description(layers.length),
   // The borders line, behind the map's ⓘ on a phone (territories policy: every map carries it).
@@ -147,7 +150,7 @@ const groups = menuGroups();
         </div>
         <div class="gt-athint" role="note" hidden data-at-hint>
           <b>{A.hint.title}</b>
-          <p>{A.hint.body(rows, topics.length)}</p>
+          <p>{A.hint.body(rows, topics.length, startName)}</p>
           <button class="gt-btn gt-btn--quiet gt-btn--sm" type="button" data-at-hintok>{A.hint.ok}</button>
         </div>
         <div class="gt-atlayers__list">
@@ -283,7 +286,7 @@ const groups = menuGroups();
           <p class="gt-atborders"><i aria-hidden="true"></i>{MAP_TEXT.borders} <a href={paths.page('methodology')}>{MAP_TEXT.howBorders}</a></p>
           <div class="gt-athint gt-athint--phone" role="note" hidden data-at-hint>
             <b>{A.hint.title}</b>
-            <p>{A.hint.phone(rows, topics.length)}</p>
+            <p>{A.hint.phone(rows, topics.length, startName)}</p>
             <button class="gt-btn gt-btn--quiet gt-btn--sm" type="button" data-at-hintok>{A.hint.ok}</button>
           </div>
           {/* The first-visit hint is shown here, while the page is parsed, so it paints with the page instead of after the

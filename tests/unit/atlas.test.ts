@@ -193,8 +193,12 @@ describe('Atlas layers', async () => {
     expect(keyOf('/oil/trade')).toBe('oil-trade');
   });
 
-  it('opens on lithium', () => {
-    expect(defaultLayer()).toMatchObject({ id: 'minerals-lithium', key: 'minerals-lithium', name: 'Lithium' });
+  it('opens on low-carbon electricity, and says plainly when it has no figure for a place', async () => {
+    expect(defaultLayer()).toMatchObject({ id: 'electricity-lowcarbon', key: 'electricity', name: 'Low-carbon electricity' });
+    const { ATLAS_TEXT } = await import('../../src/i18n/atlas.en.ts');
+    expect(ATLAS_TEXT.noStart('electricity', 'Andorra')).toBe('No electricity data for Andorra');
+    expect(ATLAS_TEXT.noStart('electricity', 'Central African Republic', '2024')).toBe('No electricity data for Central African Republic in 2024');
+    expect(ATLAS_TEXT.hint.phone(21, 5, 'low-carbon electricity')).toBe('21 layers in 5 topics. The map opens on low-carbon electricity.');
   });
 
   it('lists only overlays drawn by a live layer, each part present in its file', async () => {

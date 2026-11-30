@@ -14,6 +14,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { HOME_BOUNDS, WORLD_BOUNDS } from '../../lib/map/projection';
 import type { LayerFile, Overlay } from '../../lib/map/types';
 import { STATUS_MARKS, type StatusMark } from './legend';
+import { placeBox } from './place-box';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -155,10 +156,6 @@ function symbol(kind: 'triangle' | 'diamond' | 'square', fill: string, stroke: s
 }
 
 type Expr = maplibregl.ExpressionSpecification;
-
-/** The narrowest frame `focus` gives a place, in map units (about 30° of longitude): a small country with the
- *  countries round it, an island state with its nearest neighbours. */
-const FOCUS_SPAN = 30;
 
 export interface MapOptions {
   /** Fade the other places while one is selected (map views). The Atlas keeps them at full strength, so the next
@@ -369,25 +366,6 @@ export function createMap(container: HTMLElement, base: Basemap, first: LayerFil
   });
   canvas.addEventListener('blur', () => { setHover(null); on.hover(null, false); });
 
-  /** A place's frame with its neighbours: its largest shape and the shapes near it (Japan's main islands, not
-   *  far territories), widened to at least FOCUS_SPAN so a small country shows the countries round it. */
-  function placeBox(id: string): [[number, number], [number, number]] | null {
-    const polys = base.countries.features.filter((f) => f.properties?.id === id).flatMap((f) => (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []));
-    const boxes = polys.map((p) => { const xs = p[0].map((q) => q[0]), ys = p[0].map((q) => q[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; })
-      .sort((a, b) => (b[1] - b[0]) * (b[3] - b[2]) - (a[1] - a[0]) * (a[3] - a[2]));
-    if (!boxes.length) return null;
-    const REACH = 4;
-    let [x0, x1, y0, y1] = boxes[0];
-    const [l0, l1, t0, t1] = boxes[0];
-    for (const [a0, a1, b0, b1] of boxes.slice(1)) {
-      if (a1 < l0 - REACH || a0 > l1 + REACH || b1 < t0 - REACH || b0 > t1 + REACH) continue;
-      x0 = Math.min(x0, a0); x1 = Math.max(x1, a1); y0 = Math.min(y0, b0); y1 = Math.max(y1, b1);
-    }
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const w = Math.max((x1 - x0) * 3, FOCUS_SPAN), h = Math.max((y1 - y0) * 3, FOCUS_SPAN * 0.6);
-    return [[cx - w / 2, cy - h / 2], [cx + w / 2, cy + h / 2]];
-  }
-
   // The largest polygon's centre of each place, for the keyboard tooltip.
   const centres = new Map<string, [number, number]>();
   for (const f of base.countries.features) {
@@ -456,8 +434,13 @@ export function createMap(container: HTMLElement, base: Basemap, first: LayerFil
       // `absolutePadding`: the fit's padding becomes the map's own, not added to it (MapLibre adds the two otherwise,
       // and a sheet's padding counted twice leaves no room to fit the world, so the fit would do nothing).
       if (how.fit) { map.fitBounds(home, { padding: pad, absolutePadding: true, duration }); return; }
-      const box = how.focus ? placeBox(how.focus) : null;
-      if (box) { map.fitBounds(box, { padding: pad, absolutePadding: true, maxZoom: 5, duration: 0 }); return; }
+      const box = how.focus ? placeBox(base.countries, how.focus) : null;
+      if (box) {
+        // A frame MapLibre refuses never takes the map down: the world is shown instead.
+        try { map.fitBounds(box, { padding: pad, absolutePadding: true, maxZoom: 5, duration: 0 }); }
+        catch (e) { console.warn(`atlas: no frame for ${how.focus} (${(e as Error).message}); showing the world`); map.fitBounds(home, { padding: pad, absolutePadding: true, duration: 0 }); }
+        return;
+      }
       // The centre stays the same place at the same zoom; with new padding it sits in the middle of the free area. A
       // point's offset from the centre in pixels does not depend on the padding, so where the place will be is known
       // before the move.

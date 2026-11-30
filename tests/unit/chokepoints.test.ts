@@ -99,6 +99,11 @@ describe('chokepoints', () => {
     expect(freshFetch(undefined, '2026-11-22T10:00:00Z')).toBe(false);
   });
 
+  it('keeps the data’s last day and the fetch day apart in the source line', () => {
+    expect([X.countsTo('22 Nov 2026'), X.fetched('29 Nov 2026')].join(' · ')).toBe('Daily counts to 22 Nov 2026 · fetched 29 Nov 2026');
+    expect(`IMF PortWatch, ${X.dataTo('22 Nov 2026')}`).toBe('IMF PortWatch, daily counts to 22 Nov 2026');
+  });
+
   it('gives a place page its status line, last week by vessel type, and months with the usual level', () => {
     const daily = { features: rows('chokepoint1', 'Suez Canal', '2022-10-01', '2026-11-15', (d) => (d >= '2026-11-09' ? 44 : 40)) };
     const [c] = parseChokepoints(meta([['chokepoint1', 'Suez Canal']]), daily);

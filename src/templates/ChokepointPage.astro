@@ -66,7 +66,7 @@ const related = [
   ...(live('view:chokepoints:all') ? [{ href: live('view:chokepoints:all')!.path, name: X.section, note: X.allPoints(liveChokepoints().length) }] : []),
 ].filter((r) => r.href);
 const description = cutWords(descriptionLine(c), 160);
-const cite = `${creditLine('portwatch')}, ${X.dataTo(last)}.`;
+const cite = `${creditLine('portwatch')}, ${X.dataTo(last)}${updated ? `, ${updated}` : ''}.`;
 ---
 <Page title={title} description={description} hub="security" container="mv" image={route(key)!.image}
   jsonld={[breadcrumbs(crumbs.map((x) => ({ label: x.label, href: x.href })))]}>
@@ -75,7 +75,7 @@ const cite = `${creditLine('portwatch')}, ${X.dataTo(last)}.`;
     <h1 class="gt-title gt-mvhead__t">{c.name}</h1>
     <p class="gt-lede gt-mvhead__a">{line}</p>
     <p class="gt-caption">{X.counting} {X.caveat}</p>
-    <SourceLine source={X.source} parts={[X.dataTo(last), ...(updated ? [updated] : [])]} />
+    <SourceLine source={X.source} parts={[X.countsTo(last), ...(updated ? [updated] : [])]} />
     {caveat && <Notice inline><p>{caveat.text} <a href={caveat.url}>{caveatLine}</a></p></Notice>}
   </div>
 
@@ -192,7 +192,7 @@ const cite = `${creditLine('portwatch')}, ${X.dataTo(last)}.`;
           </tbody>
         </table>
       </div>
-      <SourceLine source={X.source} parts={[X.dataTo(last), ...(updated ? [updated] : [])]} citation={cite} />
+      <SourceLine source={X.source} parts={[X.countsTo(last), ...(updated ? [updated] : [])]} citation={cite} />
     </div>
     <aside class="gt-mvbelow__side">
       <h2 class="gt-label">{X.related}</h2>

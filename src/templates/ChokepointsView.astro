@@ -34,7 +34,7 @@ const last = formatDate(lastDay);
 const week = X.week(lastDay);
 const fetched = fetchedOn();
 const answer = viewLede()!;
-const sourceParts = [X.dataTo(last), ...(fetched ? [X.fetched(formatDate(fetched))] : [])];
+const sourceParts = [X.countsTo(last), ...(fetched ? [X.fetched(formatDate(fetched))] : [])];
 const below = list.filter((c) => c.status === 'below' || c.status === 'disrupted');
 const furthest = Math.max(...below.map((c) => -c.change!), 0.01);
 const pageOf = (slug: string) => live(`view:chokepoints:${slug}`)?.path;
@@ -113,7 +113,7 @@ const related = [
         </table>
       </div>
       <p class="gt-caption">{X.usualNote}</p>
-      <SourceLine source={X.source} parts={sourceParts} citation={`${creditLine('portwatch')}, ${X.dataTo(last)}.`} />
+      <SourceLine source={X.source} parts={sourceParts} citation={`${creditLine('portwatch')}, ${X.dataTo(last)}${fetched ? `, ${X.fetched(formatDate(fetched))}` : ''}.`} />
     </div>
     <aside class="gt-mvbelow__side">
       {related.length > 0 && <><h2 class="gt-label">{X.related}</h2>

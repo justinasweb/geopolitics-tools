@@ -47,10 +47,12 @@ export const CHOKEPOINTS_TEXT = {
   sub: 'crossings a day against the same week in earlier years',
   description: (n: number, last: string) => `Daily crossings at ${n} shipping chokepoints to ${last}, against each one’s usual level: Suez, Hormuz, Malacca, Panama and more. Source: IMF PortWatch.`,
   source: 'IMF PortWatch',
-  /** "data to 22 Nov 2026", "daily counts; last fetched 29 Nov 2026": the site fetches PortWatch daily, and PortWatch's
-   *  own counts end some days earlier, so the data's last day comes first. */
-  dataTo: (date: string) => `data to ${date}`,
-  fetched: (date: string) => `daily counts; last fetched ${date}`,
+  /** "Daily counts to 22 Nov 2026 · fetched 29 Nov 2026": PortWatch publishes weekly, about a week behind, and the
+   *  site fetches it daily, so the data's last day (from the data) and the fetch day (from the snapshot) are apart.
+   *  `dataTo` is the same inside a line ("IMF PortWatch, daily counts to 22 Nov 2026"). */
+  countsTo: (date: string) => `Daily counts to ${date}`,
+  dataTo: (date: string) => `daily counts to ${date}`,
+  fetched: (date: string) => `fetched ${date}`,
   /** The 7 or 30 days to a day (YYYY-MM-DD): "9–15 Nov 2026", "17 Oct – 15 Nov 2026"; `short` leaves out the year. */
   week: (last: string, short = false) => dayRange(daysBefore(last, 6), last, { short: true, year: !short }),
   days30: (last: string) => dayRange(daysBefore(last, 29), last, { short: true, year: true }),
