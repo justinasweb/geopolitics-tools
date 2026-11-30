@@ -6,6 +6,7 @@ import { concentration, shareClass } from '../../src/lib/minerals.ts';
 import { formatShare } from '../../src/lib/format.ts';
 import { nearestYear, readState, writeState, type StateContext } from '../../src/scripts/map/state.ts';
 import { countryPanelHtml, previousHtml, tooltipHtml } from '../../src/scripts/map/panel.ts';
+import { placeBox } from '../../src/scripts/map/place-box.ts';
 import type { LayerFile } from '../../src/lib/map/types.ts';
 import { byYear } from '../../src/lib/map/by-year.ts';
 import { MINERALS_VIEW, PRIMARY_VIEW } from '../../src/i18n/map.en.ts';
@@ -83,6 +84,29 @@ describe('basemap', () => {
     for (const id of ['MCO', 'TUV', 'NRU', 'SMR']) expect(tiny(id)).toBe(true);
     // Tiny is the whole place: Australia's small territories share its id, and Australia is not tiny.
     for (const id of ['DEU', 'JPN', 'AUS']) expect(B.basemap().countries.features.some((f) => f.properties.id === id && f.properties.tiny)).toBe(false);
+  });
+
+  it('frames every place inside the world, the United States and the places across 180° with their main land', () => {
+    const { countries } = B.basemap();
+    const [[wx0, wy0], [wx1, wy1]] = WORLD_BOUNDS;
+    const inside = (p: number[]) => p[0] >= wx0 && p[0] <= wx1 && p[1] >= wy0 && p[1] <= wy1;
+    for (const id of new Set(countries.features.map((f) => f.properties.id as string))) {
+      const box = placeBox(countries, id);
+      expect(box, id).not.toBeNull();
+      expect(box!.every(inside), id).toBe(true);
+    }
+    // The frame holds the place's main land: the lower 48 and Alaska; Russia west of 180°; Fiji's Viti Levu; the
+    // North Island of New Zealand.
+    const holds = (id: string, lon: number, lat: number) => {
+      const [[x0, y0], [x1, y1]] = placeBox(countries, id)!;
+      const [x, y] = toMap(lon, lat);
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    };
+    expect(holds('USA', -77, 39) && holds('USA', -122, 37) && holds('USA', -150, 61)).toBe(true);
+    expect(holds('RUS', 37.6, 55.8) && holds('RUS', 135, 48.5)).toBe(true);
+    expect(holds('FJI', 178.4, -18.1)).toBe(true);
+    expect(holds('NZL', 174.8, -41.3)).toBe(true);
+    expect(placeBox(countries, 'XXX')).toBeNull();
   });
 
   it('draws disputed land boundaries as lines, and no coastlines among them', () => {

@@ -127,6 +127,10 @@ layers whose view is live, and loads their files (`/map/<id>.json`) as the views
   without slashes (`oil-trade`, `minerals-lithium`, `blocs-nato-history`), so it follows the slugs; `country` is the
   internal id in capitals (ISO3), a slug also reads; `year` is written as the layer's view writes its step (2023,
   2026-03 on conflict, 90 days on disasters). Defaults are left out, so the opening state (lithium) is the bare /atlas.
+- **Arriving with a country** (a country page's locator): the map frames the place's largest shape and the shapes
+  within reach of it, three times over and at least 30 map units wide (`placeBox`, `src/scripts/map/place-box.ts`),
+  kept inside the world (moved back in, cut where larger: the United States with Alaska ran past 90° and MapLibre
+  threw). A frame MapLibre still refuses shows the world, with a console warning, never the error state.
 - **Year across layers.** A year the reader chose is carried to the next layer that steps in years, shown at the
   nearest year it has; a reader who never chose sees each layer's own default year (its common year, not a thin
   latest one). The year slider comes in step 3.
