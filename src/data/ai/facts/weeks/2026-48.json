@@ -1,0 +1,379 @@
+{
+  "id": "week:2026-48",
+  "kind": "week",
+  "subject": "week 48 of 2026 (23 November 2026 to 29 November 2026)",
+  "countries": [],
+  "names": [
+    "GDACS",
+    "UCDP",
+    "IODA",
+    "IPC",
+    "Cadre Harmonisé",
+    "IPC Phase 5",
+    "Phase 5",
+    "Pink Sheet",
+    "SDN",
+    "Entity List",
+    "UK Sanctions List",
+    "Consolidated Screening List",
+    "Rice, Thai 5%",
+    "Thai 5%",
+    "Thai rice with 5% broken grains",
+    "US hard red winter",
+    "million British thermal units",
+    "Specially Designated Nationals",
+    "consolidated financial sanctions list"
+  ],
+  "generated": "scripts/week.ts, from the frozen week 2026-48 (data/raw/weeks/2026-48.json, made 2026-11-30T00:41:31.493Z)",
+  "facts": [
+    {
+      "id": "week",
+      "statement": "This summary covers ISO week 48 of 2026, from 23 November 2026 to 29 November 2026.",
+      "value": 48,
+      "unit": "week",
+      "source": "geopolitics.tools, This week",
+      "link": "https://geopolitics.tools/this-week/2026-48",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "alerts",
+      "statement": "GDACS issued no new orange or red disaster alerts in the week: alerts that began, or rose to orange or red, in the week.",
+      "value": 0,
+      "unit": "alerts",
+      "source": "GDACS",
+      "link": "https://www.gdacs.org/",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "conflict-total",
+      "statement": "UCDP recorded 2389 events of organised violence in October 2026 in every country it covers (preliminary: from the UCDP Candidate release).",
+      "value": 2389,
+      "unit": "events",
+      "period": "2026-10",
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-total-prev",
+      "statement": "UCDP recorded 1988 events of organised violence in September 2026 in every country it covers.",
+      "value": 1988,
+      "unit": "events",
+      "period": "2026-09",
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-yem",
+      "statement": "UCDP recorded 259 events of organised violence in Yemen in October 2026 (preliminary: from the UCDP Candidate release).",
+      "value": 259,
+      "unit": "events",
+      "period": "2026-10",
+      "places": [
+        "YEM"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-yem-prev",
+      "statement": "UCDP recorded 233 events of organised violence in Yemen in September 2026.",
+      "value": 233,
+      "unit": "events",
+      "period": "2026-09",
+      "places": [
+        "YEM"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-yem-change",
+      "statement": "Events of organised violence in Yemen were up 11.2% in October 2026 on September 2026.",
+      "value": 11.2,
+      "unit": "%",
+      "period": "2026-09–2026-10",
+      "places": [
+        "YEM"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-ukr",
+      "statement": "UCDP recorded 256 events of organised violence in Ukraine in October 2026 (preliminary: from the UCDP Candidate release).",
+      "value": 256,
+      "unit": "events",
+      "period": "2026-10",
+      "places": [
+        "UKR"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-ukr-prev",
+      "statement": "UCDP recorded 246 events of organised violence in Ukraine in September 2026.",
+      "value": 246,
+      "unit": "events",
+      "period": "2026-09",
+      "places": [
+        "UKR"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-ukr-change",
+      "statement": "Events of organised violence in Ukraine were up 4.1% in October 2026 on September 2026.",
+      "value": 4.1,
+      "unit": "%",
+      "period": "2026-09–2026-10",
+      "places": [
+        "UKR"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-col",
+      "statement": "UCDP recorded 255 events of organised violence in Colombia in October 2026 (preliminary: from the UCDP Candidate release).",
+      "value": 255,
+      "unit": "events",
+      "period": "2026-10",
+      "places": [
+        "COL"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-col-prev",
+      "statement": "UCDP recorded 204 events of organised violence in Colombia in September 2026.",
+      "value": 204,
+      "unit": "events",
+      "period": "2026-09",
+      "places": [
+        "COL"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-col-change",
+      "statement": "Events of organised violence in Colombia were up 25% in October 2026 on September 2026.",
+      "value": 25,
+      "unit": "%",
+      "period": "2026-09–2026-10",
+      "places": [
+        "COL"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-mex",
+      "statement": "UCDP recorded 242 events of organised violence in Mexico in October 2026 (preliminary: from the UCDP Candidate release).",
+      "value": 242,
+      "unit": "events",
+      "period": "2026-10",
+      "places": [
+        "MEX"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-mex-prev",
+      "statement": "UCDP recorded 235 events of organised violence in Mexico in September 2026.",
+      "value": 235,
+      "unit": "events",
+      "period": "2026-09",
+      "places": [
+        "MEX"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-mex-change",
+      "statement": "Events of organised violence in Mexico were up 3% in October 2026 on September 2026.",
+      "value": 3,
+      "unit": "%",
+      "period": "2026-09–2026-10",
+      "places": [
+        "MEX"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-eth",
+      "statement": "UCDP recorded 222 events of organised violence in Ethiopia in October 2026 (preliminary: from the UCDP Candidate release).",
+      "value": 222,
+      "unit": "events",
+      "period": "2026-10",
+      "places": [
+        "ETH"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-eth-prev",
+      "statement": "UCDP recorded 119 events of organised violence in Ethiopia in September 2026.",
+      "value": 119,
+      "unit": "events",
+      "period": "2026-09",
+      "places": [
+        "ETH"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "conflict-eth-change",
+      "statement": "Events of organised violence in Ethiopia were up 86.6% in October 2026 on September 2026.",
+      "value": 86.6,
+      "unit": "%",
+      "period": "2026-09–2026-10",
+      "places": [
+        "ETH"
+      ],
+      "source": "UCDP GED Candidate",
+      "link": "https://ucdp.uu.se/downloads/",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "food-phase5",
+      "statement": "1 country has people in catastrophic hunger (IPC Phase 5) in the IPC and Cadre Harmonisé analyses in force on 29 November 2026.",
+      "value": 1,
+      "unit": "countries",
+      "period": "2026-11-29",
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "food-sdn",
+      "statement": "The IPC analysis of Sudan for October 2026 to January 2027 counts 71424 people in Phase 5 (catastrophe).",
+      "value": 71424,
+      "unit": "people",
+      "period": "2026-10–2027-01",
+      "places": [
+        "SDN"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "food-sdn-analysed",
+      "statement": "The IPC analysis of Sudan for October 2026 to January 2027 covered 8289617 people, part of the country.",
+      "value": 8289617,
+      "unit": "people",
+      "period": "2026-10–2027-01",
+      "places": [
+        "SDN"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "sanctions-us-sdn-added",
+      "statement": "30 entries were added to and none removed from the US Specially Designated Nationals (SDN) sanctions list.",
+      "value": 30,
+      "unit": "entries",
+      "source": "United States: SDN list",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-11-28",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-entity-added",
+      "statement": "8 entries were added to and none removed from the US Entity List for export controls.",
+      "value": 8,
+      "unit": "entries",
+      "source": "United States: Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-11-28",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-added",
+      "statement": "38 entries were added in total to the US SDN list and the US Entity List, and none removed.",
+      "value": 38,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-11-28",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-eu-added",
+      "statement": "12 entries were added to the EU’s consolidated financial sanctions list.",
+      "value": 12,
+      "unit": "entries",
+      "source": "European Union: Consolidated financial sanctions list",
+      "link": "https://webgate.ec.europa.eu/fsd/fsf",
+      "date": "2026-11-28",
+      "places": []
+    },
+    {
+      "id": "sanctions-eu-removed",
+      "statement": "12 entries were removed from the EU’s consolidated financial sanctions list.",
+      "value": 12,
+      "unit": "entries",
+      "source": "European Union: Consolidated financial sanctions list",
+      "link": "https://webgate.ec.europa.eu/fsd/fsf",
+      "date": "2026-11-28",
+      "places": []
+    },
+    {
+      "id": "sanctions-uk-added",
+      "statement": "10 entries were added to and none removed from the UK Sanctions List.",
+      "value": 10,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-11-28",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-places",
+      "statement": "The countries named most often in the new entries, by address or nationality, are the United Arab Emirates, Iran and Russia. An entry can be a person, company, ship or aircraft; the figures count entries, not how strict the measures are.",
+      "places": [
+        "ARE",
+        "IRN",
+        "RUS"
+      ],
+      "source": "US Consolidated Screening List; EU FSF; UK Sanctions List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-11-28"
+    }
+  ]
+}
