@@ -126,7 +126,7 @@ layers whose view is live, and loads their files (`/map/<id>.json`) as the views
   choices, `overlays=flows-oil-trade,launches,alerts,bloc-nato`. `layer` is the layer's view path
   without slashes (`oil-trade`, `minerals-lithium`, `blocs-nato-history`), so it follows the slugs; `country` is the
   internal id in capitals (ISO3), a slug also reads; `year` is written as the layer's view writes its step (2023,
-  2026-03 on conflict, 90 days on disasters). Defaults are left out, so the opening state (lithium) is the bare /atlas.
+  2026-03 on conflict, 90 days on disasters). Defaults are left out, so the opening state (low-carbon electricity, `DEFAULT_LAYER` in `src/lib/atlas.ts`) is the bare /atlas.
 - **Arriving with a country** (a country page's locator): the map frames the place's largest shape and the shapes
   within reach of it, three times over and at least 30 map units wide (`placeBox`, `src/scripts/map/place-box.ts`),
   kept inside the world (moved back in, cut where larger: the United States with Alaska ran past 90° and MapLibre

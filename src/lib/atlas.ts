@@ -40,8 +40,11 @@ export interface AtlasLayer {
 export interface AtlasRow { family: string; label: string; layers: AtlasLayer[] }
 export interface AtlasTopic { id: string; label: string; rows: AtlasRow[] }
 
-/** The layer the Atlas opens on (design: "The map opens on lithium"), else the first one listed. */
-export const DEFAULT_LAYER = 'minerals-lithium';
+/** The layer the Atlas opens on, else the first one listed. Low-carbon electricity (Ember) since 30 Nov 2026: of
+ *  the readable layers it has a figure for the most places with a country page in its latest year (193 of 238;
+ *  lithium, the design's first choice, had 9), so a country page's locator link rarely lands on an empty panel.
+ *  CO2 emissions (219) and oil production (214) cover more; the owner kept electricity. */
+export const DEFAULT_LAYER = 'electricity-lowcarbon';
 
 /** A layer's key in the address, from its view's path: /oil/trade → oil-trade, /blocs → blocs. */
 export const keyOf = (path: string) => path.slice(1).replace(/\//g, '-');
