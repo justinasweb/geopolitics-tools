@@ -2,9 +2,12 @@
 // IMF's permission of 28 Nov 2026 for scheduled fetching (src/data/licences.ts):
 //   chokepoints.json        the 28 chokepoints: position, average vessel counts, main industries
 //   chokepoints_daily.json  ships by type and estimated cargo per chokepoint and day, four years and 40 days back
-// Only the columns the site keeps are asked for. The answers go through the same checks as PortWatch's CSV downloads
-// (portwatch-file.ts: columns, 28 chokepoints, dates, positions, the shrink check), which write the files in the
-// ArcGIS query format ({ features: [{ attributes }] }, dates as YYYY-MM-DD) that src/adapters/portwatch.ts reads.
+// The daily file is fetched in full (from the year four years and 40 days back) only when there is no good last copy or
+// its last day is over FULL_AFTER_DAYS old; otherwise only the days from OVERLAP_DAYS before its last day are asked for
+// and laid over it. Only the columns the site keeps are asked for. The answers go through the same checks as
+// PortWatch's CSV downloads (portwatch-file.ts: columns, 28 chokepoints, dates, positions, the shrink check), which
+// write the files in the ArcGIS query format ({ features: [{ attributes }] }, dates as YYYY-MM-DD) that
+// src/adapters/portwatch.ts reads.
 import { getJson } from '../lib/http.ts';
 import { toCsv } from '../lib/csv.ts';
 import { type Source, HOUR, DAY, check } from '../lib/source.ts';
@@ -20,6 +23,14 @@ const PAGE = 5000;
  */
 export const TRIES = 4;
 export const PAUSE_MS = 5_000;
+/** Days asked for again before the last copy's last day, for rows PortWatch revised or filled in late. */
+export const OVERLAP_DAYS = 7;
+/** A last copy whose last day is older than this is replaced by a full fetch. */
+export const FULL_AFTER_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+/** The daily layer's filter for the days from `from` (YYYY-MM-DD) on. */
+export const since = (from: string) => `date >= DATE '${from}'`;
 
 type Attributes = Record<string, unknown>;
 type Answer = { features?: { attributes: Attributes }[]; exceededTransferLimit?: boolean; error?: { message?: string } };
@@ -33,6 +44,30 @@ export function asCsv(rows: Attributes[], columns: string[]): string {
   // ArcGIS answers with its own spelling of a field (vessel_count_RoRo); the CSV checks match columns without regard to case.
   const keys = columns.map((c) => Object.keys(rows[0] ?? {}).find((k) => k.toLowerCase() === c.toLowerCase()) ?? c);
   return toCsv([columns, ...rows.map((r) => keys.map((k, i) => (columns[i] === 'date' ? cell(day(r[k])) : cell(r[k]))))]);
+}
+
+/** Field names as DAILY_COLUMNS spells them, so rows from the last copy and from ArcGIS merge and read alike. */
+const lower = (r: Attributes): Attributes => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.toLowerCase(), v]));
+const key = (r: Attributes) => `${day(r.date)} ${r.portid}`;
+
+/**
+ * The last copy's rows and last day, when it passes the download's checks (columns, 28 chokepoints, dates) and its last
+ * day is within FULL_AFTER_DAYS of now; otherwise null, with the reason logged.
+ */
+export function lastCopy(text: string | null, now: Date, log: (...a: unknown[]) => void): { rows: Attributes[]; dataTo: string } | null {
+  if (!text) return null;
+  try {
+    const rows = (JSON.parse(text) as Answer).features!.map((f) => lower(f.attributes));
+    const { dataTo } = portwatchDaily({ text: asCsv(rows, DAILY_COLUMNS) }, 'chokepoints_daily.json', {});
+    if (Date.parse(now.toISOString().slice(0, 10)) - Date.parse(dataTo) > FULL_AFTER_DAYS * DAY_MS) {
+      log(`PortWatch: the last copy ends on ${dataTo}, over ${FULL_AFTER_DAYS} days ago; fetching in full`);
+      return null;
+    }
+    return { rows, dataTo };
+  } catch (e) {
+    log(`PortWatch: the last copy of chokepoints_daily.json fails its checks (${(e as Error).message}); fetching in full`);
+    return null;
+  }
 }
 
 const source: Source = {
@@ -49,7 +84,10 @@ const source: Source = {
     const ask = async (service: string, q: URLSearchParams) => {
       for (let i = 1; ; i++) {
         const page = await getJson<Answer>(ctx.http, `${base}/${service}/FeatureServer/0/query?${q}`, { timeout: 120_000 });
-        if (!page.error || i === TRIES) return page;
+        if (!page.error || i === TRIES) {
+          if (!page.error) ctx.log(`PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')}): ${page.features?.length ?? 0} rows, try ${i}`);
+          return page;
+        }
         ctx.log(`PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')}): "${page.error.message}", asking again`);
         if (pause) await new Promise((s) => setTimeout(s, i * pause));
       }
@@ -72,10 +110,21 @@ const source: Source = {
 
     const pointRows = await query('PortWatch_chokepoints_database', { where: '1=1', outFields: POINT_COLUMNS.join(','), orderByFields: 'portid' });
     const points = portwatchPoints({ text: asCsv(pointRows, POINT_COLUMNS) }, 'PortWatch_chokepoints_database', previous, ctx.allowShrink);
-    // The server filters on the numeric year, from the one that holds the day four years and 40 days back; the
-    // download's check keeps exactly that from the last day.
-    const from = new Date(ctx.now.getTime() - KEEP_SLACK_DAYS * 86_400_000).getUTCFullYear() - KEEP_YEARS;
-    const dailyRows = await query('Daily_Chokepoints_Data', { where: `year >= ${from}`, outFields: DAILY_COLUMNS.join(','), orderByFields: 'date,portid' });
+    const askDaily = (where: string) => query('Daily_Chokepoints_Data', { where, outFields: DAILY_COLUMNS.join(','), orderByFields: 'date,portid' });
+    const last = lastCopy(previous['chokepoints_daily.json'], ctx.now, ctx.log);
+    let dailyRows: Attributes[];
+    if (last) {
+      // The days from a week before the last copy's last day, laid over it: a new or revised row replaces the old one.
+      const from = new Date(Date.parse(last.dataTo) - OVERLAP_DAYS * DAY_MS).toISOString().slice(0, 10);
+      const rows = new Map(last.rows.map((r) => [key(r), r]));
+      for (const r of await askDaily(since(from))) rows.set(key(r), lower(r));
+      dailyRows = [...rows.values()];
+    } else {
+      // The server filters on the numeric year, from the one that holds the day four years and 40 days back.
+      const from = new Date(ctx.now.getTime() - KEEP_SLACK_DAYS * DAY_MS).getUTCFullYear() - KEEP_YEARS;
+      dailyRows = await askDaily(`year >= ${from}`);
+    }
+    // The download's checks keep the four years and 40 days from the last day and refuse a sharp drop against the last copy.
     const daily = portwatchDaily({ text: asCsv(dailyRows, DAILY_COLUMNS) }, 'Daily_Chokepoints_Data', previous, ctx.allowShrink);
     ctx.log(`${points.rows} chokepoints, ${daily.rows} daily rows to ${daily.dataTo}`);
     return { files: [...points.files, ...daily.files], rows: daily.rows, dataTo: daily.dataTo };

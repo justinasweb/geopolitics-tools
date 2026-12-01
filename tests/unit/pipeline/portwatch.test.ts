@@ -1,23 +1,33 @@
 // The PortWatch fetcher against a stub of its two ArcGIS layers: paging through the daily layer, and asking again
-// for a page the server refused with an "error" object.
+// for a page the server refused with an "error" object, and laying the last week over a good last copy.
 import { describe, expect, it } from 'vitest';
 import type { FetchResult } from '../../../pipeline/lib/source.ts';
-import portwatch, { TRIES } from '../../../pipeline/sources/portwatch.ts';
+import portwatch, { OVERLAP_DAYS, TRIES } from '../../../pipeline/sources/portwatch.ts';
 import { ctxFor, fakeHttp, type Route } from './helpers.ts';
 
 const NOW = new Date('2026-11-30T14:29:00Z');
 const IDS = Array.from({ length: 28 }, (_, i) => `chokepoint${i + 1}`);
 /** Days to 23 Nov 2026, the layer's last day on 30 Nov. */
 const DAYS = Array.from({ length: 400 }, (_, i) => new Date(Date.UTC(2026, 10, 23) - i * 86_400_000).toISOString().slice(0, 10)).reverse();
-const DAILY = DAYS.flatMap((date) => IDS.map((portid, i) => ({ date, portid, portname: `Strait ${i + 1}`, n_total: 10 + i, capacity: 1000 })));
+type Row = { date: string; portid: string; portname: string; n_total: number; capacity: number };
+const DAILY: Row[] = DAYS.flatMap((date) => IDS.map((portid, i) => ({ date, portid, portname: `Strait ${i + 1}`, n_total: 10 + i, capacity: 1000 })));
 const POINTS = IDS.map((portid, i) => ({ portid, portname: `Strait ${i + 1}`, lat: i, lon: i, vessel_count_total: 10 }));
 /** Rows the stub serves per page, below the 5,000 asked for, as a layer's own maximum would. */
 const SERVED = 4000;
 
 const errorAnswer = (message: string) => ({ error: { code: 400, message, details: [message] } });
 
-/** The two layers; `refuse` answers an error object to the daily page at that offset, that many times. */
-function routes(refuse: Record<number, number> = {}): Route[] {
+/** The rows a daily query's filter picks: `year >= 2022` or `date >= DATE '2026-11-16'`. */
+function picked(where: string, rows: Row[]) {
+  const year = /^year >= (\d{4})$/.exec(where);
+  const date = /^date >= DATE '(\d{4}-\d\d-\d\d)'$/.exec(where);
+  if (year) return rows.filter((r) => Number(r.date.slice(0, 4)) >= Number(year[1]));
+  if (date) return rows.filter((r) => r.date >= date[1]);
+  throw new Error(`stub: unknown filter ${where}`);
+}
+
+/** The two layers over `server`'s daily rows; `refuse` answers an error object to the daily page at that offset, that many times. */
+function routes(refuse: Record<number, number> = {}, server: Row[] = DAILY): Route[] {
   return [
     [/PortWatch_chokepoints_database\/FeatureServer\/0\/query/, () => ({ features: POINTS.map((attributes) => ({ attributes })) })],
     [/Daily_Chokepoints_Data\/FeatureServer\/0\/query/, (url) => {
@@ -27,20 +37,26 @@ function routes(refuse: Record<number, number> = {}): Route[] {
         refuse[offset]--;
         return errorAnswer('Invalid URL');
       }
-      const rows = DAILY.slice(offset, offset + Math.min(SERVED, Number(q.get('resultRecordCount'))));
-      return { features: rows.map((attributes) => ({ attributes })), exceededTransferLimit: offset + rows.length < DAILY.length };
+      const all = picked(q.get('where')!, server);
+      const rows = all.slice(offset, offset + Math.min(SERVED, Number(q.get('resultRecordCount'))));
+      return { features: rows.map((attributes) => ({ attributes })), exceededTransferLimit: offset + rows.length < all.length };
     }],
   ];
 }
 
-const ctx = (r: Route[], calls: string[] = [], logs: string[] = []) => {
-  const c = ctxFor(fakeHttp(r, calls), {}, NOW);
+const ctx = (r: Route[], calls: string[] = [], logs: string[] = [], previous: Record<string, string> = {}) => {
+  const c = ctxFor(fakeHttp(r, calls), previous, NOW);
   c.env = { PORTWATCH_PAUSE_MS: '0' };
   c.log = (...a) => logs.push(a.join(' '));
   return c;
 };
 const dailyCalls = (calls: string[]) => calls.filter((u) => u.includes('Daily_Chokepoints_Data')).map((u) => new URL(u).searchParams);
 const saved = (r: FetchResult, name: string) => JSON.parse(r.files.find((f) => f.name === name)!.body as string);
+const savedDaily = (r: FetchResult) => (saved(r, 'chokepoints_daily.json').features as { attributes: Row }[]).map((f) => f.attributes);
+/** A last copy of chokepoints_daily.json holding these rows. */
+const lastCopy = (rows: Row[]) => ({ 'chokepoints_daily.json': JSON.stringify({ features: rows.map((attributes) => ({ attributes })) }) });
+const upTo = (last: string) => DAILY.filter((r) => r.date <= last);
+const row = (rows: Row[], date: string, portid: string) => rows.find((r) => r.date === date && r.portid === portid);
 
 describe('portwatch', () => {
   it('pages through the daily layer by the rows each page returned, from the year four years and 40 days back', async () => {
@@ -71,5 +87,48 @@ describe('portwatch', () => {
     await expect(portwatch.fetch(ctx(routes({ 8000: TRIES }), calls)))
       .rejects.toThrow(`PortWatch Daily_Chokepoints_Data (year >= 2022, from row 8000): Invalid URL (${TRIES} tries)`);
     expect(dailyCalls(calls).filter((q) => q.get('resultOffset') === '8000')).toHaveLength(TRIES);
+  });
+
+  it('asks only for the week before a good last copy’s last day and lays it over the copy', async () => {
+    const calls: string[] = [];
+    // The copy ends on 16 Nov and holds one row from before the keep window, which the merge drops as a full fetch would.
+    const old: Row = { ...DAILY[0], date: '2021-06-01' };
+    const r = await portwatch.fetch(ctx(routes(), calls, [], lastCopy([old, ...upTo('2026-11-16')])));
+    const pages = dailyCalls(calls);
+    expect(OVERLAP_DAYS).toBe(7);
+    expect(pages.map((q) => [q.get('where'), q.get('resultOffset')])).toEqual([["date >= DATE '2026-11-09'", '0']]);
+    const rows = savedDaily(r);
+    // 9 to 16 Nov came in both: once each in the result.
+    expect(rows).toHaveLength(DAILY.length);
+    expect(new Set(rows.map((x) => `${x.date} ${x.portid}`)).size).toBe(DAILY.length);
+    expect(row(rows, '2021-06-01', 'chokepoint1')).toBeUndefined();
+    expect(r.dataTo).toBe('2026-11-23');
+  });
+
+  it('takes a revised row over the last copy’s, inside the week asked for again', async () => {
+    const revise = (rows: Row[], date: string, n_total: number) => rows.map((x) => (x.date === date && x.portid === 'chokepoint3' ? { ...x, n_total } : x));
+    // PortWatch revised 12 Nov (inside the week) and 1 Nov (before it, so not asked for again).
+    const server = revise(revise(DAILY, '2026-11-12', 999), '2026-11-01', 777);
+    const r = await portwatch.fetch(ctx(routes({}, server), [], [], lastCopy(upTo('2026-11-16'))));
+    const rows = savedDaily(r);
+    expect(row(rows, '2026-11-12', 'chokepoint3')?.n_total).toBe(999);
+    expect(row(rows, '2026-11-01', 'chokepoint3')?.n_total).toBe(12);
+    expect(row(rows, '2026-11-12', 'chokepoint4')?.n_total).toBe(13);
+  });
+
+  it('fetches in full when the last copy fails its checks or ends over 30 days ago', async () => {
+    const twenty = upTo('2026-11-16').filter((x) => Number(x.portid.slice(10)) <= 20);
+    for (const [previous, why] of [[lastCopy(twenty), /fails its checks \(20 chokepoints/], [lastCopy(upTo('2026-10-29')), /ends on 2026-10-29, over 30 days ago/]] as const) {
+      const calls: string[] = [];
+      const logs: string[] = [];
+      const r = await portwatch.fetch(ctx(routes(), calls, logs, previous));
+      expect(dailyCalls(calls).map((q) => q.get('where'))).toEqual(['year >= 2022', 'year >= 2022', 'year >= 2022']);
+      expect(logs.some((l) => why.test(l))).toBe(true);
+      expect(r.rows).toBe(DAILY.length);
+    }
+    // 31 Oct is exactly 30 days before: the copy still serves.
+    const calls: string[] = [];
+    await portwatch.fetch(ctx(routes(), calls, [], lastCopy(upTo('2026-10-31'))));
+    expect(dailyCalls(calls).map((q) => q.get('where'))).toEqual(["date >= DATE '2026-10-24'"]);
   });
 });
