@@ -7,7 +7,7 @@ import { areaKey, areaTagHtml, tagHtml } from '../tags.ts';
 import { BLOCS_CHECKED, blocs } from '../blocs.ts';
 import { blocPage, blocPages, blocsOf, countClass as blocCountClass, measureYear, membershipCounts, weightIn } from '../blocview.ts';
 import { BLOCS_TEXT, HISTORY_TEXT, MEASURE_TEXT, MEMBER_NOTES } from '../../i18n/blocs.en.ts';
-import { UNCONFIRMED } from '../../i18n/members.en.ts';
+import { UNCONFIRMED, todaysMembers } from '../../i18n/members.en.ts';
 import { HISTORY_BLOCS, STATUS_CLASS, historyPage, spanText, statusIn } from '../history.ts';
 import { PLACES, NOTES, ownNotes } from '../places.ts';
 import { countryHref, live } from '../routes.ts';
@@ -97,7 +97,7 @@ function common(): Pick<LayerFile, 'tags' | 'names' | 'hrefs' | 'slugs' | 'notes
   const notes: Record<string, string> = {};
   for (const n of NOTES) if (n.source === '*') notes[n.place] = n.note;
   const bl: LayerFile['blocs'] = {};
-  for (const [id, members] of blocs()) bl[id] = { name: BLOC_TEXT[id] ?? id, members };
+  for (const [id, members] of blocs()) bl[id] = { name: BLOC_TEXT[id] ?? id, members, heading: todaysMembers(BLOC_TEXT[id] ?? id, { start: true }) };
   return {
     tags: { estimate: tagHtml('estimate'), projection: tagHtml('projection'), preliminary: tagHtml('preliminary'), partial: tagHtml('partial'), ended: tagHtml('ended') },
     names, hrefs, slugs, notes, blocs: bl,
@@ -789,7 +789,8 @@ function conflictLayer(): LayerFile {
     }
     return {
       year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(w.label), v, order: m.rows.map((r) => r.id), blocs: bl,
-      text: { measure: C.measure(w.phrase), shareLabel: C.key12(w.label), none: C.noneIn(w.phrase) }, missing: C.noneIn(w.phrase), period: w.label,
+      text: { measure: C.measure(w.phrase), shareLabel: C.key12(w.label), none: C.noneIn(w.phrase) }, missing: `${C.noneIn(w.phrase)}. ${C.noDeathNote}`, period: w.label,
+      legendLead: C.legendKey(w.label, label),
       ...(m.firstCandidate !== null ? { legendNote: C.includesPrelim(monthText(m.firstCandidate, true)) } : {}),
       ...(Object.keys(more).length ? { more } : {}),
     };

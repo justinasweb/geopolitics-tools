@@ -45,6 +45,8 @@ const share = (v: number) => formatValue(v, { kind: 'share' });
 const label = (x: ConflictMonth) => monthText(x.n);
 const sum = (x: ConflictMonth) => x.deaths[1] + x.deaths[2] + x.deaths[3];
 const symbols = { 1: 'dot', 2: 'triangle', 3: 'diamond' } as const;
+// The month before, without its year when it is the same year ("against 25,430 in January").
+const prevMonth = (b: ConflictMonth, x: ConflictMonth) => (Math.floor(b.n / 12) === Math.floor(x.n / 12) ? monthText(b.n, true).replace(/ \d+$/, '') : monthText(b.n, true));
 
 const answer = ledeFor(m);
 const firstPrelim = p.months.find((x) => x.preliminary);
@@ -98,12 +100,14 @@ const recent = [...p.months].reverse();
     divider={firstPrelim ? { at: firstPrelim.n, label: C.prelimFrom(label(firstPrelim)) } : undefined} />
 
   <MapStage layer={layerPath('conflict')} label={mapLabel(p.month)} labels={byYear(months, mapLabel)} title={C.title}
-    legend={{ title: C.legend(win.label), note: m.firstCandidate !== null ? C.includesPrelim(monthText(m.firstCandidate, true)) : '', scale: 'seq', ticks: C.ticks, none: C.noneIn(win.phrase), marks }}>
+    legend={{ lead: C.legendKey(win.label, label(m)), title: C.legend(win.label), note: m.firstCandidate !== null ? C.includesPrelim(monthText(m.firstCandidate, true)) : '', scale: 'seq', ticks: C.ticks, none: `${C.noneIn(win.phrase)}. ${C.noDeathNote}`, marks }}>
     <div data-panel="world" slot="panel">
       <div class="gt-panel__head">
         <div class="gt-panel__title"><span class="gt-kicker">{C.title} · <span data-year-text>{label(m)}</span></span><h2 class="gt-h3">{MAP_TEXT.world}</h2></div>
       </div>
       <div class="gt-panel__body">
+        {/* The outlined bloc's line first, under the heading that names it on a phone (src/scripts/map/view.ts). */}
+        <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
         {p.months.map((x) => {
           const b = p.byMonth[x.n - 1];
           const ch = b && sum(b) ? sum(x) / sum(b) - 1 : null;
@@ -115,7 +119,7 @@ const recent = [...p.months].reverse();
                 <span class="gt-pkf__label">{C.monthKey(label(x))}</span>
                 <span class="gt-pkf__num">{count(sum(x))}</span>
                 {ch !== null && (
-                  <span class="gt-pkf__meta"><span class="gt-kf__change"><Icon name={Math.abs(ch) < 0.05 ? 'flat' : ch > 0 ? 'up' : 'down'} />{Math.abs(ch) < 0.05 ? C.same(label(b)) : C.change(share(Math.abs(ch)), ch > 0, label(b))}</span></span>
+                  <span class="gt-pkf__meta"><span class="gt-kf__change"><Icon name={Math.abs(ch) < 0.05 ? 'flat' : ch > 0 ? 'up' : 'down'} />{C.change(count(sum(x)), monthText(x.n, true), count(sum(b)), prevMonth(b, x), Math.abs(ch) < 0.05 ? null : share(Math.abs(ch)), ch > 0)}</span></span>
                 )}
                 <span class="gt-pkf__meta">{VIOLENCE.map((k) => <span class="gt-dlevel"><MarkIcon symbol={symbols[k]} />{C.kindShort[k]} {count(x.deaths[k])}</span>)}</span>
                 {x.months12 > 1 && <span class="gt-caption">{C.key12(windowOf(x).label)}: {count(x.deaths12)}{x.preliminary ? ` · ${C.preliminary}` : ''}</span>}
@@ -123,7 +127,7 @@ const recent = [...p.months].reverse();
               {x.rows.length > 0 && (
                 <div class="gt-pgroup">
                   <span class="gt-label">{C.most(windowOf(x).label)}</span>
-                  <ol class="gt-bars gt-bars--tight gt-bars--wide" aria-label={C.most(windowOf(x).label)}>
+                  <ol class="gt-bars gt-bars--tight gt-bars--wide gt-bars--wrap" aria-label={C.most(windowOf(x).label)}>
                     {x.rows.slice(0, 8).map((r) => (
                       <li><span class="gt-bars__name"><button type="button" data-select={r.id}>{nameOf(r.id)}</button></span><span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${((100 * r.deaths) / max).toFixed(1)}%`}></span></span><span class="gt-bars__val">{count(r.deaths)}</span></li>
                     ))}
@@ -133,9 +137,9 @@ const recent = [...p.months].reverse();
               {x.conflicts.length > 0 && (
                 <div class="gt-pgroup">
                   <span class="gt-label">{C.deadliest(windowOf(x).label)}</span>
-                  <ol class="gt-bars gt-bars--tight gt-bars--wide" aria-label={C.deadliest(windowOf(x).label)}>
+                  <ol class="gt-bars gt-bars--tight gt-bars--wide gt-bars--wrap" aria-label={C.deadliest(windowOf(x).label)}>
                     {x.conflicts.slice(0, 5).map((k) => (
-                      <li><span class="gt-bars__name" title={k.name}>{k.name}</span><span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${((100 * k.deaths) / kmax).toFixed(1)}%`}></span></span><span class="gt-bars__val">{count(k.deaths)}</span></li>
+                      <li><span class="gt-bars__name">{k.name}</span><span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${((100 * k.deaths) / kmax).toFixed(1)}%`}></span></span><span class="gt-bars__val">{count(k.deaths)}</span></li>
                     ))}
                   </ol>
                 </div>
@@ -143,7 +147,6 @@ const recent = [...p.months].reverse();
             </div>
           );
         })}
-        <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
         <Notice>
           <p>{C.caveat}</p>
           {firstPrelim && <p>{C.candidateNote(monthText(firstPrelim.n, true))}</p>}
@@ -207,6 +210,7 @@ const recent = [...p.months].reverse();
           </tbody>
         </table>
       </div>
+      {m.conflicts.slice(0, 25).some((k) => /\bXXX\d/.test(k.name)) && <p class="gt-caption">{C.xxxNote}</p>}
       <SourceLine source={src} parts={[win.label]} updated={updated} updatedLabel={fetched} />
 
       <h2 class="gt-h2" id="months">{C.byMonth}</h2>

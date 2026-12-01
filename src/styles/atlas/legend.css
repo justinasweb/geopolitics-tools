@@ -6,6 +6,8 @@
 .gt-legend__title { font: 600 13px/18px var(--sans); color: var(--ink); }
 /* A line under the title for the year shown (conflict: where the window includes preliminary months). */
 .gt-legend__note { margin-top: -6px; }
+/* A line above the title: what the shading and the marks show (conflict). */
+.gt-legend__lead { color: var(--ink); }
 .gt-legend__note[hidden] { display: none; }
 .gt-legend__scale { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 2px; }
 .gt-legend__scale i { display: block; height: 12px; }

@@ -33,7 +33,12 @@ export const CONFLICT_TEXT = {
   } as Record<Violence, string>,
   mark: (k: Violence) => `${CONFLICT_TEXT.kindShort[k]} (size: deaths in the month)`,
   legend: (period: string) => `Deaths in organised violence, ${period}`,
-  ticks: ['1–24', '25–999', '1k–10k', '10k–50k', '50k+'],
+  /** Classes that share no edge: 25 is UCDP's threshold for an armed conflict, 1,000 for a war. */
+  ticks: ['1–24', '25–999', '1,000–9,999', '10,000–49,999', '50,000+'],
+  /** The legend's first line: what the shading adds up and what the marks show. */
+  legendKey: (period: string, month: string) => `Shading: deaths over ${period}. Symbols: events within about 100 km, in ${month}.`,
+  /** Beside the unshaded key. */
+  noDeathNote: 'Violence may have occurred without a recorded death.',
   deaths: (v: string) => `${v} deaths`,
   deathsOne: (n: number, v: string) => (n === 1 ? '1 death' : `${v} deaths`),
   /**
@@ -48,13 +53,14 @@ export const CONFLICT_TEXT = {
   /** The window's figure in the panel, the tooltip and the share image (periodLabel, periodPhrase). */
   key12: (period: string) => `Deaths, ${period}`,
   measure: (phrase: string) => phrase,
-  change: (pct: string, more: boolean, prev: string) => `${pct} ${more ? 'more' : 'fewer'} than in ${prev}`,
-  same: (prev: string) => `About the same as ${prev}`,
+  /** The month against the one before, both counts first: "11,687 in February 2023, against 25,430 in January (54% fewer)". */
+  change: (v: string, month: string, prev: string, prevMonth: string, pct: string | null, more: boolean) =>
+    `${v} in ${month}, against ${prev} in ${prevMonth}${pct === null ? ' (about the same)' : ` (${pct} ${more ? 'more' : 'fewer'})`}`,
   byKind: (parts: string[]) => `By kind: ${parts.join(', ')}.`,
   kindPart: (kind: string, v: string) => `${kind.toLowerCase()} ${v}`,
   most: (period: string) => `Most deaths, ${period}`,
   deadliest: (period: string) => `Deadliest conflicts, ${period}`,
-  civilians: (share: string, phrase: string) => `${share} of the deaths ${phrase} were civilians.`,
+  civilians: (share: string, phrase: string) => `Of all deaths recorded ${phrase}, ${share} were identified as civilians.`,
   countries: (n: number, phrase: string) => `${n} countries had at least one death in organised violence ${phrase}.`,
   summary: 'Summary',
   all: 'Every country with deaths',
@@ -92,7 +98,9 @@ export const CONFLICT_TEXT = {
   panelMain: (period: string) => `Main conflicts, ${period}`,
   panelMainCaption: (phrase: string) => `Deaths in the country ${phrase}, by conflict.`,
   tip: (conflict: string, deaths: string, events: number) => `${conflict}: ${deaths} in ${events === 1 ? '1 event' : `${events} events`}`,
-  caveat: 'UCDP counts deaths in events where organised armed violence killed at least one person: fighting involving a government, fighting between armed groups, and attacks on civilians. Figures are UCDP’s best estimates; it also gives low and high ones. Deaths are counted in the country where the event took place. Each mark adds up the events within about 100 km in the month.',
+  caveat: 'UCDP counts deaths in events where organised armed violence killed at least one person: fighting involving a government, fighting between armed groups, and attacks on civilians. Figures are UCDP’s best estimates; it also gives low and high ones. Deaths are counted in the country where the event took place. Events are counted in the month they started; some event dates are approximate. Each mark adds up the events within about 100 km in the month.',
+  /** Under the conflicts table, where a name in it has one of UCDP's XXX actor codes ("XXX475"), kept as UCDP gives it. */
+  xxxNote: 'UCDP uses XXX codes where it could not reliably identify an actor.',
   candidateNote: (from: string) => `Months from ${from} come from UCDP’s monthly Candidate release, which is checked less fully and may be revised; they are marked Preliminary.`,
   description: (month: string) => `Deaths in organised violence by country and month, to ${month}: state-based and non-state conflict and one-sided violence, on a map. Source: UCDP.`,
   source: 'UCDP Georeferenced Event Dataset',

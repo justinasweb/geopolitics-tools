@@ -370,6 +370,25 @@ only (`i` on a point). Months from the Candidate release are preliminary. UCDP n
 (codes.csv, source `ucdp`); Gaza and West Bank events move to Palestine. The registry's `conflictdeaths` counts full
 calendar years only.
 
+- **Windows.** The window to a month is 12 months, fewer at the start of the data, and is never called "12 months":
+  `windowOf` names it by its months ("Jan 2023", "Jan–Feb 2023", "Nov 2025–Oct 2026"; in a sentence "in January
+  2023", "from January to February 2023"), and a one-month window is said once. Each month of the layer file carries
+  its own words (`LayerYear.text`, `.missing`, `.period`, `.legendLead`, `.legendNote`), which the panel, tooltip,
+  legend and Atlas read (`textAt`, `missingAt` in src/scripts/map/panel.ts). The panel's trend draws full windows only
+  (`trendFrom`).
+- **What follows the month.** The headline, summary, legend, world panel and a country's "Main conflicts" (per month,
+  `LayerYear.more`, shown before the ranking: `moreFirst`). The country and conflict tables stay on the latest month,
+  headed with its window, with a line when the map shows another month (per-month tables would add about 1.77 MB of
+  HTML).
+- **Preliminary months.** Where a window includes Candidate months, the legend and both tables say "Includes preliminary
+  figures from …"; the desktop slider has a divider with its words at the first Candidate month (`divider` on
+  YearSlider). Source lines name the releases ("UCDP GED 26.1; UCDP Candidate 26.0.10 (preliminary)") and our fetch
+  date as "Fetched".
+- **Legend.** A first line says what the shading and the marks show; classes 1–24, 25–999, 1,000–9,999,
+  10,000–49,999, 50,000+; the unshaded key adds "Violence may have occurred without a recorded death."
+- **Blocs.** On a phone the world panel's heading names the outlined bloc ("Today’s NATO members", the layer file's
+  `blocs[id].heading`), its line first in the panel.
+
 ## Food crises (phase 5b)
 
 `/food-crises` (people in IPC Phase 3 or worse) and `/food-crises/share` (their share of the people analysed): each

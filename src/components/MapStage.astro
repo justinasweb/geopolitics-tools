@@ -28,6 +28,8 @@ interface Props {
   legend: { title: string; scale: 'seq' | 'div'; ticks: string[]; ends?: [string, string]; none: string; withheld?: boolean | string; notyet?: string;
     /** A line under the title (the map script swaps it with the year: LayerYear.legendNote). */
     note?: string;
+    /** A line above the title: what the shading and the marks show (LayerYear.legendLead). */
+    lead?: string;
     /** Lines over a figure from an analysis of part of a place (IPC): their words. */
     partial?: string; marks?: { symbol: MarkSymbol; label: string }[];
     /** Marks only, no shaded countries (the chokepoints): the legend lists the marks and says the countries are not shaded. */
@@ -70,6 +72,7 @@ const n = steps.length;
       </div>
       <div class="gt-stage__leg">
         <div class="gt-legend gt-mapleg">
+          {legend.lead && <span class="gt-legend__lead" data-legend-lead>{legend.lead}</span>}
           <span class="gt-legend__title" data-legend-title>{legend.title}</span>
           {legend.note !== undefined && <span class="gt-legend__note" data-legend-note hidden={!legend.note}>{legend.note}</span>}
           {legend.marksOnly ? null : legend.categories ? (

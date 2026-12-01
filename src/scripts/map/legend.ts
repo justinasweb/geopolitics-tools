@@ -54,6 +54,7 @@ export function legendHtml(f: LayerFile, yi: number): string {
   const steps = f.scale === 'seq' ? seqSteps(f.ticks.length || 5) : [1, 2, 3, 4, 5, 6, 7];
   const n = steps.length;
   const out = [`<span class="gt-legend__title">${esc(f.data[yi]?.legend ?? '')}</span>`];
+  if (f.data[yi]?.legendLead) out.unshift(`<span class="gt-legend__lead">${esc(f.data[yi].legendLead!)}</span>`);
   if (f.data[yi]?.legendNote) out.push(`<span class="gt-legend__note">${esc(f.data[yi].legendNote!)}</span>`);
   if (f.categories?.length) {
     const hatch = f.hatch ? `<span><i class="gt-sw gt-sw--hatch" style="--gt-hatch:var(--${f.palette ?? 'seq'}-${f.hatch.cls})"></i>${esc(f.hatch.label)}</span>` : '';

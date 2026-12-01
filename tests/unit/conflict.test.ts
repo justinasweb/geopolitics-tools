@@ -154,7 +154,8 @@ describe('conflict view', () => {
     const at = (m: string) => f.data[f.years.indexOf(C.monthNumber(m))];
     expect(at('2023-01').legend).toBe('Deaths in organised violence, Jan 2023');
     expect(at('2023-02').text).toEqual({ measure: 'from January to February 2023', shareLabel: 'Deaths, Jan–Feb 2023', none: 'No deaths recorded from January to February 2023' });
-    expect(at('2023-02').missing).toBe('No deaths recorded from January to February 2023');
+    expect(at('2023-02').missing).toBe('No deaths recorded from January to February 2023. Violence may have occurred without a recorded death.');
+    expect(at('2023-02').legendLead).toBe('Shading: deaths over Jan–Feb 2023. Symbols: events within about 100 km, in Feb 2023.');
     expect(at('2026-08').period).toBe('Sep 2025–Aug 2026');
     expect(Object.values(at('2023-02').blocs).every((b) => /from January to February 2023\.$/.test(b))).toBe(true);
     expect(f.years[f.trendFrom!]).toBe(C.monthNumber('2023-12'));
@@ -215,6 +216,19 @@ describe('conflict view', () => {
     const { ownNotes } = await import('../../src/lib/places.ts');
     expect(ownNotes('ucdp', 'PSE')).toEqual([note]);
     expect(ownNotes('ucdp', 'UKR').every((n) => !n.endsWith('..'))).toBe(true);
+  });
+
+  it('words the page as the review asked: both counts first, the civilian share in its own sentence, classes without shared edges', async () => {
+    const { CONFLICT_TEXT: T } = await import('../../src/i18n/conflict.en.ts');
+    expect(T.change('11,687', 'February 2023', '25,430', 'January', '54%', false)).toBe('11,687 in February 2023, against 25,430 in January (54% fewer)');
+    expect(T.change('13,156', 'October 2026', '13,300', 'September', null, false)).toBe('13,156 in October 2026, against 13,300 in September (about the same)');
+    expect(T.civilians('15%', 'from November 2025 to October 2026')).toBe('Of all deaths recorded from November 2025 to October 2026, 15% were identified as civilians.');
+    expect(T.ticks).toEqual(['1–24', '25–999', '1,000–9,999', '10,000–49,999', '50,000+']);
+    expect(T.caveat).toContain('Events are counted in the month they started; some event dates are approximate.');
+    // The classes' lower edges are the DEATH_EDGES, each tick ending one below the next one's start.
+    expect(C.DEATH_EDGES.map((e) => e.toLocaleString('en'))).toEqual(T.ticks.slice(1).map((t) => t.replace(/[–+].*$/, '')));
+    const f = L.layerFile('conflict');
+    expect(f.blocs.nato.heading).toBe('Today’s NATO members');
   });
 
   it('marks each month’s events in that month only, one shape per kind', () => {

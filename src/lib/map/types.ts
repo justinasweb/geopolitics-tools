@@ -44,6 +44,8 @@ export interface LayerYear {
   missing?: string;
   /** A line under the legend's title for this year (conflict: "Includes preliminary figures from January 2026."). */
   legendNote?: string;
+  /** A line above the legend's title for this year: what the shading and the marks show (conflict). */
+  legendLead?: string;
   /** The period a figure adds up, where longer than the step (conflict: "Nov 2025–Oct 2026"): the trend's caption
    *  names it for its first and last points. */
   period?: string;
@@ -158,7 +160,8 @@ export interface LayerFile {
   slugs: Record<string, string>;
   /** One-line notes for disputed places (territories policy, section 4). */
   notes: Record<string, string>;
-  blocs: Record<string, { name: string; members: string[] }>;
+  /** `heading`: the phone panel's heading while the bloc is outlined ("Today’s NATO members"). */
+  blocs: Record<string, { name: string; members: string[]; heading?: string }>;
   data: LayerYear[];
   /**
    * Each place's figure as a number, one per entry of `data` (null where it has none): the panel's trend line and
