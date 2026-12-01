@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { deathsByYear, parseGed, releasesOf } from '../../src/adapters/ucdp.ts';
+import { deathsByYear, latestYearPreliminary, parseGed, releasesOf, ucdpPlaces } from '../../src/adapters/ucdp.ts';
 import { monthCode, monthNumber, readState, writeState } from '../../src/scripts/map/state.ts';
 
 // The conflict view and the UCDP adapter, built from the sample files.
@@ -28,7 +28,13 @@ describe('UCDP adapter', () => {
     expect(e.map((x) => [x.id, x.place, x.candidate])).toEqual([[2, 'PSE', false], [1, 'UKR', false], [3, 'UKR', true]]);
     // The newer Candidate release's figure.
     expect(e.at(-1)!.deaths).toBe(7);
-    expect(deathsByYear(e)).toEqual({ PSE: { 2025: 10 }, UKR: { 2025: 10 } });
+    expect(deathsByYear(e, ['PSE', 'UKR'])).toEqual({ PSE: { 2025: 10 }, UKR: { 2025: 10 } });
+  });
+
+  it('ranks only places with deaths, listing zeros after them unranked', async () => {
+    const { rankingOf } = await import('../../src/lib/stats.ts').then((m) => ({ rankingOf: m.ranking }));
+    const l = { indicator: { id: 'x', zeroUnranked: true }, values: { UKR: { 2025: 9 }, DEU: { 2025: 0 }, FRA: { 2025: 0 }, RUS: { 2025: 4 } }, years: [2025] } as never;
+    expect(rankingOf(l, 2025).map((r: { id: string; rank: number }) => [r.id, r.rank])).toEqual([['UKR', 1], ['RUS', 2], ['DEU', 0], ['FRA', 0]]);
   });
 
   it('uses only the newest yearly release, and Candidate months after it', () => {
@@ -41,6 +47,38 @@ describe('UCDP adapter', () => {
     ]);
     expect(e.map((x) => [x.id, x.candidate])).toEqual([[1, false], [2, false], [3, true]]);
     expect(Object.values(deathsByYear(e)).reduce((a, ys) => a + (ys[2024] ?? 0), 0)).toBe(10);
+  });
+
+  it('gives every place UCDP covers a figure for each full year, 0 where it recorded no event', () => {
+    const e = parseGed([
+      { name: 'gedevents_26.1.json', json: { Result: [ev(1, '2024-03-01'), ev(2, '2025-06-01', { best: 3 })] } },
+      { name: 'gedevents_26.0.1.json', json: { Result: [ev(3, '2026-01-05', { best: 2 })] } },
+    ]);
+    // 2026 is not a full year; Germany had no events; Vatican City has no Gleditsch–Ward number, so no figure.
+    expect(deathsByYear(e, ['DEU', 'UKR'])).toEqual({ DEU: { 2024: 0, 2025: 0 }, UKR: { 2024: 10, 2025: 3 } });
+    const covered = ucdpPlaces();
+    expect(covered).toContain('DEU');
+    expect(covered).toContain('CRI');
+    expect(covered).toContain('PSE');
+    // Microstates are on Gleditsch–Ward's microstates list (Tuvalu 973, Kiribati 970); Vatican City is not.
+    expect(covered).toContain('TUV');
+    expect(covered).toContain('KIR');
+    expect(covered).not.toContain('VAT');
+    expect(deathsByYear(e).VAT).toBeUndefined();
+    expect(deathsByYear(e).DEU).toEqual({ 2024: 0, 2025: 0 });
+  });
+
+  it('marks the latest full year preliminary only when its events come from a Candidate release', () => {
+    const yearly = parseGed([
+      { name: 'gedevents_26.1.json', json: { Result: [ev(1, '2025-12-01')] } },
+      { name: 'gedevents_26.0.3.json', json: { Result: [ev(2, '2026-03-01')] } },
+    ]);
+    expect(latestYearPreliminary(yearly)).toBe(false);
+    const candidate = parseGed([
+      { name: 'gedevents_26.1.json', json: { Result: [ev(1, '2025-12-01')] } },
+      { name: 'gedevents_26.0.12.json', json: { Result: [ev(2, '2026-03-01'), ev(3, '2026-12-01')] } },
+    ]);
+    expect(latestYearPreliminary(candidate)).toBe(true);
   });
 
   it('numbers months so they run on, and writes them as YYYY-MM in the URL', () => {

@@ -373,6 +373,8 @@ export const INDICATOR_PAGE = {
   tableLabel: (label: string) => `Countries ranked by ${lc(label)}`,
   showAll: (n: number) => `Show all ${n}`,
   coverage: (n: number, of: number, y: number) => `${n} of ${of} countries and territories reported for ${y}.`,
+  /** For a source that records events rather than collecting reports (UCDP), with the places above 0. */
+  coverageEvents: (source: string, n: number, k: number, y: number) => `${source} covers ${n} countries and territories; ${k} had at least one recorded death in ${y}.`,
   coverageRest: 'The rest have no figure for that year yet; “Latest available” includes their most recent year, up to two years earlier.',
   coverageStatic: (n: number) => `${n} countries and territories have a figure.`,
   preliminary: (years: string) => `Some countries have already reported ${years}; it stays preliminary until most have.`,
@@ -380,7 +382,9 @@ export const INDICATOR_PAGE = {
   notReported: (y: number) => `Not reported for ${y}`,
   mapLabel: (label: string, y: number) => `Map: ${lc(label)} by country, ${y}`,
   overTime: 'Over time',
-  trendFind: (lo: string, hi: string, from: number, to: number) => `The median country’s value ranged from ${lo} to ${hi} between ${from} and ${to}.`,
+  trendFind: (lo: string, hi: string, from: number, to: number) => (lo === hi ? `The median country’s value was ${lo} in every year from ${from} to ${to}.` : `The median country’s value ranged from ${lo} to ${hi} between ${from} and ${to}.`),
+  /** After the coverage line, for a source that does not cover every place (INDICATOR_TEXT `uncovered`). */
+  uncovered: (words: string) => `Places with no figure are ${words.charAt(0).toLowerCase()}${words.slice(1)}; the others have one for every year, 0 where none was recorded.`,
   trendCaption: (y: number) => `The median of reporting countries and the five highest in ${y}. Dashed: median.`,
   median: 'Median',
   caveats: 'Caveats',

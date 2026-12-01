@@ -8,6 +8,7 @@
 // armed group or a government against civilians). UCDP numbers countries by Gleditsch–Ward code (codes.csv, source
 // ucdp); events in Gaza and the West Bank carry Israel's number and are moved to Palestine by their adm_1.
 import { type Raw, type Series, matcher, num } from './core.ts';
+import { CODES } from '../lib/places.ts';
 
 type Row = Record<string, string | number | null>;
 interface File { Result?: Row[] }
@@ -87,22 +88,53 @@ export function releasesOf(names: string[]): { yearly?: string; candidate?: stri
 
 export const gedReleases = (raw: Raw) => releasesOf(raw.list('ucdp'));
 
+/** Each snapshot's events, parsed once: the GED runs to tens of megabytes, and the view and the measure both read it. */
+const parsed = new WeakMap<Raw, ConflictEvent[]>();
 export function ged(raw: Raw): ConflictEvent[] {
+  const done = parsed.get(raw);
+  if (done) return done;
   const names = raw.list('ucdp').filter((n) => versionOf(n));
   if (!names.length) throw new Error('ucdp/ is not in the snapshot');
-  return parseGed(names.map((name) => ({ name, json: raw.json<File>('ucdp', name) })));
+  const out = parseGed(names.map((name) => ({ name, json: raw.json<File>('ucdp', name) })));
+  parsed.set(raw, out);
+  return out;
 }
 
-/** Deaths by country and calendar year, for the registry measure: full years only, so a year in progress never reads as a fall. */
-export function deathsByYear(all: ConflictEvent[]): Series {
+/**
+ * The places UCDP covers: every place with a Gleditsch–Ward number (codes.csv, source ucdp), and Palestine, whose
+ * events UCDP records under Israel and this site counts under Palestine. UCDP's country-year file lists each of them
+ * every year, with 0 where it recorded no event; a place outside the list has no figure, "Not covered by UCDP".
+ */
+export const ucdpPlaces = (): string[] => [...new Set([...CODES.filter((r) => r.source === 'ucdp' && r.system === 'code' && r.place).map((r) => r.place), 'PSE'])].sort();
+
+/** The last full calendar year in the events (December included): a year in progress never reads as a fall. */
+const lastFullYear = (all: ConflictEvent[]) => {
+  const last = all.at(-1)!.month;
+  return last.endsWith('-12') ? Number(last.slice(0, 4)) : Number(last.slice(0, 4)) - 1;
+};
+
+/**
+ * Deaths by country and calendar year, for the registry measure: full years only, from the first year in the data.
+ * Every place UCDP covers (`covered`) has a figure for each of those years, 0 where UCDP recorded no event, as in
+ * UCDP's own country-year file: zero is a figure, not a gap.
+ */
+export function deathsByYear(all: ConflictEvent[], covered: string[] = ucdpPlaces()): Series {
   const out: Series = {};
   if (!all.length) return out;
-  const last = all.at(-1)!.month;
-  const lastFull = last.endsWith('-12') ? Number(last.slice(0, 4)) : Number(last.slice(0, 4)) - 1;
+  const first = Number(all[0].date.slice(0, 4));
+  const lastFull = lastFullYear(all);
+  for (const id of covered) for (let y = first; y <= lastFull; y++) (out[id] ??= {})[y] = 0;
   for (const e of all) {
     const y = Number(e.date.slice(0, 4));
     if (!e.place || y > lastFull) continue;
     (out[e.place] ??= {})[y] = (out[e.place][y] ?? 0) + e.deaths;
   }
   return out;
+}
+
+/** Whether the measure's latest full year comes from a Candidate release (preliminary) rather than the yearly GED. */
+export function latestYearPreliminary(all: ConflictEvent[]): boolean {
+  if (!all.length) return false;
+  const y = String(lastFullYear(all));
+  return all.some((e) => e.candidate && e.date.startsWith(y));
 }

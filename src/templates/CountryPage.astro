@@ -85,7 +85,8 @@ const fnOf = (f: Figure) => {
   return n ? { n, href: `#cp-note-${n}`, label: COUNTRY_TEXT.allNote(n) } : undefined;
 };
 // A still-running year counted on one day (satellites) reads "as of {date}", not its year (src/lib/as-of.ts).
-const statCaption = (f: Figure, rank = true) => [yearOrAsOf(f.id, f.year), rank && f.of > 1 ? `${ordinal(f.rank)} of ${f.of}` : '', short(f.source)].filter(Boolean).join(' · ');
+// Rank 0: a figure the measure does not rank (a 0 on UCDP's deaths).
+const statCaption = (f: Figure, rank = true) => [yearOrAsOf(f.id, f.year), rank && f.of > 1 && f.rank > 0 ? `${ordinal(f.rank)} of ${f.of}` : '', short(f.source)].filter(Boolean).join(' · ');
 const nameOf = (id: string) => place(id)?.name ?? id;
 
 // Dependencies: the finding names the most telling rows.
@@ -206,7 +207,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
           <li class="gt-cpkf__i">
             <span class="gt-cpkf__label">{indicatorHref(f.id) ? <a href={indicatorHref(f.id)}>{label(f.id)}</a> : label(f.id)}</span>
             <span class="gt-cpkf__num">{parts(f).num}<small>{parts(f).unit}</small></span>
-            {f.of > 1 && <span class="gt-rank"><b>{ordinal(f.rank)}</b> of {f.of}</span>}
+            {f.of > 1 && f.rank > 0 && <span class="gt-rank"><b>{ordinal(f.rank)}</b> of {f.of}</span>}
             <span class="gt-cpkf__src">{short(f.source)} · {yearOrAsOf(f.id, f.year)}<FigureLabels {...labelsAt(INDICATORS[f.id], p.id, f.year)} /></span>
           </li>
         ))}
@@ -461,7 +462,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                 { v: INDICATOR_TEXT[f.id].label, href: indicatorHref(f.id) },
                 { v: f.value, text: formatValue(f.value, INDICATORS[f.id].format), status: tagsOf(f)[0], tags: tagsOf(f).slice(1), area: areaFor(INDICATORS[f.id], p.id, f.year), of: [labelsAt(INDICATORS[f.id], p.id, f.year).period, labelsAt(INDICATORS[f.id], p.id, f.year).of].filter(Boolean).join(', ') || null, fn: fnOf(f) },
                 { v: f.year, text: yearOrAsOf(f.id, f.year) },
-                f.of > 1 ? { v: f.rank, text: `${ordinal(f.rank)} of ${f.of}` } : null,
+                f.of > 1 && f.rank > 0 ? { v: f.rank, text: `${ordinal(f.rank)} of ${f.of}` } : null,
                 short(f.source),
               ])} />
             {figNotes.length > 0 && (

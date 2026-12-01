@@ -118,9 +118,9 @@ const description = indicatorDescription(id);
               <tbody>
                 {(rows as Row[]).map((r) => (
                   <tr data-name={nameOf(r.id).toLowerCase()}>
-                    <td class="n gt-rk" data-v={r.rank}>{r.rank}</td>
+                    <td class="n gt-rk" data-v={r.rank || ''}>{r.rank || ''}</td>
                     <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}</th>
-                    <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span><b>{formatValue(r.value, fmt)}</b>{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
+                    <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{formatValue(r.value, fmt)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
                     {!ind.static && <td class="n" data-v={r.year}><span class:list={['gt-yr', { 'gt-oldyr': r.year < m.year }]}>{r.year}</span><FigureLabels tags={labelsAt(ind, r.id, r.year).tags} area={labelsAt(ind, r.id, r.year).area} period={labelsAt(ind, r.id, r.year).period} /></td>}
                   </tr>
                 ))}
@@ -136,11 +136,11 @@ const description = indicatorDescription(id);
       {classes && (
         <figure class="gt-indmap">
           <div class="gt-indmap__box"><StaticMap label={T.mapLabel(label, m.year)} classes={classes} /></div>
-          <MapLegend title={ind.static ? label : T.mapTitle(text.short ?? label, m.year)} scale="seq" ticks={ticks} />
+          <MapLegend title={ind.static ? label : T.mapTitle(text.short ?? label, m.year)} scale="seq" ticks={ticks} nodataLabel={text.uncovered} />
         </figure>
       )}
       <Notice>
-        <p>{ind.static ? T.coverageStatic(m.reporting) : <><b>{T.coverage(m.reporting, m.possible, m.year)}</b> {m.reporting < m.possible && T.coverageRest}</>}</p>
+        <p>{ind.static ? T.coverageStatic(m.reporting) : ind.zeroUnranked ? <b>{T.coverageEvents(creditName(m.source), m.possible, m.common.filter((r) => r.rank > 0).length, m.year)}</b> : <><b>{T.coverage(m.reporting, m.possible, m.year)}</b> {m.reporting < m.possible && T.coverageRest}</>}{text.uncovered && ` ${T.uncovered(text.uncovered)}`}</p>
         {m.preliminary.length > 0 && <p>{T.preliminary(list(m.preliminary.map(String)))}</p>}
         {ind.projectedAfter !== undefined && <p>{T.projections(ind.projectedAfter)}{estimated > 0 && ` ${T.estimates(estimated, ind.projectedAfter)}`}</p>}
       </Notice>
