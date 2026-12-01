@@ -12,6 +12,14 @@ import { DAILY_COLUMNS, KEEP_SLACK_DAYS, KEEP_YEARS, POINT_COLUMNS, portwatchDai
 
 const BASE = 'https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services';
 const PAGE = 5000;
+/**
+ * Tries for each page. ArcGIS answers a query its server could not run with an "error" object, worded at random
+ * ("Invalid URL", "Object reference not set to an instance of an object.", "Cannot perform query"), and the same query
+ * often works on a later try: on 30 Nov and 1 Dec 2026 the daily layer refused most queries that way, whatever their
+ * form, while the chokepoints layer answered every one. A page is asked again after a growing pause.
+ */
+export const TRIES = 4;
+export const PAUSE_MS = 5_000;
 
 type Attributes = Record<string, unknown>;
 type Answer = { features?: { attributes: Attributes }[]; exceededTransferLimit?: boolean; error?: { message?: string } };
@@ -37,13 +45,22 @@ const source: Source = {
   licence: 'IMF permission of 28 Nov 2026: non-commercial reuse, with credit, scheduled fetching included',
   async fetch(ctx) {
     const base = ctx.env.PORTWATCH_BASE ?? BASE;
+    const pause = Number(ctx.env.PORTWATCH_PAUSE_MS ?? PAUSE_MS);
+    const ask = async (service: string, q: URLSearchParams) => {
+      for (let i = 1; ; i++) {
+        const page = await getJson<Answer>(ctx.http, `${base}/${service}/FeatureServer/0/query?${q}`, { timeout: 120_000 });
+        if (!page.error || i === TRIES) return page;
+        ctx.log(`PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')}): "${page.error.message}", asking again`);
+        if (pause) await new Promise((s) => setTimeout(s, i * pause));
+      }
+    };
     const query = async (service: string, params: Record<string, string>) => {
       const out: Attributes[] = [];
       for (let offset = 0; ; ) {
         const q = new URLSearchParams({ f: 'json', returnGeometry: 'false', resultOffset: String(offset), resultRecordCount: String(PAGE), ...params });
-        const page = await getJson<Answer>(ctx.http, `${base}/${service}/FeatureServer/0/query?${q}`, { timeout: 120_000 });
+        const page = await ask(service, q);
         // ArcGIS reports errors as HTTP 200 with an "error" object.
-        check(!page.error, `PortWatch ${service}: ${page.error?.message}`);
+        check(!page.error, `PortWatch ${service} (${params.where}, from row ${offset}): ${page.error?.message} (${TRIES} tries)`);
         const got = (page.features ?? []).map((f) => f.attributes);
         out.push(...got);
         offset += got.length;
