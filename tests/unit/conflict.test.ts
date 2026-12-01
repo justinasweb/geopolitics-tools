@@ -239,6 +239,13 @@ describe('conflict view', () => {
     expect(T.annualRow(2025)).toBe('Deaths in organised violence, 2025');
   });
 
+  it('words This week’s conflict card as a worldwide count and the stale note as the release it shows', async () => {
+    const { WEEK_TEXT: W } = await import('../../src/i18n/week.en.ts');
+    expect(W.conflictCaption('2,389', 'October 2026', true)).toBe('UCDP recorded 2,389 events worldwide in October 2026. The figures are preliminary.');
+    expect(W.conflictCaption('2,100', 'December 2025', false)).toBe('UCDP recorded 2,100 events worldwide in December 2025.');
+    expect(W.quiet.conflict('23 November 2026', 'October 2026')).toBe('UCDP’s latest monthly release covers October 2026, fetched 23 November 2026.');
+  });
+
   it('marks each month’s events in that month only, one shape per kind', () => {
     const f = L.layerFile('conflict');
     expect(f.axis).toBe('months');
