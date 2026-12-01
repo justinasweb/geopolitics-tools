@@ -8,9 +8,9 @@
 // PortWatch's CSV downloads (portwatch-file.ts: columns, 28 chokepoints, dates, positions, the shrink check), which
 // write the files in the ArcGIS query format ({ features: [{ attributes }] }, dates as YYYY-MM-DD) that
 // src/adapters/portwatch.ts reads.
-import { getJson } from '../lib/http.ts';
+import { HttpError, NetworkError, isTransient } from '../lib/http.ts';
 import { toCsv } from '../lib/csv.ts';
-import { type Source, HOUR, DAY, check } from '../lib/source.ts';
+import { type Source, HOUR, DAY, CheckError, check } from '../lib/source.ts';
 import { DAILY_COLUMNS, KEEP_SLACK_DAYS, KEEP_YEARS, POINT_COLUMNS, portwatchDaily, portwatchPoints } from './portwatch-file.ts';
 
 const BASE = 'https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services';
@@ -19,7 +19,9 @@ const PAGE = 5000;
  * Tries for each page. ArcGIS answers a query its server could not run with an "error" object, worded at random
  * ("Invalid URL", "Object reference not set to an instance of an object.", "Cannot perform query"), and the same query
  * often works on a later try: on 30 Nov and 1 Dec 2026 the daily layer refused most queries that way, whatever their
- * form, while the chokepoints layer answered every one. A page is asked again after a growing pause.
+ * form, while the chokepoints layer answered every one; later on 1 Dec it gave 504s and HTML pages too. A page is asked
+ * again after a growing pause on that answer, a server error (5xx), 429, a timeout, a dropped connection or an answer
+ * that is not JSON; never on another 4xx. These pages are the only retry: http.get is called with one try.
  */
 export const TRIES = 4;
 export const PAUSE_MS = 5_000;
@@ -31,6 +33,9 @@ const DAY_MS = 86_400_000;
 
 /** The daily layer's filter for the days from `from` (YYYY-MM-DD) on. */
 export const since = (from: string) => `date >= DATE '${from}'`;
+
+/** Names for the HTTP statuses a gateway in front of ArcGIS gives, for the error message. */
+const STATUS: Record<number, string> = { 429: 'too many requests', 500: 'server error', 502: 'bad gateway', 503: 'service unavailable', 504: 'gateway timeout' };
 
 type Attributes = Record<string, unknown>;
 type Answer = { features?: { attributes: Attributes }[]; exceededTransferLimit?: boolean; error?: { message?: string } };
@@ -81,14 +86,42 @@ const source: Source = {
   async fetch(ctx) {
     const base = ctx.env.PORTWATCH_BASE ?? BASE;
     const pause = Number(ctx.env.PORTWATCH_PAUSE_MS ?? PAUSE_MS);
-    const ask = async (service: string, q: URLSearchParams) => {
+    /** One page, asked up to TRIES times (see TRIES). The last failure is thrown as a NetworkError when it was the server's
+     *  or the network's trouble (5xx, 429, a timeout), else as a CheckError, naming the query, the page and the tries. */
+    const ask = async (service: string, q: URLSearchParams): Promise<Answer> => {
+      const what = `PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')})`;
       for (let i = 1; ; i++) {
-        const page = await getJson<Answer>(ctx.http, `${base}/${service}/FeatureServer/0/query?${q}`, { timeout: 120_000 });
-        if (!page.error || i === TRIES) {
-          if (!page.error) ctx.log(`PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')}): ${page.features?.length ?? 0} rows, try ${i}`);
-          return page;
+        let why: string;
+        let transient = true;
+        let retry = true;
+        try {
+          const res = await ctx.http.get(`${base}/${service}/FeatureServer/0/query?${q}`, { timeout: 120_000, tries: 1, headers: { Accept: 'application/json' } });
+          const text = await res.text();
+          let page: Answer | null = null;
+          try {
+            page = JSON.parse(text) as Answer;
+          } catch { /* told below */ }
+          if (page && !page.error) {
+            ctx.log(`${what}: ${page.features?.length ?? 0} rows, try ${i}`);
+            return page;
+          }
+          // ArcGIS reports errors as HTTP 200 with an "error" object; a gateway's own page is HTML.
+          transient = false;
+          why = page ? (page.error?.message ?? 'an error answer') : /^\s*</.test(text) ? 'an HTML page, not JSON' : 'not JSON';
+        } catch (e) {
+          if (e instanceof HttpError) {
+            why = `HTTP ${e.status}${STATUS[e.status] ? ` ${STATUS[e.status]}` : ''}`;
+            retry = transient = isTransient(e);
+          } else {
+            // A timeout or a dropped connection (NetworkError), or the body cut off while reading it.
+            why = e instanceof NetworkError ? e.message.replace(/ \([^()]*\)$/, '') : (e as Error).message;
+          }
         }
-        ctx.log(`PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')}): "${page.error.message}", asking again`);
+        if (!retry || i === TRIES) {
+          const message = `${what}: ${why}, ${i} ${i === 1 ? 'try' : 'tries'}`;
+          throw transient ? new NetworkError(message) : new CheckError(message);
+        }
+        ctx.log(`${what}: ${why}; asking again`);
         if (pause) await new Promise((s) => setTimeout(s, i * pause));
       }
     };
@@ -97,8 +130,6 @@ const source: Source = {
       for (let offset = 0; ; ) {
         const q = new URLSearchParams({ f: 'json', returnGeometry: 'false', resultOffset: String(offset), resultRecordCount: String(PAGE), ...params });
         const page = await ask(service, q);
-        // ArcGIS reports errors as HTTP 200 with an "error" object.
-        check(!page.error, `PortWatch ${service} (${params.where}, from row ${offset}): ${page.error?.message} (${TRIES} tries)`);
         const got = (page.features ?? []).map((f) => f.attributes);
         out.push(...got);
         offset += got.length;

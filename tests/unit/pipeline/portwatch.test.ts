@@ -1,7 +1,9 @@
-// The PortWatch fetcher against a stub of its two ArcGIS layers: paging through the daily layer, and asking again
-// for a page the server refused with an "error" object, and laying the last week over a good last copy.
+// The PortWatch fetcher against a stub of its two ArcGIS layers: paging through the daily layer, asking again for a
+// page the server refused (an "error" object, a gateway's 504 page) but not after a 4xx, and laying the last week over a
+// good last copy.
 import { describe, expect, it } from 'vitest';
-import type { FetchResult } from '../../../pipeline/lib/source.ts';
+import { NetworkError } from '../../../pipeline/lib/http.ts';
+import { CheckError, type FetchResult } from '../../../pipeline/lib/source.ts';
 import portwatch, { OVERLAP_DAYS, TRIES } from '../../../pipeline/sources/portwatch.ts';
 import { ctxFor, fakeHttp, type Route } from './helpers.ts';
 
@@ -16,6 +18,11 @@ const POINTS = IDS.map((portid, i) => ({ portid, portname: `Strait ${i + 1}`, la
 const SERVED = 4000;
 
 const errorAnswer = (message: string) => ({ error: { code: 400, message, details: [message] } });
+const INVALID = () => errorAnswer('Invalid URL');
+/** A gateway's own page in front of ArcGIS. */
+const GATEWAY = () => new Response('<html><head><title>504 Gateway Time-out</title></head><body>504</body></html>', { status: 504, headers: { 'content-type': 'text/html' } });
+const BAD_REQUEST = () => new Response('{"error":"bad request"}', { status: 400 });
+const times = <T>(n: number, answer: T) => Array<T>(n).fill(answer);
 
 /** The rows a daily query's filter picks: `year >= 2022` or `date >= DATE '2026-11-16'`. */
 function picked(where: string, rows: Row[]) {
@@ -26,17 +33,15 @@ function picked(where: string, rows: Row[]) {
   throw new Error(`stub: unknown filter ${where}`);
 }
 
-/** The two layers over `server`'s daily rows; `refuse` answers an error object to the daily page at that offset, that many times. */
-function routes(refuse: Record<number, number> = {}, server: Row[] = DAILY): Route[] {
+/** The two layers over `server`'s daily rows; `refuse` lists the answers the daily page at that offset gets first, in turn. */
+function routes(refuse: Record<number, (() => Response | string | object)[]> = {}, server: Row[] = DAILY): Route[] {
   return [
     [/PortWatch_chokepoints_database\/FeatureServer\/0\/query/, () => ({ features: POINTS.map((attributes) => ({ attributes })) })],
     [/Daily_Chokepoints_Data\/FeatureServer\/0\/query/, (url) => {
       const q = new URL(url).searchParams;
       const offset = Number(q.get('resultOffset'));
-      if (refuse[offset]) {
-        refuse[offset]--;
-        return errorAnswer('Invalid URL');
-      }
+      const refused = refuse[offset]?.shift();
+      if (refused) return refused();
       const all = picked(q.get('where')!, server);
       const rows = all.slice(offset, offset + Math.min(SERVED, Number(q.get('resultRecordCount'))));
       return { features: rows.map((attributes) => ({ attributes })), exceededTransferLimit: offset + rows.length < all.length };
@@ -76,17 +81,50 @@ describe('portwatch', () => {
   it('asks again for a page the server refused, and keeps every row', async () => {
     const calls: string[] = [];
     const logs: string[] = [];
-    const r = await portwatch.fetch(ctx(routes({ 4000: TRIES - 1 }), calls, logs));
+    const r = await portwatch.fetch(ctx(routes({ 4000: times(TRIES - 1, INVALID) }), calls, logs));
     expect(dailyCalls(calls).map((q) => q.get('resultOffset'))).toEqual(['0', ...Array(TRIES).fill('4000'), '8000']);
     expect(r.rows).toBe(DAILY.length);
-    expect(logs.filter((l) => l.includes('"Invalid URL", asking again'))).toHaveLength(TRIES - 1);
+    expect(logs.filter((l) => l.includes('from row 4000): Invalid URL; asking again'))).toHaveLength(TRIES - 1);
+    expect(logs).toContain(`PortWatch Daily_Chokepoints_Data (year >= 2022, from row 4000): 4000 rows, try ${TRIES}`);
   });
 
   it('fails naming the query and the page when the server refuses it every time', async () => {
     const calls: string[] = [];
-    await expect(portwatch.fetch(ctx(routes({ 8000: TRIES }), calls)))
-      .rejects.toThrow(`PortWatch Daily_Chokepoints_Data (year >= 2022, from row 8000): Invalid URL (${TRIES} tries)`);
+    const failed = portwatch.fetch(ctx(routes({ 8000: times(TRIES, INVALID) }), calls));
+    await expect(failed).rejects.toThrow(`PortWatch Daily_Chokepoints_Data (year >= 2022, from row 8000): Invalid URL, ${TRIES} tries`);
+    await expect(failed).rejects.toBeInstanceOf(CheckError);
     expect(dailyCalls(calls).filter((q) => q.get('resultOffset') === '8000')).toHaveLength(TRIES);
+  });
+
+  it('asks again after a gateway’s 504 page, and keeps every row', async () => {
+    const calls: string[] = [];
+    const logs: string[] = [];
+    const r = await portwatch.fetch(ctx(routes({ 4000: times(2, GATEWAY) }), calls, logs));
+    expect(dailyCalls(calls).map((q) => q.get('resultOffset'))).toEqual(['0', '4000', '4000', '4000', '8000']);
+    expect(r.rows).toBe(DAILY.length);
+    expect(logs.filter((l) => l.includes('from row 4000): HTTP 504 gateway timeout; asking again'))).toHaveLength(2);
+  });
+
+  it('says what the last failure was: a 504 every time, an HTML page, a 200 that is not JSON', async () => {
+    const failed = portwatch.fetch(ctx(routes({ 0: times(TRIES, GATEWAY) })));
+    await expect(failed).rejects.toThrow(`PortWatch Daily_Chokepoints_Data (year >= 2022, from row 0): HTTP 504 gateway timeout, ${TRIES} tries`);
+    // Server trouble, so the pull request check only warns (isTransient).
+    await expect(failed).rejects.toBeInstanceOf(NetworkError);
+    const html = () => new Response('<!DOCTYPE html><html><body>Service Unavailable</body></html>', { status: 200 });
+    await expect(portwatch.fetch(ctx(routes({ 0: [INVALID, GATEWAY, () => '{"features": [', html] }))))
+      .rejects.toThrow(`(year >= 2022, from row 0): an HTML page, not JSON, ${TRIES} tries`);
+    const r = await portwatch.fetch(ctx(routes({ 0: times(TRIES - 1, () => '{"features": [') })));
+    expect(r.rows).toBe(DAILY.length);
+  });
+
+  it('gives up at once on a 400, which another try would not change', async () => {
+    const calls: string[] = [];
+    const logs: string[] = [];
+    const failed = portwatch.fetch(ctx(routes({ 0: [BAD_REQUEST] }), calls, logs));
+    await expect(failed).rejects.toThrow('PortWatch Daily_Chokepoints_Data (year >= 2022, from row 0): HTTP 400, 1 try');
+    await expect(failed).rejects.toBeInstanceOf(CheckError);
+    expect(dailyCalls(calls)).toHaveLength(1);
+    expect(logs.some((l) => l.includes('asking again'))).toBe(false);
   });
 
   it('asks only for the week before a good last copy’s last day and lays it over the copy', async () => {
