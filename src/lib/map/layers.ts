@@ -750,6 +750,18 @@ function conflictLayer(): LayerFile {
   const p = conflictPage()!;
   const memberships = blocs();
   const count = (v: number) => formatValue(v, { kind: 'count' });
+  // Each country's deaths by conflict in each month, for the panel's main conflicts over each month's window.
+  const byMonth = new Map<number, Map<string, Map<string, number>>>();
+  for (const m of p.months) {
+    const at = new Map<string, Map<string, number>>();
+    for (const e of m.events) {
+      if (!e.place || !e.deaths) continue;
+      const by = at.get(e.place) ?? new Map<string, number>();
+      by.set(e.conflict, (by.get(e.conflict) ?? 0) + e.deaths);
+      at.set(e.place, by);
+    }
+    byMonth.set(m.n, at);
+  }
   const data: LayerYear[] = p.months.map((m) => {
     const label = monthText(m.n);
     const w = windowOf(m);
@@ -762,26 +774,26 @@ function conflictLayer(): LayerFile {
       const n = m.rows.filter((r) => members.includes(r.id)).reduce((t, r) => t + r.deaths, 0);
       bl[id] = n ? C.blocLine(BLOC_TEXT[id] ?? id, count(n), w.phrase) : C.blocNone(BLOC_TEXT[id] ?? id, w.phrase);
     }
+    // A selected country's main conflicts over this month's window.
+    const more: Record<string, PanelBlock[]> = {};
+    for (const r of m.rows) {
+      const by = new Map<string, number>();
+      for (let k = m.from; k <= m.n; k++) for (const [name, d] of byMonth.get(k)?.get(r.id) ?? []) by.set(name, (by.get(name) ?? 0) + d);
+      const top = [...by].sort((a, b) => b[1] - a[1]);
+      if (!top.length) continue;
+      more[r.id] = [{
+        label: C.panelMain(w.label), caption: C.panelMainCaption(w.phrase),
+        rows: top.slice(0, 5).map(([name, d]) => ({ name, value: count(d) })),
+        more: top.length > 5 ? C.andMore(top.length - 5) : undefined,
+      }];
+    }
     return {
       year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(w.label), v, order: m.rows.map((r) => r.id), blocs: bl,
       text: { measure: C.measure(w.phrase), shareLabel: C.key12(w.label), none: C.noneIn(w.phrase) }, missing: C.noneIn(w.phrase), period: w.label,
+      ...(Object.keys(more).length ? { more } : {}),
     };
   });
-  // A selected country's main conflicts over the 12 months to the latest month.
   const latest = p.byMonth[p.month];
-  const more: Record<string, PanelBlock[]> = {};
-  const window = p.months.filter((m) => m.n > p.month - 12).flatMap((m) => m.events);
-  for (const r of latest.rows) {
-    const by = new Map<string, number>();
-    for (const e of window) if (e.place === r.id) by.set(e.conflict, (by.get(e.conflict) ?? 0) + e.deaths);
-    const top = [...by].filter(([, d]) => d > 0).sort((a, b) => b[1] - a[1]);
-    if (!top.length) continue;
-    more[r.id] = [{
-      label: C.panelMain(windowOf(latest).label), caption: C.panelMainCaption(windowOf(latest).phrase),
-      rows: top.slice(0, 5).map(([name, d]) => ({ name, value: count(d) })),
-      more: top.length > 5 ? C.andMore(top.length - 5) : undefined,
-    }];
-  }
   const symbols = { 1: 'dot', 2: 'triangle', 3: 'diamond' } as const;
   const overlays: Overlay[] = VIOLENCE.map((k) => ({
     id: `conflict-${k}`, kind: 'points' as const, label: C.mark(k), symbol: symbols[k],
@@ -808,7 +820,7 @@ function conflictLayer(): LayerFile {
     series: seriesOf(p.months.map((m) => Object.fromEntries(m.rows.map((r) => [r.id, r.deaths])))), format: { kind: 'count' },
     // The trend draws full 12-month windows only: the shorter ones at the start of the data would read as a rise.
     trendFrom: Math.max(0, p.months.findIndex((m) => m.months12 === 12)),
-    more, overlays,
+    overlays,
   };
 }
 

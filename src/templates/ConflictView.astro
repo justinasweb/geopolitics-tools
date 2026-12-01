@@ -47,8 +47,9 @@ const answer = ledeFor(m);
 const firstPrelim = p.months.find((x) => x.preliminary);
 const status = Object.fromEntries(p.months.filter((x) => x.preliminary).map((x) => [x.n, 'preliminary' as const]));
 
-// The headline, the summary, the map's label and the summary's source line follow the month slider; the tables stay
-// on the latest month.
+// The headline, the summary, the map with its legend and panel, and the summary's source line follow the month slider;
+// the tables stay on the latest month (each month's would multiply the page), headed with their months, and say so when
+// the map shows another.
 const summaryOf = (m: ConflictMonth) => [
   [ledeFor(m), C.byKind(VIOLENCE.map((k) => C.kindPart(C.kind[k], count(m.deaths[k])))), m.civilians12 && m.deaths12 ? C.civilians(share(m.civilians12 / m.deaths12), windowOf(m).phrase).replace(/^./, (c) => c.toUpperCase()) : ''].filter(Boolean).join(' '),
   [C.countries(m.rows.length, windowOf(m).phrase), m.conflicts.length ? `${C.conflicts}: ${list(m.conflicts.slice(0, 3).map((k) => `${k.name} (${count(k.deaths)})`))}.` : ''].filter(Boolean).join(' '),
@@ -152,7 +153,8 @@ const recent = [...p.months].reverse();
       <div class="gt-prose" data-by-year={byYear(months, (n) => summaryOf(p.byMonth[n]))}>{summary.map((s) => <p>{s}</p>)}</div>
       <SourceLine source={C.source} years={p.months.map((x) => ({ year: x.n, parts: [label(x)] }))} year={p.month} updated={updated} />
 
-      <h2 class="gt-h2" id="table">{C.all}</h2>
+      <p class="gt-caption" data-by-year={byYear(months, (n) => (n === p.month ? null : C.tablesShow(win.label, monthText(n))))} hidden></p>
+      <h2 class="gt-h2" id="table">{C.headed(C.all, win.label)}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={C.tableLabel}>
         <table class="gt-table" data-gt-sort>
           <caption class="gt-caption">{C.caption(win.phrase, prevWin ? prevWin.label : '–')}</caption>
@@ -180,7 +182,7 @@ const recent = [...p.months].reverse();
       </div>
       <SourceLine source={C.source} parts={[prevWin ? `${prevWin.label} and ${win.label}` : win.label]} updated={updated} />
 
-      <h2 class="gt-h2" id="conflicts">{C.conflicts}</h2>
+      <h2 class="gt-h2" id="conflicts">{C.headed(C.conflicts, win.label)}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:480px" tabindex="0" role="region" aria-label={C.conflicts}>
         <table class="gt-table">
           <caption class="gt-caption">{C.conflictsCaption(win.phrase)}</caption>

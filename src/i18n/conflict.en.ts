@@ -58,6 +58,9 @@ export const CONFLICT_TEXT = {
   countries: (n: number, phrase: string) => `${n} countries had at least one death in organised violence ${phrase}.`,
   summary: 'Summary',
   all: 'Every country with deaths',
+  /** Above the tables, which stay on the latest month, when the map shows another (headings carry their months). */
+  tablesShow: (period: string, month: string) => `These tables show ${period}; the map shows ${month}.`,
+  headed: (heading: string, period: string) => `${heading}, ${period}`,
   tableLabel: 'Deaths in organised violence by country',
   caption: (phrase: string, prev: string) => `Deaths ${phrase}, UCDP best estimates, with civilian deaths, events and the deaths for ${prev}.`,
   country: 'Country',

@@ -107,6 +107,24 @@ describe('conflict view', () => {
     expect(JSON.stringify({ ...f, text: { ...f.text, trend: '' } })).not.toMatch(/12 months/);
   });
 
+  it('gives a country’s main conflicts over the month picked, not the latest', () => {
+    const f = L.layerFile('conflict');
+    const p = C.conflictPage()!;
+    expect(f.more).toBeUndefined();
+    for (const code of ['2023-02', '2026-08']) {
+      const m = p.byMonth[C.monthNumber(code)];
+      const y = f.data[f.years.indexOf(m.n)];
+      const r = m.rows[0];
+      const block = y.more![r.id][0];
+      expect(block.label).toBe(`Main conflicts, ${C.windowOf(m).label}`);
+      expect(block.caption).toBe(`Deaths in the country ${C.windowOf(m).phrase}, by conflict.`);
+      // The block's conflicts add up to the country's deaths over the window when it has five or fewer.
+      const sum = block.rows.reduce((t, x) => t + Number(x.value.replace(/,/g, '')), 0);
+      if (!block.more) expect(sum).toBe(r.deaths);
+      else expect(sum).toBeLessThanOrEqual(r.deaths);
+    }
+  });
+
   it('marks each month’s events in that month only, one shape per kind', () => {
     const f = L.layerFile('conflict');
     expect(f.axis).toBe('months');
