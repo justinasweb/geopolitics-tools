@@ -381,8 +381,8 @@ calendar years only.
   headed with its window, with a line when the map shows another month (per-month tables would add about 1.77 MB of
   HTML).
 - **Preliminary months.** Where a window includes Candidate months, the legend and both tables say "Includes preliminary
-  figures from …"; the desktop slider has a divider with its words at the first Candidate month (`divider` on
-  YearSlider). Source lines name the releases ("UCDP GED 26.1; UCDP Candidate 26.0.10 (preliminary)") and our fetch
+  figures from …"; the desktop slider has a tick at the first Candidate month, titled "Preliminary from Jan 2026"
+  with the same words as visually hidden text the slider is described by (`divider` on YearSlider). Source lines name the releases ("UCDP GED 26.1; UCDP Candidate 26.0.10 (preliminary)") and our fetch
   date as "Fetched".
 - **Legend.** A first line says what the shading and the marks show; classes 1–24, 25–999, 1,000–9,999,
   10,000–49,999, 50,000+; the unshaded key adds "Violence may have occurred without a recorded death."
