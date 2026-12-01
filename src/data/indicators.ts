@@ -74,6 +74,9 @@ export interface Indicator {
   /** A 0 is a figure ("none recorded") but not ranked: rankings count only places above 0, and list the zeros after
    *  them, unranked (UCDP's deaths). */
   zeroUnranked?: boolean;
+  /** Show the source's notes on a place (notes.csv) beside its figure, in rankings and on country pages, not only in
+   *  the country page's coverage notes (UCDP: Gaza and the West Bank counted under Palestine). */
+  notesBeside?: boolean;
   /** Why it has no loader yet. */
   pending?: string;
 }
@@ -176,7 +179,7 @@ const LIST: Indicator[] = [
   // Security
   { id: 'milpct', group: 'security', source: 'worldbank', format: pct(1), scale: 'linear', load: wb('MS.MIL.XPND.GD.ZS') },
   { id: 'milusd', group: 'security', source: 'worldbank', format: money, scale: 'log', load: wb('MS.MIL.XPND.CD') },
-  { id: 'conflictdeaths', group: 'security', source: 'ucdp', format: count, scale: 'log', load: (raw) => deathsByYear(ged(raw)), preliminaryLatest: (raw) => latestYearPreliminary(ged(raw)), zeroUnranked: true },
+  { id: 'conflictdeaths', group: 'security', source: 'ucdp', format: count, scale: 'log', load: (raw) => deathsByYear(ged(raw)), preliminaryLatest: (raw) => latestYearPreliminary(ged(raw)), notesBeside: true, zeroUnranked: true },
   { id: 'armsimp', group: 'security', source: 'sipri', format: unit('TIV m'), scale: 'log', load: armsBy('to') },
   { id: 'armsexp', group: 'security', source: 'sipri', format: unit('TIV m'), scale: 'log', load: armsBy('from') },
   { id: 'hunger', group: 'security', source: 'ipc', format: count, scale: 'log', load: (raw) => hungerSeries(ipcOf(raw), 'people'), partial: (raw) => partialSeries(ipcOf(raw)) },

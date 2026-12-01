@@ -2,7 +2,7 @@
 title: "Methodology"
 lede: "How each measure is worked out, what the labels mean, and what the figures cannot tell you."
 description: "How geopolitics.tools works out import reliance, supplier shares, five-year arms totals, common years and coverage, and the limits of the figures."
-updated: "2026-11-29"
+updated: "2026-12-01"
 approved: true
 author: "owner"
 drafted: "2026-11-06"
@@ -87,7 +87,7 @@ Every ranking says how many countries and territories it covers, for example "14
 
 ## Countries, territories and borders
 
-We show data for the unit the source reports and never move figures from one place to another. Where a source includes a territory in its parent's figures, or reports a disputed area separately, the country page says so in its coverage notes. Maps use Natural Earth's 1:50m boundaries, which follow the de facto line of control; boundaries shown do not imply endorsement.
+We show data for the unit the source reports and never move figures from one place to another, with one exception: UCDP records events in Gaza and the West Bank under Israel; this site counts them under Palestine, by the event's location, so our Israel and Palestine figures together equal UCDP's for Israel. Where a source includes a territory in its parent's figures, or reports a disputed area separately, the country page says so in its coverage notes. Maps use Natural Earth's 1:50m boundaries, which follow the de facto line of control; boundaries shown do not imply endorsement.
 
 ## Summaries and sentences
 

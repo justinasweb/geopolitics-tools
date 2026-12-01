@@ -6,7 +6,8 @@
 //
 // type_of_violence: 1 state-based (at least one side is a government), 2 non-state (neither is), 3 one-sided (an
 // armed group or a government against civilians). UCDP numbers countries by Gleditsch–Ward code (codes.csv, source
-// ucdp); events in Gaza and the West Bank carry Israel's number and are moved to Palestine by their adm_1.
+// ucdp); events in Gaza and the West Bank carry Israel's number (666) and are moved to Palestine by their adm_1 ("Gaza
+// Strip", "West Bank"). Only Israel's: Mozambique has a Gaza province, whose events stay in Mozambique.
 import { type Raw, type Series, matcher, num } from './core.ts';
 import { CODES } from '../lib/places.ts';
 
@@ -36,7 +37,8 @@ export interface ConflictEvent {
   candidate: boolean;
 }
 
-const PALESTINE = /^(gaza|west bank)/i;
+const ISRAEL = '666';
+const PALESTINE = /^(gaza strip|west bank)\b/i;
 const versionOf = (name: string) => /^gedevents_(\d+)\.(\d+)(?:\.(\d+))?\.json$/.exec(name);
 /** Sorts releases oldest first: 25.1 < 25.0.12 < 26.1 < 26.0.1. Yearly releases cover the years before their own. */
 const order = (name: string) => {
@@ -63,7 +65,7 @@ export function parseGed(files: { name: string; json: File }[]): ConflictEvent[]
       const e: ConflictEvent = {
         id: Number(r.id), date, month: date.slice(0, 7), type: type as Violence,
         conflict: String(r.conflict_name ?? ''), conflictId: Number(r.conflict_new_id) || 0, lat, lon,
-        place: PALESTINE.test(adm1) ? 'PSE' : m.match(String(r.country_id ?? '')), adm1,
+        place: String(r.country_id) === ISRAEL && PALESTINE.test(adm1) ? 'PSE' : m.match(String(r.country_id ?? '')), adm1,
         deaths: num(r.best) ?? 0, low: num(r.low) ?? 0, high: num(r.high) ?? 0, civilians: num(r.deaths_civilians) ?? 0, candidate: isCandidate,
       };
       if (isCandidate) candidate.set(e.id, e);

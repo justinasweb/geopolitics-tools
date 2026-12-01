@@ -9,7 +9,7 @@ import { blocPage, blocPages, blocsOf, countClass as blocCountClass, measureYear
 import { BLOCS_TEXT, HISTORY_TEXT, MEASURE_TEXT, MEMBER_NOTES } from '../../i18n/blocs.en.ts';
 import { UNCONFIRMED } from '../../i18n/members.en.ts';
 import { HISTORY_BLOCS, STATUS_CLASS, historyPage, spanText, statusIn } from '../history.ts';
-import { PLACES, NOTES } from '../places.ts';
+import { PLACES, NOTES, ownNotes } from '../places.ts';
 import { countryHref, live } from '../routes.ts';
 import { amount, listed, mineralPages, shareClass, withheld, nameOf, type MineralPage } from '../minerals.ts';
 import { list, inSentence } from '../../i18n/pages.en.ts';
@@ -817,7 +817,11 @@ function conflictLayer(): LayerFile {
       detailLabel: C.civShare, rankLabel: PT.rank, rankOf: PT.rankOf, statusLabel: PT.status,
       trend: C.trend, trendCaption: C.trendCaption, ranking: PT.ranking,
     },
-    tags: c.tags, names: c.names, hrefs: c.hrefs, slugs: c.slugs, notes: c.notes, blocs: c.blocs, data,
+    // UCDP's own notes after the general ones (Crimea; Gaza and the West Bank counted under Palestine). Palestine's general
+    // note says what other sources call it, which this map does not use, so UCDP's stands alone there.
+    tags: c.tags, names: c.names, hrefs: c.hrefs, slugs: c.slugs, blocs: c.blocs, data,
+    notes: { ...c.notes, ...Object.fromEntries([...new Set(NOTES.filter((n) => n.source === 'ucdp').map((n) => n.place))]
+      .map((id) => [id, [id === 'PSE' ? '' : c.notes[id], ...ownNotes('ucdp', id)].filter(Boolean).join(' ')])) },
     series: seriesOf(p.months.map((m) => Object.fromEntries(m.rows.map((r) => [r.id, r.deaths])))), format: { kind: 'count' },
     // The trend draws full 12-month windows only: the shorter ones at the start of the data would read as a rise.
     trendFrom: Math.max(0, p.months.findIndex((m) => m.months12 === 12)),

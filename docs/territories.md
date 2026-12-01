@@ -46,6 +46,18 @@ that carry Cyprus's and Somalia's figures, Abkhazia and South Ossetia on Georgia
 map's tooltip and panel show a place's `*` notes; a country page shows the notes for the sources it uses. The Siachen
 Glacier shape (`KAS`) maps to no place and has no note yet (open-questions.md).
 
+A measure with `notesBeside` (src/data/indicators.ts) also shows its source's notes beside the figure: numbered in
+its indicator ranking and in the country page's all-figures table. UCDP's notes on Israel and Palestine work this
+way, and the conflict map shows them in place of the `*` notes. UCDP records events in Gaza and the West Bank under
+Israel (Gleditsch–Ward 666); the adapter (src/adapters/ucdp.ts) counts Israel's events whose `adm_1` is "Gaza Strip" or
+"West Bank" under Palestine, so Israel and Palestine together equal UCDP's figure for Israel (2025: 38 + 14,525 =
+14,563). Only Israel's: Mozambique's Gaza province stays in Mozambique. Israel's events with no `adm_1` stay with Israel.
+UCDP's measure gives every place with a UCDP code 0 in a full year without events; a place without one is "Not covered
+by UCDP". The codes include Gleditsch–Ward's microstates list (Grenada 55 to Samoa 990; read 1 Dec 2026 from the
+`gwstates` data of the `states` R package, since ksgleditsch.com's certificate had expired), so 196 places are covered:
+177 states, 18 microstates and Palestine. Vatican City is on neither list. A 0 is not ranked (`zeroUnranked`): rankings
+count the places with at least one death and list the zeros after them as "No deaths recorded".
+
 ## Matching in adapters
 
 ```ts

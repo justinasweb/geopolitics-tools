@@ -92,7 +92,7 @@ describe('Matcher', () => {
     expect(ukr).toEqual(notesFor('owid', 'RUS').map((n) => n.note));
     expect(ukr[0]).toMatch(/^Crimea: under Russian control since 2014, within Ukraine's internationally recognised borders; other areas of Ukraine under Russian control since 2022/);
     // UCDP's own event records place Crimea in Ukraine; said on both pages.
-    expect(notesFor('ucdp', 'RUS').map((n) => n.note)).toContain("UCDP's event records place events in Crimea and Sevastopol in Ukraine, not Russia");
+    expect(notesFor('ucdp', 'RUS').map((n) => n.note)).toContain('UCDP places events in Crimea and Sevastopol in Ukraine, not Russia');
     expect(notesFor('worldbank', 'PSE').map((n) => n.note)[0]).toMatch(/^World Bank figures are for 'West Bank and Gaza'/);
   });
 });

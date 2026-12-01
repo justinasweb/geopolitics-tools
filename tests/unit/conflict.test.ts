@@ -37,6 +37,23 @@ describe('UCDP adapter', () => {
     expect(rankingOf(l, 2025).map((r: { id: string; rank: number }) => [r.id, r.rank])).toEqual([['UKR', 1], ['RUS', 2], ['DEU', 0], ['FRA', 0]]);
   });
 
+  it('moves only Israel’s Gaza Strip and West Bank events to Palestine, not Mozambique’s Gaza province', () => {
+    const e = parseGed([{ name: 'gedevents_26.1.json', json: { Result: [
+      ev(1, '2024-03-01', { country_id: 666, adm_1: 'Gaza Strip', best: 5 }),
+      ev(2, '2024-03-02', { country_id: 666, adm_1: 'West Bank', best: 2 }),
+      ev(3, '2024-03-03', { country_id: 666, adm_1: 'Southern district', best: 1 }),
+      ev(4, '2024-03-04', { country_id: 666, adm_1: null, best: 1 }),
+      ev(5, '2024-03-05', { country_id: 541, adm_1: 'Gaza province', best: 1 }),
+      // A later event, so 2024 is a full year.
+      ev(6, '2025-01-01'),
+    ] } }]);
+    expect(e.map((x) => x.place)).toEqual(['PSE', 'PSE', 'ISR', 'ISR', 'MOZ', 'UKR']);
+    // Israel and Palestine together are UCDP's figure for Israel.
+    const y = deathsByYear(e, ['ISR', 'PSE', 'MOZ']);
+    expect(y.ISR[2024] + y.PSE[2024]).toBe(9);
+    expect(y.MOZ[2024]).toBe(1);
+  });
+
   it('uses only the newest yearly release, and Candidate months after it', () => {
     // Two yearly releases side by side (an old file left next to the new one) list the same events.
     const e = parseGed([
@@ -186,6 +203,18 @@ describe('conflict view', () => {
     expect(releasesOf(['gedevents_26.1.json'])).toEqual({ yearly: '26.1', candidate: undefined });
     expect(T.sourceOf({ yearly: '26.1', candidate: '26.0.10' })).toBe('UCDP GED 26.1; UCDP Candidate 26.0.10 (preliminary)');
     expect(T.sourceOf({ yearly: '26.1' })).toBe('UCDP GED 26.1');
+  });
+
+  it('notes beside Israel and Palestine that UCDP records Gaza and West Bank events under Israel', async () => {
+    const f = L.layerFile('conflict');
+    const note = 'UCDP records events in Gaza and the West Bank under Israel; this site counts them under Palestine, by the event\'s location.';
+    expect(f.notes.ISR).toBe(note);
+    expect(f.notes.PSE).toBe(note);
+    // Beside figures: UCDP's own notes only, not the general ones (Palestine's says what other sources call it), each one
+    // full stop.
+    const { ownNotes } = await import('../../src/lib/places.ts');
+    expect(ownNotes('ucdp', 'PSE')).toEqual([note]);
+    expect(ownNotes('ucdp', 'UKR').every((n) => !n.endsWith('..'))).toBe(true);
   });
 
   it('marks each month’s events in that month only, one shape per kind', () => {

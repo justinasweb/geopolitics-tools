@@ -26,7 +26,7 @@ import FigureLabels from '../components/FigureLabels.astro';
 import { HUNGER_TEXT } from '../i18n/hunger.en';
 import { creditLine, creditName, licenceOf, refreshed } from '../lib/data';
 import { edgeTexts, formatValue } from '../lib/format';
-import { place } from '../lib/places';
+import { ownNotes, place } from '../lib/places';
 import { breaks, classOf, type Row } from '../lib/stats';
 import { seqEdges } from '../lib/views';
 import { seqSteps } from '../lib/map/steps';
@@ -82,6 +82,9 @@ const trendFind = medVals.length > 1 ? T.trendFind(formatValue(Math.min(...medVa
 const related = [...new Set([...(RELATED[id] ?? []), ...Object.values(INDICATORS).filter((x) => x.group === ind.group && x.id !== id).map((x) => x.id)])]
   .filter((r) => r !== id && indicatorHref(r)).slice(0, 5);
 const csv = csvAllowed(m) ? paths.csv(id) : null;
+// The source's notes on places, numbered beside their rows, where the measure asks for it (notesBeside).
+const rowNotes = ind.notesBeside ? [...new Set(m.latest.flatMap((r) => ownNotes(m.source, r.id)))] : [];
+const noteNo = (pid: string) => (ind.notesBeside ? rowNotes.indexOf(ownNotes(m.source, pid)[0] ?? '') + 1 : 0);
 const crumbs = indicatorCrumbs(id);
 const description = indicatorDescription(id);
 
@@ -119,7 +122,7 @@ const description = indicatorDescription(id);
                 {(rows as Row[]).map((r) => (
                   <tr data-name={nameOf(r.id).toLowerCase()}>
                     <td class="n gt-rk" data-v={r.rank || ''}>{r.rank || ''}</td>
-                    <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}</th>
+                    <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#ind-note-${noteNo(r.id)}`} aria-label={T.noteLabel(noteNo(r.id))}>{noteNo(r.id)}</a></sup>}</th>
                     <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{formatValue(r.value, fmt)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
                     {!ind.static && <td class="n" data-v={r.year}><span class:list={['gt-yr', { 'gt-oldyr': r.year < m.year }]}>{r.year}</span><FigureLabels tags={labelsAt(ind, r.id, r.year).tags} area={labelsAt(ind, r.id, r.year).area} period={labelsAt(ind, r.id, r.year).period} /></td>}
                   </tr>
@@ -128,6 +131,7 @@ const description = indicatorDescription(id);
             </table>
           </div>
         ))}
+        {rowNotes.length > 0 && <ol class="gt-caption gt-cpnotes">{rowNotes.map((n, i) => <li id={`ind-note-${i + 1}`}>{n}</li>)}</ol>}
         {/* The ranking runs to some 200 rows: its own source line under it, as in the header. */}
         <SourceLine source={credit} parts={ind.static ? [] : [ind.source === 'ipc' ? HUNGER_TEXT.covers(yearText) : yearText]} updated={updated} updatedLabel={ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : undefined} status={projected(m.year) ? 'projection' : undefined} />
       </section>
