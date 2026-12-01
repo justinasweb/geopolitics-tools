@@ -42,6 +42,8 @@ export interface LayerYear {
   text?: Partial<Pick<LayerFile['text'], 'measure' | 'shareLabel' | 'none'>>;
   /** The legend's words for unshaded places this year, in place of the layer's `missing.none`. */
   missing?: string;
+  /** A line under the legend's title for this year (conflict: "Includes preliminary figures from January 2026."). */
+  legendNote?: string;
   /** The period a figure adds up, where longer than the step (conflict: "Nov 2025–Oct 2026"): the trend's caption
    *  names it for its first and last points. */
   period?: string;

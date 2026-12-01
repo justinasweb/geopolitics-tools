@@ -29,8 +29,10 @@ interface Props {
   periods?: { label: string; note?: string; options: Record<number, string> };
   /** Steps that are not years (conflict months): their words and the slider's label. Statuses then show as tags only. */
   steps?: { label: string; labels: Record<number, string>; statusWord?: string };
+  /** A divider on the desktop slider before one step, with its words (YearSlider). */
+  divider?: { at: number; label: string };
 }
-const { pickerLabel, picker, pickerSelect, picker2, years, year, yearStatus = {}, blocs = true, periods, steps } = Astro.props;
+const { pickerLabel, picker, pickerSelect, picker2, years, year, yearStatus = {}, blocs = true, periods, steps, divider } = Astro.props;
 const stepWord = (v: number) => periods?.options[v] ?? steps?.labels[v] ?? v;
 const blocOptions = BLOC_ORDER.map((b) => ({ value: b, label: BLOC_TEXT[b] }));
 // A view with no pickers (conflict deaths) has no pickers block: the year starts at the left edge.
@@ -70,7 +72,7 @@ const pickers = picker.length > 0 || !!picker2;
     )}
     {!periods && years.length > 1 && (
       <div class="gt-mvctl__yr">
-        <YearSlider id="mv-year" min={years[0]} max={years.at(-1)!} value={year} estimated={steps ? [] : Object.keys(yearStatus).map(Number)} tags={yearStatus} labels={steps?.labels} label={steps?.label} />
+        <YearSlider id="mv-year" min={years[0]} max={years.at(-1)!} value={year} estimated={steps ? [] : Object.keys(yearStatus).map(Number)} tags={yearStatus} labels={steps?.labels} label={steps?.label} divider={divider} />
       </div>
     )}
     {blocs && (

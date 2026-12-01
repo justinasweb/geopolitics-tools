@@ -790,6 +790,7 @@ function conflictLayer(): LayerFile {
     return {
       year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(w.label), v, order: m.rows.map((r) => r.id), blocs: bl,
       text: { measure: C.measure(w.phrase), shareLabel: C.key12(w.label), none: C.noneIn(w.phrase) }, missing: C.noneIn(w.phrase), period: w.label,
+      ...(m.firstCandidate !== null ? { legendNote: C.includesPrelim(monthText(m.firstCandidate, true)) } : {}),
       ...(Object.keys(more).length ? { more } : {}),
     };
   });

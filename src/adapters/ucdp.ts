@@ -75,6 +75,18 @@ export function parseGed(files: { name: string; json: File }[]): ConflictEvent[]
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id));
 }
 
+/** The releases the events come from, by file name: the newest yearly one ("26.1") and the newest Candidate one after it
+ *  ("26.0.10"), whose months follow the yearly release's (parseGed). */
+export function releasesOf(names: string[]): { yearly?: string; candidate?: string } {
+  const sorted = names.filter((n) => versionOf(n)).sort((a, b) => order(a) - order(b));
+  const version = (n?: string) => (n ? n.replace(/^gedevents_|\.json$/g, '') : undefined);
+  const yearly = sorted.filter((n) => versionOf(n)![3] === undefined).at(-1);
+  const candidate = sorted.filter((n) => versionOf(n)![3] !== undefined && (!yearly || order(n) > order(yearly))).at(-1);
+  return { yearly: version(yearly), candidate: version(candidate) };
+}
+
+export const gedReleases = (raw: Raw) => releasesOf(raw.list('ucdp'));
+
 export function ged(raw: Raw): ConflictEvent[] {
   const names = raw.list('ucdp').filter((n) => versionOf(n));
   if (!names.length) throw new Error('ucdp/ is not in the snapshot');

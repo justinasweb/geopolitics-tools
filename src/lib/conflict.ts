@@ -2,7 +2,7 @@
 // steps through (numbered year × 12 + month − 1, so they run on without gaps), each month's events and deaths by
 // kind of violence, and deaths by country and by conflict over the 12 months to each month. The page template, the
 // layer file and the share image all read this.
-import { ged, type ConflictEvent, type Violence } from '../adapters/ucdp.ts';
+import { ged, gedReleases, type ConflictEvent, type Violence } from '../adapters/ucdp.ts';
 import { shared } from './data.ts';
 import { CONFLICT_TEXT, monthText, periodLabel, periodPhrase } from '../i18n/conflict.en.ts';
 import { inSentence } from '../i18n/pages.en.ts';
@@ -10,6 +10,8 @@ import { formatValue } from './format.ts';
 import { place } from './places.ts';
 
 const events = shared(ged);
+/** The releases behind the page ("26.1", "26.0.10"), for its source lines. */
+export const releases = shared(gedReleases);
 
 /** Class edges for deaths over 12 months: 25 is UCDP's threshold for an armed conflict, 1,000 for a war. */
 export const DEATH_EDGES = [25, 1000, 10_000, 50_000];
@@ -42,6 +44,8 @@ export interface ConflictMonth {
   months12: number;
   /** The window's first month (n − months12 + 1). */
   from: number;
+  /** The first month in the window from a Candidate release (preliminary), if any. */
+  firstCandidate: number | null;
   rows: CountryRow[];
   conflicts: ConflictRow[];
 }
@@ -67,6 +71,7 @@ function build(all: ConflictEvent[]): ConflictPage | null {
     inMonth.set(n, [...(inMonth.get(n) ?? []), e]);
   }
   const months: ConflictMonth[] = [];
+  const prelim = new Set(all.filter((e) => e.candidate).map((e) => monthNumber(e.month)));
   for (let n = first; n <= last; n++) {
     const evs = inMonth.get(n) ?? [];
     const window: ConflictEvent[] = [];
@@ -93,6 +98,7 @@ function build(all: ConflictEvent[]): ConflictPage | null {
       n, code: monthCode(n), preliminary: evs.some((e) => e.candidate), events: evs,
       deaths: { 1: sum(evs.filter((e) => e.type === 1).map((e) => e.deaths)), 2: sum(evs.filter((e) => e.type === 2).map((e) => e.deaths)), 3: sum(evs.filter((e) => e.type === 3).map((e) => e.deaths)) },
       deaths12: sum(window.map((e) => e.deaths)), civilians12: sum(window.map((e) => e.civilians)), months12: Math.min(12, n - first + 1), from: Math.max(first, n - 11),
+      firstCandidate: [...prelim].filter((k) => k >= Math.max(first, n - 11) && k <= n).sort((a, b) => a - b)[0] ?? null,
       rows: [...byPlace.values()].filter((r) => r.deaths > 0).sort((a, b) => b.deaths - a.deaths || a.id.localeCompare(b.id)),
       conflicts: [...byConflict.values()].filter((c) => c.deaths > 0).sort((a, b) => b.deaths - a.deaths),
     });

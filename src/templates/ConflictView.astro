@@ -20,7 +20,7 @@ import '../styles/atlas/tools.css';
 import { MAP_TEXT } from '../i18n/map.en';
 import { list } from '../i18n/pages.en';
 import { CONFLICT_TEXT as C, monthText } from '../i18n/conflict.en';
-import { conflictPage, ledeFor, VIOLENCE, windowOf, type ConflictMonth } from '../lib/conflict';
+import { conflictPage, ledeFor, releases, VIOLENCE, windowOf, type ConflictMonth } from '../lib/conflict';
 import { refreshed } from '../lib/data';
 import { formatValue } from '../lib/format';
 import { place } from '../lib/places';
@@ -34,6 +34,9 @@ const key = CONFLICT_KEY;
 const path = route(key)!.path;
 const url = new URL(path, Astro.site).href;
 const updated = refreshed('ucdp');
+// The releases by name and version, the newest Candidate one marked preliminary; the date is our fetch, not UCDP's.
+const src = C.sourceOf(releases());
+const fetched = C.fetched;
 const m = p.byMonth[p.month];
 const prev = p.byMonth[p.month - 12] ?? null;
 const nameOf = (id: string) => place(id)?.name ?? id;
@@ -77,6 +80,8 @@ const mapLabel = (n: number) => {
 // The months the tables add up, and the same months a year before.
 const win = windowOf(m);
 const prevWin = prev ? windowOf(prev) : null;
+// The tables' months mix final and Candidate (preliminary) ones from this month on.
+const prelimNote = m.firstCandidate !== null ? C.includesPrelim(monthText(m.firstCandidate, true)) : '';
 const recent = [...p.months].reverse();
 ---
 <Page title={C.title} description={C.description(monthText(p.month, true))} hub="security" container="mv" image={route(key)!.image}
@@ -85,14 +90,15 @@ const recent = [...p.months].reverse();
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{C.title} <span class="gt-mvhead__sub">{C.sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(months, (n) => ledeFor(p.byMonth[n]))}>{answer}</p>
-    <SourceLine source={C.source} parts={[`${monthText(p.months[0].n)} – ${label(m)}`]} updated={updated} />
+    <SourceLine source={src} parts={[`${monthText(p.months[0].n)} – ${label(m)}`]} updated={updated} updatedLabel={fetched} />
   </div>
 
   <MapControls pickerLabel="" picker={[]} years={p.months.map((x) => x.n)} year={p.month} yearStatus={status}
-    steps={{ label: C.monthLabel, labels: Object.fromEntries(p.months.map((x) => [x.n, label(x)])), statusWord: C.preliminary }} />
+    steps={{ label: C.monthLabel, labels: Object.fromEntries(p.months.map((x) => [x.n, label(x)])), statusWord: C.preliminary }}
+    divider={firstPrelim ? { at: firstPrelim.n, label: C.prelimFrom(label(firstPrelim)) } : undefined} />
 
   <MapStage layer={layerPath('conflict')} label={mapLabel(p.month)} labels={byYear(months, mapLabel)} title={C.title}
-    legend={{ title: C.legend(win.label), scale: 'seq', ticks: C.ticks, none: C.noneIn(win.phrase), marks }}>
+    legend={{ title: C.legend(win.label), note: m.firstCandidate !== null ? C.includesPrelim(monthText(m.firstCandidate, true)) : '', scale: 'seq', ticks: C.ticks, none: C.noneIn(win.phrase), marks }}>
     <div data-panel="world" slot="panel">
       <div class="gt-panel__head">
         <div class="gt-panel__title"><span class="gt-kicker">{C.title} · <span data-year-text>{label(m)}</span></span><h2 class="gt-h3">{MAP_TEXT.world}</h2></div>
@@ -141,7 +147,7 @@ const recent = [...p.months].reverse();
         <Notice>
           <p>{C.caveat}</p>
           {firstPrelim && <p>{C.candidateNote(monthText(firstPrelim.n, true))}</p>}
-          <SourceLine source={C.source} updated={updated} />
+          <SourceLine source={src} updated={updated} updatedLabel={fetched} />
         </Notice>
       </div>
     </div>
@@ -151,10 +157,11 @@ const recent = [...p.months].reverse();
     <div class="gt-mvbelow__main">
       <h2 class="gt-h2" id="mv-sum">{C.summary}</h2>
       <div class="gt-prose" data-by-year={byYear(months, (n) => summaryOf(p.byMonth[n]))}>{summary.map((s) => <p>{s}</p>)}</div>
-      <SourceLine source={C.source} years={p.months.map((x) => ({ year: x.n, parts: [label(x)] }))} year={p.month} updated={updated} />
+      <SourceLine source={src} years={p.months.map((x) => ({ year: x.n, parts: [label(x)] }))} year={p.month} updated={updated} updatedLabel={fetched} />
 
       <p class="gt-caption" data-by-year={byYear(months, (n) => (n === p.month ? null : C.tablesShow(win.label, monthText(n))))} hidden></p>
       <h2 class="gt-h2" id="table">{C.headed(C.all, win.label)}</h2>
+      {prelimNote && <p class="gt-caption">{prelimNote}</p>}
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={C.tableLabel}>
         <table class="gt-table" data-gt-sort>
           <caption class="gt-caption">{C.caption(win.phrase, prevWin ? prevWin.label : '–')}</caption>
@@ -180,9 +187,10 @@ const recent = [...p.months].reverse();
           </tbody>
         </table>
       </div>
-      <SourceLine source={C.source} parts={[prevWin ? `${prevWin.label} and ${win.label}` : win.label]} updated={updated} />
+      <SourceLine source={src} parts={[prevWin ? `${prevWin.label} and ${win.label}` : win.label]} updated={updated} updatedLabel={fetched} />
 
       <h2 class="gt-h2" id="conflicts">{C.headed(C.conflicts, win.label)}</h2>
+      {prelimNote && <p class="gt-caption">{prelimNote}</p>}
       <div class="gt-tablewrap" style="--gt-table-h:480px" tabindex="0" role="region" aria-label={C.conflicts}>
         <table class="gt-table">
           <caption class="gt-caption">{C.conflictsCaption(win.phrase)}</caption>
@@ -199,7 +207,7 @@ const recent = [...p.months].reverse();
           </tbody>
         </table>
       </div>
-      <SourceLine source={C.source} parts={[win.label]} updated={updated} />
+      <SourceLine source={src} parts={[win.label]} updated={updated} updatedLabel={fetched} />
 
       <h2 class="gt-h2" id="months">{C.byMonth}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:480px" tabindex="0" role="region" aria-label={C.byMonth}>
@@ -217,7 +225,7 @@ const recent = [...p.months].reverse();
           </tbody>
         </table>
       </div>
-      <SourceLine source={C.source} parts={[`${monthText(p.months[0].n)} – ${label(m)}`]} updated={updated} />
+      <SourceLine source={src} parts={[`${monthText(p.months[0].n)} – ${label(m)}`]} updated={updated} updatedLabel={fetched} />
       <dl class="gt-caption gt-mvnotes">
         {VIOLENCE.map((k) => <div><dt><b>{C.kind[k]}</b></dt><dd>{C.kindNote[k]}</dd></div>)}
       </dl>

@@ -28,3 +28,11 @@
 .gt-years--two .gt-years__ticks { justify-content: space-between; }
 .gt-years--noplay { grid-template-columns: minmax(0, 1fr); }
 .gt-years--noplay .gt-years__ticks { grid-column: 1; }
+/* A divider before one value (conflict: the first preliminary month): a line across the track at its stop, and under
+   the ticks a key of the same line with its words, so the change reads as a line and text, not as colour. The thumb is
+   22px wide, so a stop sits 11px in from each end. */
+.gt-years__track { position: relative; }
+.gt-years__div { position: absolute; top: 4px; bottom: 4px; left: calc(11px + (100% - 22px) * var(--at)); width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+.gt-years__divt { grid-column: 2; display: flex; align-items: center; gap: 6px; margin: 0; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
+.gt-years__divt i { flex: none; width: 2px; height: 14px; background: var(--ink); }
+.gt-years--noplay .gt-years__divt { grid-column: 1; }

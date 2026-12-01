@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { deathsByYear, parseGed } from '../../src/adapters/ucdp.ts';
+import { deathsByYear, parseGed, releasesOf } from '../../src/adapters/ucdp.ts';
 import { monthCode, monthNumber, readState, writeState } from '../../src/scripts/map/state.ts';
 
 // The conflict view and the UCDP adapter, built from the sample files.
@@ -123,6 +123,25 @@ describe('conflict view', () => {
       if (!block.more) expect(sum).toBe(r.deaths);
       else expect(sum).toBeLessThanOrEqual(r.deaths);
     }
+  });
+
+  it('says where a window includes preliminary months, and names both releases', async () => {
+    const { CONFLICT_TEXT: T } = await import('../../src/i18n/conflict.en.ts');
+    const p = C.conflictPage()!;
+    const first = p.months.find((x) => x.preliminary)!;
+    const before = p.byMonth[first.n - 1];
+    expect(before.firstCandidate).toBeNull();
+    expect(first.firstCandidate).toBe(first.n);
+    expect(p.byMonth[p.month].firstCandidate).toBe(first.n);
+    const f = L.layerFile('conflict');
+    expect(f.data[f.years.indexOf(before.n)].legendNote).toBeUndefined();
+    const { monthText } = await import('../../src/i18n/conflict.en.ts');
+    expect(f.data.at(-1)!.legendNote).toBe(`Includes preliminary figures from ${monthText(first.n, true)}.`);
+    expect(releasesOf(['gedevents_25.1.json', 'gedevents_25.0.12.json', 'gedevents_26.1.json', 'gedevents_26.0.2.json', 'gedevents_26.0.10.json', 'snapshot.json']))
+      .toEqual({ yearly: '26.1', candidate: '26.0.10' });
+    expect(releasesOf(['gedevents_26.1.json'])).toEqual({ yearly: '26.1', candidate: undefined });
+    expect(T.sourceOf({ yearly: '26.1', candidate: '26.0.10' })).toBe('UCDP GED 26.1; UCDP Candidate 26.0.10 (preliminary)');
+    expect(T.sourceOf({ yearly: '26.1' })).toBe('UCDP GED 26.1');
   });
 
   it('marks each month’s events in that month only, one shape per kind', () => {
