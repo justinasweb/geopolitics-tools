@@ -92,7 +92,10 @@ describe('portwatch', () => {
     const calls: string[] = [];
     const failed = portwatch.fetch(ctx(routes({ 8000: times(TRIES, INVALID) }), calls));
     await expect(failed).rejects.toThrow(`PortWatch Daily_Chokepoints_Data (year >= 2022, from row 8000): Invalid URL, ${TRIES} tries`);
-    await expect(failed).rejects.toBeInstanceOf(CheckError);
+    // The server's trouble, as a 5xx is, so the pull request check only warns (isTransient).
+    await expect(failed).rejects.toBeInstanceOf(NetworkError);
+    const list: Route = [/PortWatch_chokepoints_database\/FeatureServer\/0\/query/, () => errorAnswer('Cannot perform query')];
+    await expect(portwatch.fetch(ctx([list, ...routes()]))).rejects.toThrow(new NetworkError(`PortWatch PortWatch_chokepoints_database (1=1, from row 0): Cannot perform query, ${TRIES} tries`));
     expect(dailyCalls(calls).filter((q) => q.get('resultOffset') === '8000')).toHaveLength(TRIES);
   });
 
@@ -111,10 +114,22 @@ describe('portwatch', () => {
     // Server trouble, so the pull request check only warns (isTransient).
     await expect(failed).rejects.toBeInstanceOf(NetworkError);
     const html = () => new Response('<!DOCTYPE html><html><body>Service Unavailable</body></html>', { status: 200 });
-    await expect(portwatch.fetch(ctx(routes({ 0: [INVALID, GATEWAY, () => '{"features": [', html] }))))
-      .rejects.toThrow(`(year >= 2022, from row 0): an HTML page, not JSON, ${TRIES} tries`);
+    const notJson = portwatch.fetch(ctx(routes({ 0: [INVALID, GATEWAY, () => '{"features": [', html] })));
+    await expect(notJson).rejects.toThrow(`(year >= 2022, from row 0): an HTML page, not JSON, ${TRIES} tries`);
+    await expect(notJson).rejects.toBeInstanceOf(CheckError);
     const r = await portwatch.fetch(ctx(routes({ 0: times(TRIES - 1, () => '{"features": [') })));
     expect(r.rows).toBe(DAILY.length);
+  });
+
+  it('fails for real on an answer that parses but fails the download’s checks', async () => {
+    const twenty = DAILY.filter((x) => Number(x.portid.slice(10)) <= 20);
+    const failed = portwatch.fetch(ctx(routes({}, twenty)));
+    await expect(failed).rejects.toThrow(/20 chokepoints in the daily rows; PortWatch lists 28/);
+    await expect(failed).rejects.toBeInstanceOf(CheckError);
+    // A full fetch (the last copy ends over 30 days back) with far fewer rows than that copy: the shrink check.
+    const shrunk = portwatch.fetch(ctx(routes({}, DAILY.filter((x) => x.date >= '2026-09-01')), [], [], lastCopy(upTo('2026-10-29'))));
+    await expect(shrunk).rejects.toThrow(/chokepoints_daily\.json: 2352 values now against 10500 in the last good copy/);
+    await expect(shrunk).rejects.toBeInstanceOf(CheckError);
   });
 
   it('gives up at once on a 400, which another try would not change', async () => {

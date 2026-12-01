@@ -87,7 +87,9 @@ const source: Source = {
     const base = ctx.env.PORTWATCH_BASE ?? BASE;
     const pause = Number(ctx.env.PORTWATCH_PAUSE_MS ?? PAUSE_MS);
     /** One page, asked up to TRIES times (see TRIES). The last failure is thrown as a NetworkError when it was the server's
-     *  or the network's trouble (5xx, 429, a timeout), else as a CheckError, naming the query, the page and the tries. */
+     *  or the network's trouble (ArcGIS's "error" object, 5xx, 429, a timeout), else as a CheckError (a 4xx, an answer that
+     *  is not JSON), naming the query, the page and the tries. Rows that parse but fail portwatch-file.ts's checks
+     *  are CheckErrors from there. */
     const ask = async (service: string, q: URLSearchParams): Promise<Answer> => {
       const what = `PortWatch ${service} (${q.get('where')}, from row ${q.get('resultOffset')})`;
       for (let i = 1; ; i++) {
@@ -105,8 +107,9 @@ const source: Source = {
             ctx.log(`${what}: ${page.features?.length ?? 0} rows, try ${i}`);
             return page;
           }
-          // ArcGIS reports errors as HTTP 200 with an "error" object; a gateway's own page is HTML.
-          transient = false;
+          // ArcGIS reports errors as HTTP 200 with an "error" object, the server's trouble as far as seen (see TRIES); a
+          // gateway's own page is HTML.
+          transient = !!page;
           why = page ? (page.error?.message ?? 'an error answer') : /^\s*</.test(text) ? 'an HTML page, not JSON' : 'not JSON';
         } catch (e) {
           if (e instanceof HttpError) {
