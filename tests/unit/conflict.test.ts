@@ -231,6 +231,14 @@ describe('conflict view', () => {
     expect(f.blocs.nato.heading).toBe('Today’s NATO members');
   });
 
+  it('lists the places with events, for the country pages’ link to the map by month', async () => {
+    const { CONFLICT_TEXT: T } = await import('../../src/i18n/conflict.en.ts');
+    const p = C.conflictPage()!;
+    expect(p.places.has('UKR')).toBe(true);
+    expect(p.places.has('VAT')).toBe(false);
+    expect(T.annualRow(2025)).toBe('Deaths in organised violence, 2025');
+  });
+
   it('marks each month’s events in that month only, one shape per kind', () => {
     const f = L.layerFile('conflict');
     expect(f.axis).toBe('months');

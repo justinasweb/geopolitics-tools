@@ -41,6 +41,8 @@ import { creditName, data, refreshed, sourceName } from '../lib/data';
 import { fitSentences, formatDate, formatParts, formatShare, formatValue } from '../lib/format';
 import { notesFor, ownNotes, place } from '../lib/places';
 import { countryHref, indicatorHref, live, paths } from '../lib/routes';
+import { CONFLICT_TEXT } from '../i18n/conflict.en';
+import { conflictPage } from '../lib/conflict';
 import { onBasemap } from '../lib/map/basemap';
 import { blocsOf } from '../lib/blocview';
 import { BLOCS_CHECKED } from '../lib/blocs';
@@ -90,6 +92,8 @@ const fnOf = (f: Figure) => {
 // Rank 0: a figure the measure does not rank (a 0 on UCDP's deaths).
 const statCaption = (f: Figure, rank = true) => [yearOrAsOf(f.id, f.year), rank && f.of > 1 && f.rank > 0 ? `${ordinal(f.rank)} of ${f.of}` : '', short(f.source)].filter(Boolean).join(' · ');
 const nameOf = (id: string) => place(id)?.name ?? id;
+// The conflict map opened on this country, where UCDP recorded at least one event in it.
+const conflictMap = live('view:conflict:events') && conflictPage()?.places.has(p.id) ? `${live('view:conflict:events')!.path}?country=${p.slug}` : null;
 
 // Dependencies: the finding names the most telling rows.
 const okDeps = m.deps.filter((d) => d.state === 'ok');
@@ -461,7 +465,10 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                 { key: 'source', label: COUNTRY_TEXT.allColumns.source },
               ]}
               rows={m.allFigures.map((f) => [
-                { v: INDICATOR_TEXT[f.id].label, href: indicatorHref(f.id) },
+                f.id === 'conflictdeaths'
+                  // A calendar year, said in the label; the map by month where the country has events.
+                  ? { v: CONFLICT_TEXT.annualRow(f.year), href: indicatorHref(f.id), also: conflictMap ? { href: conflictMap, label: CONFLICT_TEXT.byMonthLink } : undefined }
+                  : { v: INDICATOR_TEXT[f.id].label, href: indicatorHref(f.id) },
                 { v: f.value, text: formatValue(f.value, INDICATORS[f.id].format), status: tagsOf(f)[0], tags: tagsOf(f).slice(1), area: areaFor(INDICATORS[f.id], p.id, f.year), of: [labelsAt(INDICATORS[f.id], p.id, f.year).period, labelsAt(INDICATORS[f.id], p.id, f.year).of].filter(Boolean).join(', ') || null, fn: fnOf(f) },
                 { v: f.year, text: yearOrAsOf(f.id, f.year) },
                 f.of > 1 && f.rank > 0 ? { v: f.rank, text: `${ordinal(f.rank)} of ${f.of}` } : null,

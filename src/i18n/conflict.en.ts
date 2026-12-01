@@ -84,6 +84,9 @@ export const CONFLICT_TEXT = {
   monthCol: 'Month',
   totalCol: 'Total',
   related: 'Related',
+  /** A country page's row for the measure, which counts calendar years, and its link to the map by month. */
+  annualRow: (year: number | string) => `Deaths in organised violence, ${year}`,
+  byMonthLink: 'By month on the conflict map',
   countryPage: 'Country page',
   indicator: 'Deaths by country and year',
   refugees: 'Refugees and displaced people',

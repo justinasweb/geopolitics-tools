@@ -57,6 +57,8 @@ export interface ConflictPage {
   byMonth: Record<number, ConflictMonth>;
   /** Events whose country UCDP gives but the place table does not match (none expected). */
   unplaced: number;
+  /** Places with at least one event in the data: their country pages link to the map by month. */
+  places: Set<string>;
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -103,7 +105,8 @@ function build(all: ConflictEvent[]): ConflictPage | null {
       conflicts: [...byConflict.values()].filter((c) => c.deaths > 0).sort((a, b) => b.deaths - a.deaths),
     });
   }
-  return { months, month: last, byMonth: Object.fromEntries(months.map((m) => [m.n, m])), unplaced: all.filter((e) => !e.place).length };
+  return { months, month: last, byMonth: Object.fromEntries(months.map((m) => [m.n, m])), unplaced: all.filter((e) => !e.place).length,
+    places: new Set(all.flatMap((e) => (e.place ? [e.place] : []))) };
 }
 
 let cache: ConflictPage | null | undefined;
