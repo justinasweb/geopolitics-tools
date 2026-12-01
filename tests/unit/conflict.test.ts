@@ -73,6 +73,40 @@ describe('conflict view', () => {
     expect(m.conflicts.reduce((t, k) => t + k.deaths, 0)).toBe(m.deaths12);
   });
 
+  it('names each window by its real months: one month once, 2–11 months from–to, 12 months as a range', async () => {
+    const { periodLabel, periodPhrase, CONFLICT_TEXT: T } = await import('../../src/i18n/conflict.en.ts');
+    const n = C.monthNumber;
+    const p = C.conflictPage()!;
+    const [jan, feb] = [p.byMonth[n('2023-01')], p.byMonth[n('2023-02')]];
+    const oct = p.byMonth[n('2026-08')];
+    expect([jan.months12, feb.months12, oct.months12]).toEqual([1, 2, 12]);
+    expect(C.windowOf(jan)).toEqual({ label: 'Jan 2023', phrase: 'in January 2023', months: 1 });
+    expect(C.windowOf(feb)).toEqual({ label: 'Jan–Feb 2023', phrase: 'from January to February 2023', months: 2 });
+    expect(C.windowOf(oct)).toEqual({ label: 'Sep 2025–Aug 2026', phrase: 'from September 2025 to August 2026', months: 12 });
+    expect(periodLabel(n('2023-01'), n('2023-12'))).toBe('Jan–Dec 2023');
+    expect(periodPhrase(n('2022-11'), n('2023-02'))).toBe('from November 2022 to February 2023');
+    // One month: said once, with no second count.
+    expect(C.ledeFor(jan)).toMatch(/^UCDP recorded [\d,]+ deaths in organised violence in January 2023; the most in /);
+    expect(C.ledeFor(jan)).not.toMatch(/months|, and /);
+    expect(C.ledeFor(feb)).toMatch(/in February 2023, and [\d,]+ from January to February 2023; the most in /);
+    expect(C.ledeFor(oct)).toMatch(/in August 2026, and [\d,]+ from September 2025 to August 2026;/);
+    expect(T.key12(C.windowOf(feb).label)).toBe('Deaths, Jan–Feb 2023');
+    expect(T.noneIn(C.windowOf(jan).phrase)).toBe('No deaths recorded in January 2023');
+  });
+
+  it('gives each month’s layer entry its own window, and draws the trend from the first full window', () => {
+    const f = L.layerFile('conflict');
+    const at = (m: string) => f.data[f.years.indexOf(C.monthNumber(m))];
+    expect(at('2023-01').legend).toBe('Deaths in organised violence, Jan 2023');
+    expect(at('2023-02').text).toEqual({ measure: 'from January to February 2023', shareLabel: 'Deaths, Jan–Feb 2023', none: 'No deaths recorded from January to February 2023' });
+    expect(at('2023-02').missing).toBe('No deaths recorded from January to February 2023');
+    expect(at('2026-08').period).toBe('Sep 2025–Aug 2026');
+    expect(Object.values(at('2023-02').blocs).every((b) => /from January to February 2023\.$/.test(b))).toBe(true);
+    expect(f.years[f.trendFrom!]).toBe(C.monthNumber('2023-12'));
+    // Only the trend's title says "12 months": it draws full windows only.
+    expect(JSON.stringify({ ...f, text: { ...f.text, trend: '' } })).not.toMatch(/12 months/);
+  });
+
   it('marks each month’s events in that month only, one shape per kind', () => {
     const f = L.layerFile('conflict');
     expect(f.axis).toBe('months');

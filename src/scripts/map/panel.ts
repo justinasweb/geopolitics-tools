@@ -14,6 +14,10 @@ const CLOSE = '<svg class="gt-ico" viewBox="0 0 24 24" aria-hidden="true"><path 
 const nameOf = (f: LayerFile, id: string, y?: LayerYear) => y?.names?.[id] ?? f.names[id] ?? id;
 /** A year as the layer says it: the year, or a period's words. */
 const when = (y: LayerYear) => y.label ?? y.year;
+/** The layer's words for a year, with that year's own where it has them (LayerYear.text). */
+export const textAt = (f: LayerFile, y?: LayerYear): LayerFile['text'] => (y?.text ? { ...f.text, ...y.text } : f.text);
+/** The legend's words for unshaded places in a year. */
+export const missingAt = (f: LayerFile, y?: LayerYear) => y?.missing ?? f.missing.none;
 /** An entry's tags as HTML: one key of the file's `tags`, or several separated by spaces. */
 const tagsHtml = (f: LayerFile, s: string) => s.split(' ').map((t) => f.tags[t] ?? '').join(' ');
 /**
@@ -32,8 +36,9 @@ function tipTags(f: LayerFile, tags: string | 0 | undefined, period?: string): s
 export function tooltipHtml(f: LayerFile, y: LayerYear, id: string | null, fallbackName: string, touch = false): string {
   const name = id ? nameOf(f, id, y) : fallbackName;
   const e = id ? y.v[id] : undefined;
+  const t = textAt(f, y);
   const parts = [`<span class="gt-tip__name">${esc(name)}</span>`];
-  if (!e) parts.push(`<span class="gt-tip__val gt-tip__val--word">${esc(fill(f.text.none, { year: when(y) }))}</span>`);
+  if (!e) parts.push(`<span class="gt-tip__val gt-tip__val--word">${esc(fill(t.none, { year: when(y) }))}</span>`);
   else if (e[0] === 0) parts.push(`<span class="gt-tip__val gt-tip__val--word">${esc(f.text.withheld)}</span>`, `<span>${esc(f.text.withheldWhy)}</span>`);
   // Not yet reported: the word, then the last figure and its year.
   else if (e[0] === -1) parts.push(`<span class="gt-tip__val gt-tip__val--word">${esc(e[1])}</span>`, `<span class="tnum">${esc(e[2])}</span>`);
@@ -42,7 +47,7 @@ export function tooltipHtml(f: LayerFile, y: LayerYear, id: string | null, fallb
     const tip = id ? y.tip?.[id] : undefined;
     const detail = tip?.d ?? e[2];
     const tags = tip?.t ?? e[3];
-    parts.push(`<span class="gt-tip__val">${esc(e[1])}<small>${esc(f.text.measure)}</small></span>`);
+    parts.push(`<span class="gt-tip__val">${esc(e[1])}<small>${esc(t.measure)}</small></span>`);
     // A detail that is just the year (a historical series) is not followed by the year again.
     if (detail) parts.push(`<span class="tnum">${esc(detail)}${detail === String(when(y)) ? '' : ` · ${when(y)}`}</span>`);
     parts.push(...tipTags(f, tags, id ? y.periods?.[id] : undefined));
@@ -59,8 +64,8 @@ export function tooltipHtml(f: LayerFile, y: LayerYear, id: string | null, fallb
 export function sparkHtml(f: LayerFile, id: string, label: string): string {
   const vals = f.series?.[id];
   if (!vals || !f.format) return '';
-  const pts = vals.map((v, i) => (v === null ? null : { x: i, v, year: when(f.data[i]) }));
-  const have = pts.filter((p): p is { x: number; v: number; year: number | string } => p !== null);
+  const pts = vals.map((v, i) => (v === null || i < (f.trendFrom ?? 0) ? null : { x: i, v, year: when(f.data[i]), period: f.data[i].period ?? when(f.data[i]) }));
+  const have = pts.filter((p): p is { x: number; v: number; year: number | string; period: number | string } => p !== null);
   if (have.length < 3) return '';
   const fmt = (v: number) => (v === 0 ? '0' : formatValue(v, f.format!));
   // Gridlines on round steps (1, 2, 2.5 or 5 × 10ⁿ) from zero, three or four of them, as the other charts' axes.
@@ -93,7 +98,8 @@ export function sparkHtml(f: LayerFile, id: string, label: string): string {
   });
   const first = have[0], last = have.at(-1)!;
   const tag = (y: LayerYear) => (y.status ? 'e' : '');
-  const caption = fill(f.text.trendCaption ?? '{first} in {from}, {last} in {to}.', { first: fmt(first.v), from: first.year, last: fmt(last.v), to: last.year });
+  // The caption names each end's period where a figure adds up more than its step (LayerYear.period).
+  const caption = fill(f.text.trendCaption ?? '{first} in {from}, {last} in {to}.', { first: fmt(first.v), from: first.period, last: fmt(last.v), to: last.period });
   return `<div class="gt-pblock"><div class="gt-pblock__head"><span class="gt-label">${esc(label)}</span></div>`
     + `<svg class="gt-spark" height="${H}" style="--l:${L}px" role="img" aria-label="${esc(`${label}: ${caption}`)}">${lines}`
     + `<svg width="100%" height="${H}" viewBox="0 0 ${PW} ${H}" preserveAspectRatio="none" overflow="visible" aria-hidden="true"><path d="${d}" class="gt-spark__line"/>${dots ? `<path d="${dots}" class="gt-spark__line gt-spark__line--dot"/>` : ''}</svg>`
@@ -166,20 +172,21 @@ export function countryPanelHtml(f: LayerFile, yearIndex: number, id: string, op
   const prev = yearIndex > 0 && f.axis !== 'days' ? f.data[yearIndex - 1] : null;
   const e = y.v[id];
   const name = nameOf(f, id, y);
+  const t = textAt(f, y);
   const body: string[] = [];
   if (!e && o.empty) body.push(o.empty);
   else if (!e) {
-    body.push(`<div class="gt-pkf"><span class="gt-pkf__label">${esc(f.text.shareLabel)}</span><span class="gt-pkf__num gt-pkf__num--word">–</span><span class="gt-pkf__meta">${esc(fill(f.text.none, { year: when(y) }))}</span></div>`);
+    body.push(`<div class="gt-pkf"><span class="gt-pkf__label">${esc(t.shareLabel)}</span><span class="gt-pkf__num gt-pkf__num--word">–</span><span class="gt-pkf__meta">${esc(fill(t.none, { year: when(y) }))}</span></div>`);
   } else if (e[0] === 0) {
-    body.push(`<div class="gt-pkf"><span class="gt-pkf__label">${esc(f.text.shareLabel)}</span><span class="gt-pkf__num gt-pkf__num--word">${esc(f.text.withheld)}</span><span class="gt-pkf__meta">${esc(f.text.withheldWhy)}</span></div>`);
+    body.push(`<div class="gt-pkf"><span class="gt-pkf__label">${esc(t.shareLabel)}</span><span class="gt-pkf__num gt-pkf__num--word">${esc(f.text.withheld)}</span><span class="gt-pkf__meta">${esc(f.text.withheldWhy)}</span></div>`);
   } else {
-    const facts: [string, string][] = [[f.text.shareLabel, `<dd>${esc(e[1])}</dd>`]];
+    const facts: [string, string][] = [[t.shareLabel, `<dd>${esc(e[1])}</dd>`]];
     if (e[2] && f.text.detailLabel) facts.push([f.text.detailLabel, `<dd class="gt-panel__dsmall">${esc(e[2])}</dd>`]);
     if (e[4]) facts.push([f.text.rankLabel ?? '', `<dd>${e[4]} <small>${esc(fill(f.text.rankOf ?? 'of {of}', { of: y.order.length }))}</small></dd>`]);
     const p = prev?.v[id];
     if (e[3]) facts.push([f.text.statusLabel ?? '', `<dd class="gt-panel__tagdd">${f.tags[e[3]]}</dd>`]);
     // The year before, labelled with what it measures ("Share of world in 2024"), not the year alone.
-    else if (prev && p) facts.push([fill(f.text.inYear ?? '{label}, {year}', { label: f.text.shareLabel, year: when(prev) }), `<dd class="gt-panel__dsmall">${esc(p[0] === 0 ? f.text.withheld : p[1])}</dd>`]);
+    else if (prev && p) facts.push([fill(f.text.inYear ?? '{label}, {year}', { label: textAt(f, prev).shareLabel, year: when(prev) }), `<dd class="gt-panel__dsmall">${esc(p[0] === 0 ? f.text.withheld : p[1])}</dd>`]);
     body.push(`<dl class="gt-panel__facts">${facts.map(([dt, dd]) => `<div><dt>${esc(dt)}</dt>${dd}</div>`).join('')}</dl>`);
     if (e[2] && !f.text.detailLabel) body.push(`<p class="gt-ptrend">${esc(e[2])}</p>`);
   }

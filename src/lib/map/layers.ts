@@ -44,7 +44,7 @@ import { ARMS_TEXT } from '../../i18n/arms.en.ts';
 import { type Tally, affecting, attributedTo, basesOf, cyberData, ownState, pairs as cyberPairs, placeOf } from '../cyber.ts';
 import { CYBER_TEXT } from '../../i18n/cyber.en.ts';
 import { groupsOf, mixOf } from '../electricity.ts';
-import { cells, conflictPage, deathClass, VIOLENCE } from '../conflict.ts';
+import { cells, conflictPage, deathClass, VIOLENCE, windowOf } from '../conflict.ts';
 import { CONFLICT_TEXT, monthText } from '../../i18n/conflict.en.ts';
 import { areaAt, coverageChangedAt, foodTags, latestAnalyses, monthSpan, panelNote, periodAt } from '../hunger.ts';
 import { isPartial } from '../../adapters/ipc.ts';
@@ -741,8 +741,9 @@ function disasterLayer(p: DisasterPage): LayerFile {
     overlays,
   };
 }
-/** Conflict (UCDP): countries shaded by deaths over the 12 months to each month, that month's events as marks (one
- *  shape per kind of violence, added up within cells of a degree), the slider stepping through months. */
+/** Conflict (UCDP): countries shaded by deaths over the 12 months to each month (fewer at the start of the data, and
+ *  each month's words name its own window), that month's events as marks (one shape per kind of violence, added up
+ *  within cells of a degree), the slider stepping through months. */
 function conflictLayer(): LayerFile {
   const c = common();
   const C = CONFLICT_TEXT;
@@ -751,6 +752,7 @@ function conflictLayer(): LayerFile {
   const count = (v: number) => formatValue(v, { kind: 'count' });
   const data: LayerYear[] = p.months.map((m) => {
     const label = monthText(m.n);
+    const w = windowOf(m);
     const v: Record<string, Entry> = {};
     m.rows.forEach((r, i) => {
       v[r.id] = [deathClass(r.deaths), C.deathsOne(r.deaths, count(r.deaths)), r.deaths ? formatValue(r.civilians / r.deaths, { kind: 'share' }) : '', m.preliminary ? 'preliminary' : 0, i + 1];
@@ -758,9 +760,12 @@ function conflictLayer(): LayerFile {
     const bl: Record<string, string> = {};
     for (const [id, members] of memberships) {
       const n = m.rows.filter((r) => members.includes(r.id)).reduce((t, r) => t + r.deaths, 0);
-      bl[id] = n ? C.blocLine(BLOC_TEXT[id] ?? id, count(n), label) : C.blocNone(BLOC_TEXT[id] ?? id, label);
+      bl[id] = n ? C.blocLine(BLOC_TEXT[id] ?? id, count(n), w.phrase) : C.blocNone(BLOC_TEXT[id] ?? id, w.phrase);
     }
-    return { year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(label), v, order: m.rows.map((r) => r.id), blocs: bl };
+    return {
+      year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(w.label), v, order: m.rows.map((r) => r.id), blocs: bl,
+      text: { measure: C.measure(w.phrase), shareLabel: C.key12(w.label), none: C.noneIn(w.phrase) }, missing: C.noneIn(w.phrase), period: w.label,
+    };
   });
   // A selected country's main conflicts over the 12 months to the latest month.
   const latest = p.byMonth[p.month];
@@ -772,7 +777,7 @@ function conflictLayer(): LayerFile {
     const top = [...by].filter(([, d]) => d > 0).sort((a, b) => b[1] - a[1]);
     if (!top.length) continue;
     more[r.id] = [{
-      label: C.panelMain, caption: C.panelMainCaption(monthText(p.month)),
+      label: C.panelMain(windowOf(latest).label), caption: C.panelMainCaption(windowOf(latest).phrase),
       rows: top.slice(0, 5).map(([name, d]) => ({ name, value: count(d) })),
       more: top.length > 5 ? C.andMore(top.length - 5) : undefined,
     }];
@@ -791,14 +796,18 @@ function conflictLayer(): LayerFile {
     missing: { none: VIEWS_TEXT.noData }, source: 'UCDP',
     text: {
       ...(c.words as LayerFile['text']),
-      kicker: `${C.title} · {year}`, measure: C.in12Short, shareLabel: C.key12, none: C.noneIn,
+      // Each month's own (LayerYear.text) name its window; these are the latest month's. The month before is named by
+      // its window alone ("Deaths, Oct 2025–Sep 2026").
+      kicker: `${C.title} · {year}`, measure: C.measure(windowOf(latest).phrase), shareLabel: C.key12(windowOf(latest).label), none: C.noneIn(windowOf(latest).phrase), inYear: '{label}',
       withheld: MAP_TEXT.withheldBy, withheldWhy: '', prev: '{year}: {value}', rank: VIEWS_TEXT.rank(0, 1).replace('0', '{rank}').replace('1', '{of}'),
       movedYear: C.movedMonth,
       detailLabel: C.civShare, rankLabel: PT.rank, rankOf: PT.rankOf, statusLabel: PT.status,
-      trend: C.trend, trendCaption: PT.trendCaption, ranking: PT.ranking,
+      trend: C.trend, trendCaption: C.trendCaption, ranking: PT.ranking,
     },
     tags: c.tags, names: c.names, hrefs: c.hrefs, slugs: c.slugs, notes: c.notes, blocs: c.blocs, data,
     series: seriesOf(p.months.map((m) => Object.fromEntries(m.rows.map((r) => [r.id, r.deaths])))), format: { kind: 'count' },
+    // The trend draws full 12-month windows only: the shorter ones at the start of the data would read as a rise.
+    trendFrom: Math.max(0, p.months.findIndex((m) => m.months12 === 12)),
     more, overlays,
   };
 }

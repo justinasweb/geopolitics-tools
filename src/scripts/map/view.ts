@@ -120,6 +120,9 @@ export function initMapView(root: HTMLElement): void {
     for (const t of root.querySelectorAll('[data-year-text]')) t.textContent = yearText(y);
     showYear(y);
     if (file) for (const t of root.querySelectorAll('[data-legend-title]')) t.textContent = file.data[yi()].legend;
+    // A year's own words for unshaded places (LayerYear.missing: conflict names the months); else the build's.
+    const none = file?.data[yi()].missing;
+    if (none) for (const t of root.querySelectorAll('[data-legend-none]')) t.textContent = none;
     if (slider && from !== 'slider' && slider.value !== String(y)) {
       slider.value = String(y);
       slider.dispatchEvent(new Event('input', { bubbles: true }));

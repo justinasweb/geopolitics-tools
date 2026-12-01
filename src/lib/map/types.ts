@@ -36,6 +36,15 @@ export interface LayerYear {
   names?: Record<string, string>;
   /** Blocks for a selected place that change with the year (a period's alerts). */
   more?: Record<string, PanelBlock[]>;
+  /** Words for this year in place of the layer's, where they name a period that changes with the step (conflict: the
+   *  months a figure adds up, shorter at the start of the data): what the figure measures, its label, the words for a
+   *  place without one. */
+  text?: Partial<Pick<LayerFile['text'], 'measure' | 'shareLabel' | 'none'>>;
+  /** The legend's words for unshaded places this year, in place of the layer's `missing.none`. */
+  missing?: string;
+  /** The period a figure adds up, where longer than the step (conflict: "Nov 2025–Oct 2026"): the trend's caption
+   *  names it for its first and last points. */
+  period?: string;
   /** Notes for this year only, by place id, after the layer's own notes (a grid operator's figure beside Ember's). */
   notes?: Record<string, string>;
   /** What each figure comes from, by place id, under its value in the tooltip (food crises: "Oct 2026 – Jan 2027
@@ -157,6 +166,8 @@ export interface LayerFile {
    *  with the one before (food crises: an analysis of another population, as the tables' "Coverage changed"). */
   breaks?: Record<string, number[]>;
   series?: Record<string, (number | null)[]>;
+  /** The first index of `data` the panel's trend draws (conflict: the first full 12-month window). */
+  trendFrom?: number;
   format?: Format;
   /** Blocks for a selected place that stay the same in every year (its other measures, its other minerals). */
   more?: Record<string, PanelBlock[]>;
