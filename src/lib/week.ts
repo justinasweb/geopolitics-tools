@@ -245,7 +245,7 @@ function cardView(c: Card, w: WeekData): CardView {
             value: new Intl.NumberFormat('en').format(r.b), change: r.a ? wholeChange(r.b / r.a - 1) : '',
           })),
           keyA: ma, keyB: mb, key: W.conflictKey(mb, ma),
-          notes: [W.conflictCaption(new Intl.NumberFormat('en').format(c.total.b), month(c.month, true))],
+          notes: [W.conflictCaption(new Intl.NumberFormat('en').format(c.total.b), month(c.month, true), c.preliminary)],
         },
       };
     }

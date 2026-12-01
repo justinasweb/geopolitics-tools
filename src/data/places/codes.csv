@@ -465,6 +465,24 @@ ucdp,code,920,NZL,,,Gleditsch–Ward number
 ucdp,code,935,VUT,,,Gleditsch–Ward number
 ucdp,code,940,SLB,,,Gleditsch–Ward number
 ucdp,code,950,FJI,,,Gleditsch–Ward number
+ucdp,code,55,GRD,,,Gleditsch–Ward microstate number
+ucdp,code,56,LCA,,,Gleditsch–Ward microstate number
+ucdp,code,57,VCT,,,Gleditsch–Ward microstate number
+ucdp,code,58,ATG,,,Gleditsch–Ward microstate number
+ucdp,code,60,KNA,,,Gleditsch–Ward microstate number
+ucdp,code,221,MCO,,,Gleditsch–Ward microstate number
+ucdp,code,223,LIE,,,Gleditsch–Ward microstate number
+ucdp,code,232,AND,,,Gleditsch–Ward microstate number
+ucdp,code,331,SMR,,,Gleditsch–Ward microstate number
+ucdp,code,403,STP,,,Gleditsch–Ward microstate number
+ucdp,code,970,KIR,,,Gleditsch–Ward microstate number
+ucdp,code,971,NRU,,,Gleditsch–Ward microstate number
+ucdp,code,972,TON,,,Gleditsch–Ward microstate number
+ucdp,code,973,TUV,,,Gleditsch–Ward microstate number
+ucdp,code,983,MHL,,,Gleditsch–Ward microstate number
+ucdp,code,986,PLW,,,Gleditsch–Ward microstate number
+ucdp,code,987,FSM,,,Gleditsch–Ward microstate number
+ucdp,code,990,WSM,,,Gleditsch–Ward microstate number
 eurepoc,iso2,EU,,,,"EU institutions or the EU as a region, not a country"
 eurepoc,iso2,OC,,,,"Oceania (region), not a country"
 sipri,name,Bosnia-Herzegovina,BIH,,,SIPRI writes it with a hyphen

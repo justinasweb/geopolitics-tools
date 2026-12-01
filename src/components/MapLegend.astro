@@ -13,9 +13,11 @@ interface Props {
   /** Diverging only: what each end means. */
   ends?: [string, string];
   nodata?: boolean;
+  /** The words for unshaded places, where "No data" would read as a gap (a source's coverage: "Not covered by UCDP"). */
+  nodataLabel?: string;
   withheld?: boolean;
 }
-const { title, scale, ticks, ends, nodata = true, withheld = false } = Astro.props;
+const { title, scale, ticks, ends, nodata = true, nodataLabel = SOURCE_TEXT.noData, withheld = false } = Astro.props;
 // A sequential scale has one band per tick (fewer than five when quantile edges merged), its steps spread (seqSteps).
 const steps = scale === 'seq' ? seqSteps(ticks.length || 5) : [1, 2, 3, 4, 5, 6, 7];
 const n = steps.length;
@@ -28,7 +30,7 @@ const align = (i: number) => (scale === 'div' ? (i === 3 ? 'text-align:center' :
   {ends && <div class="gt-legend__ends"><span>← {ends[0]}</span><span>{ends[1]} →</span></div>}
   {(nodata || withheld) && (
     <div class="gt-legend__extra">
-      {nodata && <span><i class="gt-sw gt-sw--nodata" />{SOURCE_TEXT.noData}</span>}
+      {nodata && <span><i class="gt-sw gt-sw--nodata" />{nodataLabel}</span>}
       {withheld && <span><i class="gt-sw gt-sw--withheld" />{LEGEND_TEXT.withheld}</span>}
     </div>
   )}

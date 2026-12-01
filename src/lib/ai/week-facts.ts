@@ -108,8 +108,8 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
       const src = { source: W.source.conflict(c.preliminary), link: WEEK_LINKS.conflict, date };
       const [m, p] = [monthLong(c.month), monthLong(c.prev)];
       const out: Fact[] = [
-        { id: 'conflict-total', statement: `UCDP recorded ${c.total.b} events of organised violence in ${m} in every country it covers${prelim}.`, value: c.total.b, unit: 'events', period: c.month, ...src },
-        { id: 'conflict-total-prev', statement: `UCDP recorded ${c.total.a} events of organised violence in ${p} in every country it covers.`, value: c.total.a, unit: 'events', period: c.prev, ...src },
+        { id: 'conflict-total', statement: `UCDP recorded ${c.total.b} events of organised violence worldwide in ${m}.${c.preliminary ? ' The figures are preliminary, from UCDP’s monthly Candidate release.' : ''}`, value: c.total.b, unit: 'events', period: c.month, ...src },
+        { id: 'conflict-total-prev', statement: `UCDP recorded ${c.total.a} events of organised violence worldwide in ${p}.`, value: c.total.a, unit: 'events', period: c.prev, ...src },
       ];
       for (const r of c.rows) {
         const k = r.place.toLowerCase();
@@ -117,10 +117,6 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
           { id: `conflict-${k}`, statement: `UCDP recorded ${r.b} events of organised violence in ${nameOf(r.place)} in ${m}${prelim}.`, value: r.b, unit: 'events', period: c.month, places: [r.place], ...src },
           { id: `conflict-${k}-prev`, statement: `UCDP recorded ${r.a} events of organised violence in ${nameOf(r.place)} in ${p}.`, value: r.a, unit: 'events', period: c.prev, places: [r.place], ...src },
         );
-        if (r.a) {
-          const ch = r1((r.b / r.a - 1) * 100);
-          out.push({ id: `conflict-${k}-change`, statement: `Events of organised violence in ${nameOf(r.place)} were ${change(ch)} in ${m} on ${p}.`, value: ch, unit: '%', period: `${c.prev}–${c.month}`, places: [r.place], ...src });
-        }
       }
       return out;
     }

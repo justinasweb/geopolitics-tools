@@ -39,8 +39,10 @@ import { leadImports } from '../lib/dependence';
 import { dossierFor } from '../lib/dossier';
 import { creditName, data, refreshed, sourceName } from '../lib/data';
 import { fitSentences, formatDate, formatParts, formatShare, formatValue } from '../lib/format';
-import { notesFor, place } from '../lib/places';
+import { notesFor, ownNotes, place } from '../lib/places';
 import { countryHref, indicatorHref, live, paths } from '../lib/routes';
+import { CONFLICT_TEXT } from '../i18n/conflict.en';
+import { conflictPage } from '../lib/conflict';
 import { onBasemap } from '../lib/map/basemap';
 import { blocsOf } from '../lib/blocview';
 import { BLOCS_CHECKED } from '../lib/blocs';
@@ -77,16 +79,21 @@ const tagsOf = (f: Figure) => tagsAt(INDICATORS[f.id], p.id, f.year);
 const MT: Format = { kind: 'mt' };
 const short = (s: string) => creditName(s);
 // Notes beside single figures in the all-figures table: a grid operator's own figure where Ember's shows almost none
-// (src/lib/electricity.ts), on each electricity share it bears on, one note for all of them.
-const figNote = (f: Figure) => (MEASURE_OF[f.id] ? operatorNote(p.id, f.year) : null);
+// (src/lib/electricity.ts), on each electricity share it bears on, one note for all of them; and a source's note on the
+// place where the measure shows it beside the figure (notesBeside: UCDP's Gaza and West Bank events).
+const figNote = (f: Figure) => (MEASURE_OF[f.id] ? operatorNote(p.id, f.year)
+  : INDICATORS[f.id].notesBeside ? ownNotes(f.source, p.id)[0] ?? null : null);
 const figNotes = [...new Set(m.allFigures.map(figNote).filter((n): n is string => !!n))];
 const fnOf = (f: Figure) => {
   const n = figNotes.indexOf(figNote(f) ?? '') + 1;
   return n ? { n, href: `#cp-note-${n}`, label: COUNTRY_TEXT.allNote(n) } : undefined;
 };
 // A still-running year counted on one day (satellites) reads "as of {date}", not its year (src/lib/as-of.ts).
-const statCaption = (f: Figure, rank = true) => [yearOrAsOf(f.id, f.year), rank && f.of > 1 ? `${ordinal(f.rank)} of ${f.of}` : '', short(f.source)].filter(Boolean).join(' · ');
+// Rank 0: a figure the measure does not rank (a 0 on UCDP's deaths).
+const statCaption = (f: Figure, rank = true) => [yearOrAsOf(f.id, f.year), rank && f.of > 1 && f.rank > 0 ? `${ordinal(f.rank)} of ${f.of}` : '', short(f.source)].filter(Boolean).join(' · ');
 const nameOf = (id: string) => place(id)?.name ?? id;
+// The conflict map opened on this country, where UCDP recorded at least one event in it.
+const conflictMap = live('view:conflict:events') && conflictPage()?.places.has(p.id) ? `${live('view:conflict:events')!.path}?country=${p.slug}` : null;
 
 // Dependencies: the finding names the most telling rows.
 const okDeps = m.deps.filter((d) => d.state === 'ok');
@@ -206,7 +213,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
           <li class="gt-cpkf__i">
             <span class="gt-cpkf__label">{indicatorHref(f.id) ? <a href={indicatorHref(f.id)}>{label(f.id)}</a> : label(f.id)}</span>
             <span class="gt-cpkf__num">{parts(f).num}<small>{parts(f).unit}</small></span>
-            {f.of > 1 && <span class="gt-rank"><b>{ordinal(f.rank)}</b> of {f.of}</span>}
+            {f.of > 1 && f.rank > 0 && <span class="gt-rank"><b>{ordinal(f.rank)}</b> of {f.of}</span>}
             <span class="gt-cpkf__src">{short(f.source)} · {yearOrAsOf(f.id, f.year)}<FigureLabels {...labelsAt(INDICATORS[f.id], p.id, f.year)} /></span>
           </li>
         ))}
@@ -458,10 +465,13 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                 { key: 'source', label: COUNTRY_TEXT.allColumns.source },
               ]}
               rows={m.allFigures.map((f) => [
-                { v: INDICATOR_TEXT[f.id].label, href: indicatorHref(f.id) },
+                f.id === 'conflictdeaths'
+                  // A calendar year, said in the label; the map by month where the country has events.
+                  ? { v: CONFLICT_TEXT.annualRow(f.year), href: indicatorHref(f.id), also: conflictMap ? { href: conflictMap, label: CONFLICT_TEXT.byMonthLink } : undefined }
+                  : { v: INDICATOR_TEXT[f.id].label, href: indicatorHref(f.id) },
                 { v: f.value, text: formatValue(f.value, INDICATORS[f.id].format), status: tagsOf(f)[0], tags: tagsOf(f).slice(1), area: areaFor(INDICATORS[f.id], p.id, f.year), of: [labelsAt(INDICATORS[f.id], p.id, f.year).period, labelsAt(INDICATORS[f.id], p.id, f.year).of].filter(Boolean).join(', ') || null, fn: fnOf(f) },
                 { v: f.year, text: yearOrAsOf(f.id, f.year) },
-                f.of > 1 ? { v: f.rank, text: `${ordinal(f.rank)} of ${f.of}` } : null,
+                f.of > 1 && f.rank > 0 ? { v: f.rank, text: `${ordinal(f.rank)} of ${f.of}` } : null,
                 short(f.source),
               ])} />
             {figNotes.length > 0 && (

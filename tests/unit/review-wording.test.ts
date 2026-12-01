@@ -72,7 +72,7 @@ describe('BRICS and Saudi Arabia', () => {
 describe('leads carry their figure’s status', () => {
   it('give a preliminary UCDP month as UCDP’s preliminary count', async () => {
     const { CONFLICT_TEXT } = await import('../../src/i18n/conflict.en.ts');
-    const p = { month: 'September 2026', deaths: '13,286', deaths12: '150,000', months12: 12 };
+    const p = { month: 'September 2026', deaths: '13,286', deaths12: '150,000', window: 'from October 2025 to September 2026' };
     expect(CONFLICT_TEXT.lede({ ...p, preliminary: true })).toMatch(/^UCDP’s preliminary count: 13,286 deaths in organised violence in September 2026/);
     expect(CONFLICT_TEXT.lede(p)).toMatch(/^UCDP recorded 13,286 deaths/);
   });

@@ -28,3 +28,8 @@
 .gt-years--two .gt-years__ticks { justify-content: space-between; }
 .gt-years--noplay { grid-template-columns: minmax(0, 1fr); }
 .gt-years--noplay .gt-years__ticks { grid-column: 1; }
+/* A tick across the track before one value (conflict: the first preliminary month); its words are its title and
+   visually hidden text. It takes the pointer only for its title: 2px of the track. The thumb is 22px wide, so a stop
+   sits 11px in from each end. */
+.gt-years__track { position: relative; }
+.gt-years__div { position: absolute; top: 4px; bottom: 4px; left: calc(11px + (100% - 22px) * var(--at)); width: 2px; margin-left: -1px; background: var(--ink); }

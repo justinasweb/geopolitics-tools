@@ -2,14 +2,16 @@
 // steps through (numbered year × 12 + month − 1, so they run on without gaps), each month's events and deaths by
 // kind of violence, and deaths by country and by conflict over the 12 months to each month. The page template, the
 // layer file and the share image all read this.
-import { ged, type ConflictEvent, type Violence } from '../adapters/ucdp.ts';
+import { ged, gedReleases, type ConflictEvent, type Violence } from '../adapters/ucdp.ts';
 import { shared } from './data.ts';
-import { CONFLICT_TEXT, monthText } from '../i18n/conflict.en.ts';
+import { CONFLICT_TEXT, monthText, periodLabel, periodPhrase } from '../i18n/conflict.en.ts';
 import { inSentence } from '../i18n/pages.en.ts';
 import { formatValue } from './format.ts';
 import { place } from './places.ts';
 
 const events = shared(ged);
+/** The releases behind the page ("26.1", "26.0.10"), for its source lines. */
+export const releases = shared(gedReleases);
 
 /** Class edges for deaths over 12 months: 25 is UCDP's threshold for an armed conflict, 1,000 for a war. */
 export const DEATH_EDGES = [25, 1000, 10_000, 50_000];
@@ -40,6 +42,10 @@ export interface ConflictMonth {
   deaths12: number;
   civilians12: number;
   months12: number;
+  /** The window's first month (n − months12 + 1). */
+  from: number;
+  /** The first month in the window from a Candidate release (preliminary), if any. */
+  firstCandidate: number | null;
   rows: CountryRow[];
   conflicts: ConflictRow[];
 }
@@ -51,6 +57,8 @@ export interface ConflictPage {
   byMonth: Record<number, ConflictMonth>;
   /** Events whose country UCDP gives but the place table does not match (none expected). */
   unplaced: number;
+  /** Places with at least one event in the data: their country pages link to the map by month. */
+  places: Set<string>;
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -65,6 +73,7 @@ function build(all: ConflictEvent[]): ConflictPage | null {
     inMonth.set(n, [...(inMonth.get(n) ?? []), e]);
   }
   const months: ConflictMonth[] = [];
+  const prelim = new Set(all.filter((e) => e.candidate).map((e) => monthNumber(e.month)));
   for (let n = first; n <= last; n++) {
     const evs = inMonth.get(n) ?? [];
     const window: ConflictEvent[] = [];
@@ -90,12 +99,14 @@ function build(all: ConflictEvent[]): ConflictPage | null {
     months.push({
       n, code: monthCode(n), preliminary: evs.some((e) => e.candidate), events: evs,
       deaths: { 1: sum(evs.filter((e) => e.type === 1).map((e) => e.deaths)), 2: sum(evs.filter((e) => e.type === 2).map((e) => e.deaths)), 3: sum(evs.filter((e) => e.type === 3).map((e) => e.deaths)) },
-      deaths12: sum(window.map((e) => e.deaths)), civilians12: sum(window.map((e) => e.civilians)), months12: Math.min(12, n - first + 1),
+      deaths12: sum(window.map((e) => e.deaths)), civilians12: sum(window.map((e) => e.civilians)), months12: Math.min(12, n - first + 1), from: Math.max(first, n - 11),
+      firstCandidate: [...prelim].filter((k) => k >= Math.max(first, n - 11) && k <= n).sort((a, b) => a - b)[0] ?? null,
       rows: [...byPlace.values()].filter((r) => r.deaths > 0).sort((a, b) => b.deaths - a.deaths || a.id.localeCompare(b.id)),
       conflicts: [...byConflict.values()].filter((c) => c.deaths > 0).sort((a, b) => b.deaths - a.deaths),
     });
   }
-  return { months, month: last, byMonth: Object.fromEntries(months.map((m) => [m.n, m])), unplaced: all.filter((e) => !e.place).length };
+  return { months, month: last, byMonth: Object.fromEntries(months.map((m) => [m.n, m])), unplaced: all.filter((e) => !e.place).length,
+    places: new Set(all.flatMap((e) => (e.place ? [e.place] : []))) };
 }
 
 let cache: ConflictPage | null | undefined;
@@ -130,8 +141,12 @@ export function cells(evs: ConflictEvent[], type: Violence, deg = 1): { lat: num
 
 const count = (v: number) => formatValue(v, { kind: 'count' });
 
+/** The months a month's window adds up: as a label ("Nov 2025–Oct 2026") and in a sentence ("from November 2025 to October 2026"). */
+export const windowOf = (x: ConflictMonth) => ({ label: periodLabel(x.from, x.n), phrase: periodPhrase(x.from, x.n), months: x.months12 });
+
 /** A month's answer in one sentence: the view shows it under its title and its hub card as the headline. */
 export const ledeFor = (x: ConflictMonth) => CONFLICT_TEXT.lede({
-  month: monthText(x.n, true), deaths: count(x.deaths[1] + x.deaths[2] + x.deaths[3]), deaths12: count(x.deaths12), months12: x.months12, preliminary: x.preliminary,
+  month: monthText(x.n, true), deaths: count(x.deaths[1] + x.deaths[2] + x.deaths[3]), deaths12: count(x.deaths12), preliminary: x.preliminary,
+  window: x.months12 > 1 ? windowOf(x).phrase : undefined,
   top: x.rows[0] ? inSentence(place(x.rows[0].id)?.name ?? x.rows[0].id) : undefined, topDeaths: x.rows[0] ? count(x.rows[0].deaths) : undefined,
 });

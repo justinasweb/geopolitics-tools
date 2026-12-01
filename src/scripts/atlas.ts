@@ -14,7 +14,7 @@ import {
   yearNote, yearOn, type AtlasContext, type AtlasLayerRef,
 } from './map/atlas-state';
 import { legendHtml, markSvg } from './map/legend';
-import { countryPanelHtml, previousHtml, tooltipHtml, worldPanelHtml } from './map/panel';
+import { countryPanelHtml, missingAt, previousHtml, textAt, tooltipHtml, worldPanelHtml } from './map/panel';
 import { esc, fill } from './map/text';
 import { YEAR_TEXT } from '../i18n/en';
 import { initControls } from './controls';
@@ -281,10 +281,11 @@ export function initAtlas(root: HTMLElement): void {
   function lineOn(f: LayerFile, i: number, id: string): string {
     const e = f.data[i]?.v[id];
     const when = whenOf(f, i);
-    if (!e) return fill(f.text.none, { year: when });
+    const t = textAt(f, f.data[i]);
+    if (!e) return fill(t.none, { year: when });
     if (e[0] === 0) return f.text.withheld;
     if (e[0] === -1) return `${e[1]} (${e[2]})`;
-    return `${e[1]}${f.text.measure ? ` ${f.text.measure}` : ''}${e[2] ? ` (${e[2]})` : ''}, ${when}`;
+    return `${e[1]}${t.measure ? ` ${t.measure}` : ''}${e[2] ? ` (${e[2]})` : ''}, ${when}`;
   }
   function renderPanel() {
     const f = file;
@@ -302,10 +303,10 @@ export function initAtlas(root: HTMLElement): void {
     // The layer before keeps its own source, year and estimate tag.
     const after = p ? previousHtml(p, prev!.index, id, byKey.get(prev!.key)!.title, lineOn(p, prev!.index, id), W.previous) : '';
     const when = whenOf(f, yi());
-    const none = !(bare && state.layer === m.start) ? fill(f.text.none, { year: when })
+    const none = !(bare && state.layer === m.start) ? fill(textAt(f, f.data[yi()]).none, { year: when })
       : fill(f.data.some((d, i) => i !== yi() && d.v[id]) ? W.noStartYear : W.noStart, { country: nameOf(id), year: when });
     const empty = `<div class="gt-atempty">${EMPTY}<p class="gt-atempty__t">${esc(none)}</p>`
-      + `<p>${esc(fill(W.greyMeans, { none: f.missing.none.charAt(0).toLowerCase() + f.missing.none.slice(1) }))}</p></div><div class="gt-pblock" data-at-other hidden></div>`;
+      + `<p>${esc(fill(W.greyMeans, { none: missingAt(f, f.data[yi()]).charAt(0).toLowerCase() + missingAt(f, f.data[yi()]).slice(1) }))}</p></div><div class="gt-pblock" data-at-other hidden></div>`;
     panel.innerHTML = countryPanelHtml(f, yi(), id, { sheet: phone, empty, after, first, table: false });
     root.classList.add('is-country');
     if (!f.data[yi()].v[id]) otherLayers(id);
@@ -325,9 +326,11 @@ export function initAtlas(root: HTMLElement): void {
       if (run !== othersRun) return;
       for (const b of batch) {
         if (!b) continue;
-        const e = b.f.data[b.f.years.indexOf(b.l.year)]?.v[id];
+        const y = b.f.data[b.f.years.indexOf(b.l.year)];
+        const e = y?.v[id];
+        const measure = textAt(b.f, y).measure;
         // Each figure with what it counts, as the tooltip says it ("222 outages", "58% of its electricity").
-        if (e && e[0] > 0 && out.length < 5) out.push({ key: b.l.key, title: b.l.title, value: b.f.text.measure ? `${e[1]} ${b.f.text.measure}` : e[1] });
+        if (e && e[0] > 0 && out.length < 5) out.push({ key: b.l.key, title: b.l.title, value: measure ? `${e[1]} ${measure}` : e[1] });
       }
     }
     const box = $('[data-at-other]', panel);

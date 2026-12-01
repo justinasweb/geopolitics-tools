@@ -7,9 +7,9 @@ import { areaKey, areaTagHtml, tagHtml } from '../tags.ts';
 import { BLOCS_CHECKED, blocs } from '../blocs.ts';
 import { blocPage, blocPages, blocsOf, countClass as blocCountClass, measureYear, membershipCounts, weightIn } from '../blocview.ts';
 import { BLOCS_TEXT, HISTORY_TEXT, MEASURE_TEXT, MEMBER_NOTES } from '../../i18n/blocs.en.ts';
-import { UNCONFIRMED } from '../../i18n/members.en.ts';
+import { UNCONFIRMED, todaysMembers } from '../../i18n/members.en.ts';
 import { HISTORY_BLOCS, STATUS_CLASS, historyPage, spanText, statusIn } from '../history.ts';
-import { PLACES, NOTES } from '../places.ts';
+import { PLACES, NOTES, ownNotes } from '../places.ts';
 import { countryHref, live } from '../routes.ts';
 import { amount, listed, mineralPages, shareClass, withheld, nameOf, type MineralPage } from '../minerals.ts';
 import { list, inSentence } from '../../i18n/pages.en.ts';
@@ -44,7 +44,7 @@ import { ARMS_TEXT } from '../../i18n/arms.en.ts';
 import { type Tally, affecting, attributedTo, basesOf, cyberData, ownState, pairs as cyberPairs, placeOf } from '../cyber.ts';
 import { CYBER_TEXT } from '../../i18n/cyber.en.ts';
 import { groupsOf, mixOf } from '../electricity.ts';
-import { cells, conflictPage, deathClass, VIOLENCE } from '../conflict.ts';
+import { cells, conflictPage, deathClass, VIOLENCE, windowOf } from '../conflict.ts';
 import { CONFLICT_TEXT, monthText } from '../../i18n/conflict.en.ts';
 import { areaAt, coverageChangedAt, foodTags, latestAnalyses, monthSpan, panelNote, periodAt } from '../hunger.ts';
 import { isPartial } from '../../adapters/ipc.ts';
@@ -97,7 +97,7 @@ function common(): Pick<LayerFile, 'tags' | 'names' | 'hrefs' | 'slugs' | 'notes
   const notes: Record<string, string> = {};
   for (const n of NOTES) if (n.source === '*') notes[n.place] = n.note;
   const bl: LayerFile['blocs'] = {};
-  for (const [id, members] of blocs()) bl[id] = { name: BLOC_TEXT[id] ?? id, members };
+  for (const [id, members] of blocs()) bl[id] = { name: BLOC_TEXT[id] ?? id, members, heading: todaysMembers(BLOC_TEXT[id] ?? id, { start: true }) };
   return {
     tags: { estimate: tagHtml('estimate'), projection: tagHtml('projection'), preliminary: tagHtml('preliminary'), partial: tagHtml('partial'), ended: tagHtml('ended') },
     names, hrefs, slugs, notes, blocs: bl,
@@ -741,16 +741,30 @@ function disasterLayer(p: DisasterPage): LayerFile {
     overlays,
   };
 }
-/** Conflict (UCDP): countries shaded by deaths over the 12 months to each month, that month's events as marks (one
- *  shape per kind of violence, added up within cells of a degree), the slider stepping through months. */
+/** Conflict (UCDP): countries shaded by deaths over the 12 months to each month (fewer at the start of the data, and
+ *  each month's words name its own window), that month's events as marks (one shape per kind of violence, added up
+ *  within cells of a degree), the slider stepping through months. */
 function conflictLayer(): LayerFile {
   const c = common();
   const C = CONFLICT_TEXT;
   const p = conflictPage()!;
   const memberships = blocs();
   const count = (v: number) => formatValue(v, { kind: 'count' });
+  // Each country's deaths by conflict in each month, for the panel's main conflicts over each month's window.
+  const byMonth = new Map<number, Map<string, Map<string, number>>>();
+  for (const m of p.months) {
+    const at = new Map<string, Map<string, number>>();
+    for (const e of m.events) {
+      if (!e.place || !e.deaths) continue;
+      const by = at.get(e.place) ?? new Map<string, number>();
+      by.set(e.conflict, (by.get(e.conflict) ?? 0) + e.deaths);
+      at.set(e.place, by);
+    }
+    byMonth.set(m.n, at);
+  }
   const data: LayerYear[] = p.months.map((m) => {
     const label = monthText(m.n);
+    const w = windowOf(m);
     const v: Record<string, Entry> = {};
     m.rows.forEach((r, i) => {
       v[r.id] = [deathClass(r.deaths), C.deathsOne(r.deaths, count(r.deaths)), r.deaths ? formatValue(r.civilians / r.deaths, { kind: 'share' }) : '', m.preliminary ? 'preliminary' : 0, i + 1];
@@ -758,25 +772,30 @@ function conflictLayer(): LayerFile {
     const bl: Record<string, string> = {};
     for (const [id, members] of memberships) {
       const n = m.rows.filter((r) => members.includes(r.id)).reduce((t, r) => t + r.deaths, 0);
-      bl[id] = n ? C.blocLine(BLOC_TEXT[id] ?? id, count(n), label) : C.blocNone(BLOC_TEXT[id] ?? id, label);
+      bl[id] = n ? C.blocLine(BLOC_TEXT[id] ?? id, count(n), w.phrase) : C.blocNone(BLOC_TEXT[id] ?? id, w.phrase);
     }
-    return { year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(label), v, order: m.rows.map((r) => r.id), blocs: bl };
+    // A selected country's main conflicts over this month's window.
+    const more: Record<string, PanelBlock[]> = {};
+    for (const r of m.rows) {
+      const by = new Map<string, number>();
+      for (let k = m.from; k <= m.n; k++) for (const [name, d] of byMonth.get(k)?.get(r.id) ?? []) by.set(name, (by.get(name) ?? 0) + d);
+      const top = [...by].sort((a, b) => b[1] - a[1]);
+      if (!top.length) continue;
+      more[r.id] = [{
+        label: C.panelMain(w.label), caption: C.panelMainCaption(w.phrase),
+        rows: top.slice(0, 5).map(([name, d]) => ({ name, value: count(d) })),
+        more: top.length > 5 ? C.andMore(top.length - 5) : undefined,
+      }];
+    }
+    return {
+      year: m.n, label, ...(m.preliminary ? { status: 'preliminary' as const } : {}), legend: C.legend(w.label), v, order: m.rows.map((r) => r.id), blocs: bl,
+      text: { measure: C.measure(w.phrase), shareLabel: C.key12(w.label), none: C.noneIn(w.phrase) }, missing: `${C.noneIn(w.phrase)}. ${C.noDeathNote}`, period: w.label,
+      legendLead: C.legendKey(w.label, label),
+      ...(m.firstCandidate !== null ? { legendNote: C.includesPrelim(monthText(m.firstCandidate, true)) } : {}),
+      ...(Object.keys(more).length ? { more } : {}),
+    };
   });
-  // A selected country's main conflicts over the 12 months to the latest month.
   const latest = p.byMonth[p.month];
-  const more: Record<string, PanelBlock[]> = {};
-  const window = p.months.filter((m) => m.n > p.month - 12).flatMap((m) => m.events);
-  for (const r of latest.rows) {
-    const by = new Map<string, number>();
-    for (const e of window) if (e.place === r.id) by.set(e.conflict, (by.get(e.conflict) ?? 0) + e.deaths);
-    const top = [...by].filter(([, d]) => d > 0).sort((a, b) => b[1] - a[1]);
-    if (!top.length) continue;
-    more[r.id] = [{
-      label: C.panelMain, caption: C.panelMainCaption(monthText(p.month)),
-      rows: top.slice(0, 5).map(([name, d]) => ({ name, value: count(d) })),
-      more: top.length > 5 ? C.andMore(top.length - 5) : undefined,
-    }];
-  }
   const symbols = { 1: 'dot', 2: 'triangle', 3: 'diamond' } as const;
   const overlays: Overlay[] = VIOLENCE.map((k) => ({
     id: `conflict-${k}`, kind: 'points' as const, label: C.mark(k), symbol: symbols[k],
@@ -791,15 +810,25 @@ function conflictLayer(): LayerFile {
     missing: { none: VIEWS_TEXT.noData }, source: 'UCDP',
     text: {
       ...(c.words as LayerFile['text']),
-      kicker: `${C.title} · {year}`, measure: C.in12Short, shareLabel: C.key12, none: C.noneIn,
+      // Each month's own (LayerYear.text) name its window; these are the latest month's. The month before is named by
+      // its window alone ("Deaths, Oct 2025–Sep 2026").
+      kicker: `${C.title} · {year}`, measure: C.measure(windowOf(latest).phrase), shareLabel: C.key12(windowOf(latest).label), none: C.noneIn(windowOf(latest).phrase), inYear: '{label}',
       withheld: MAP_TEXT.withheldBy, withheldWhy: '', prev: '{year}: {value}', rank: VIEWS_TEXT.rank(0, 1).replace('0', '{rank}').replace('1', '{of}'),
       movedYear: C.movedMonth,
       detailLabel: C.civShare, rankLabel: PT.rank, rankOf: PT.rankOf, statusLabel: PT.status,
-      trend: C.trend, trendCaption: PT.trendCaption, ranking: PT.ranking,
+      trend: C.trend, trendCaption: C.trendCaption, ranking: PT.ranking,
     },
-    tags: c.tags, names: c.names, hrefs: c.hrefs, slugs: c.slugs, notes: c.notes, blocs: c.blocs, data,
+    // UCDP's own notes after the general ones (Crimea; Gaza and the West Bank counted under Palestine). Palestine's general
+    // note says what other sources call it, which this map does not use, so UCDP's stands alone there.
+    tags: c.tags, names: c.names, hrefs: c.hrefs, slugs: c.slugs, blocs: c.blocs, data,
+    notes: { ...c.notes, ...Object.fromEntries([...new Set(NOTES.filter((n) => n.source === 'ucdp').map((n) => n.place))]
+      .map((id) => [id, [id === 'PSE' ? '' : c.notes[id], ...ownNotes('ucdp', id)].filter(Boolean).join(' ')])) },
     series: seriesOf(p.months.map((m) => Object.fromEntries(m.rows.map((r) => [r.id, r.deaths])))), format: { kind: 'count' },
-    more, overlays,
+    // The trend draws full 12-month windows only: the shorter ones at the start of the data would read as a rise.
+    trendFrom: Math.max(0, p.months.findIndex((m) => m.months12 === 12)),
+    // A country's main conflicts before the ranking around it, in view in the desktop panel without scrolling.
+    moreFirst: true,
+    overlays,
   };
 }
 

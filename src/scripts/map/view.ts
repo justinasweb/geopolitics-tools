@@ -120,6 +120,11 @@ export function initMapView(root: HTMLElement): void {
     for (const t of root.querySelectorAll('[data-year-text]')) t.textContent = yearText(y);
     showYear(y);
     if (file) for (const t of root.querySelectorAll('[data-legend-title]')) t.textContent = file.data[yi()].legend;
+    // A year's own words for unshaded places (LayerYear.missing: conflict names the months); else the build's.
+    const none = file?.data[yi()].missing;
+    if (none) for (const t of root.querySelectorAll('[data-legend-none]')) t.textContent = none;
+    if (file) for (const t of root.querySelectorAll<HTMLElement>('[data-legend-note]')) { t.textContent = file.data[yi()].legendNote ?? ''; t.hidden = !t.textContent; }
+    if (file) for (const t of root.querySelectorAll<HTMLElement>('[data-legend-lead]')) t.textContent = file.data[yi()].legendLead ?? t.textContent;
     if (slider && from !== 'slider' && slider.value !== String(y)) {
       slider.value = String(y);
       slider.dispatchEvent(new Event('input', { bubbles: true }));
@@ -141,10 +146,14 @@ export function initMapView(root: HTMLElement): void {
     renderSummary();
     saveUrl();
   }
+  // The world panel's heading; on a phone, where the chip on the map is out of sight, it names the bloc outlined.
+  const worldHeading = world.querySelector('.gt-panel__title h2');
+  const worldTitle = worldHeading?.textContent ?? '';
   function renderBloc() {
     const b = bloc && file ? file.blocs[bloc] : null;
     chip.hidden = !b;
     if (blocLine) blocLine.hidden = !b;
+    if (worldHeading) worldHeading.textContent = b && isPhone() ? b.heading ?? b.name : worldTitle;
     if (!b || !file) return;
     $('[data-bloc-name]', chip)!.textContent = b.name;
     $('[data-bloc-count]', chip)!.textContent = fill(file.text.members, { n: b.members.length });

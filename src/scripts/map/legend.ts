@@ -54,6 +54,8 @@ export function legendHtml(f: LayerFile, yi: number): string {
   const steps = f.scale === 'seq' ? seqSteps(f.ticks.length || 5) : [1, 2, 3, 4, 5, 6, 7];
   const n = steps.length;
   const out = [`<span class="gt-legend__title">${esc(f.data[yi]?.legend ?? '')}</span>`];
+  if (f.data[yi]?.legendLead) out.unshift(`<span class="gt-legend__lead">${esc(f.data[yi].legendLead!)}</span>`);
+  if (f.data[yi]?.legendNote) out.push(`<span class="gt-legend__note">${esc(f.data[yi].legendNote!)}</span>`);
   if (f.categories?.length) {
     const hatch = f.hatch ? `<span><i class="gt-sw gt-sw--hatch" style="--gt-hatch:var(--${f.palette ?? 'seq'}-${f.hatch.cls})"></i>${esc(f.hatch.label)}</span>` : '';
     out.push(`<div class="gt-legend__extra gt-legend__cats">${f.categories.map((c) => `<span><i class="gt-sw" style="background:var(--${f.palette ?? 'seq'}-${c.cls})"></i>${esc(c.label)}</span>`).join('')}${hatch}</div>`);
@@ -62,7 +64,7 @@ export function legendHtml(f: LayerFile, yi: number): string {
     if (f.ticks.length) out.push(`<div class="gt-legend__ticks${f.scale === 'div' ? ' gt-legend__ticks--dense' : ''}" style="--n:${n}">${f.ticks.map((t) => `<span>${tickHtml(t)}</span>`).join('')}</div>`);
   }
   if (f.ends) out.push(`<div class="gt-legend__ends"><span>← ${esc(f.ends[0])}</span><span>${esc(f.ends[1])} →</span></div>`);
-  const extra = [`<span><i class="gt-sw gt-sw--nodata"></i>${esc(f.missing.none)}</span>`];
+  const extra = [`<span><i class="gt-sw gt-sw--nodata"></i>${esc(f.data[yi]?.missing ?? f.missing.none)}</span>`];
   if (f.missing.withheld) extra.push(`<span><i class="gt-sw gt-sw--withheld"></i>${esc(f.missing.withheld)}</span>`);
   if (f.missing.notyet) extra.push(`<span><i class="gt-sw gt-sw--notyet"></i>${esc(f.missing.notyet)}</span>`);
   if (f.missing.partial) extra.push(`<span><i class="gt-sw gt-sw--partial"></i>${esc(f.missing.partial)}</span>`);

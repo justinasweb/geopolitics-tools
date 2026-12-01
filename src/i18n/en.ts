@@ -6,6 +6,11 @@ export interface IndicatorText {
   /** For a share or a rate whose label does not say what it is of: what the figure is per, or a share of, read after
    *  the label in rankings ("Net CO2 imports through trade, % of emissions inside the country"). */
   rate?: string;
+  /** Words for places the source does not cover at all, so a place without a figure does not read as a reporting gap
+   *  (UCDP: places without a Gleditsch–Ward number). */
+  uncovered?: string;
+  /** For a measure with `zeroUnranked`: the words in place of a 0 in its ranking ("No deaths recorded"). */
+  zero?: string;
 }
 
 export const GROUP_TEXT: Record<string, string> = {
@@ -61,7 +66,7 @@ export const INDICATOR_TEXT: Record<string, IndicatorText> = {
   waterdep: { label: 'Water from abroad', rate: '% of renewable water', unit: '% of renewable water' },
   milpct: { label: 'Military spending, share of GDP', short: 'Military, % GDP', unit: '% of GDP' },
   milusd: { label: 'Military spending', unit: 'US$' },
-  conflictdeaths: { label: 'Deaths in organised violence', short: 'Conflict deaths', unit: 'deaths', note: 'Best estimate of deaths in state-based, non-state and one-sided violence. The latest year is preliminary.' },
+  conflictdeaths: { label: 'Deaths in organised violence', short: 'Conflict deaths', unit: 'deaths', note: 'Best estimate of deaths in state-based, non-state and one-sided violence; 0 where UCDP recorded none. A year from UCDP’s monthly Candidate release is marked Preliminary.', uncovered: 'Not covered by UCDP', zero: 'No deaths recorded' },
   armsimp: { label: 'Arms imports', unit: 'TIV m', note: 'SIPRI trend-indicator value (TIV): SIPRI’s measure of military capability delivered, not price or number of weapons.' },
   armsexp: { label: 'Arms exports', unit: 'TIV m', note: 'SIPRI trend-indicator value (TIV): SIPRI’s measure of military capability delivered, not price or number of weapons.' },
   hunger: { label: 'People in food crisis or worse', short: 'Food crisis (IPC 3+)', unit: 'people' },

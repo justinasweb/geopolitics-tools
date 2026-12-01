@@ -24,7 +24,7 @@ import { ai, computeAt } from '../adapters/epoch.ts';
 import { LISTS, listingsAt, sanctions } from '../adapters/sanctions.ts';
 import { gas, oil } from '../adapters/eia.ts';
 import { ember, powerSeries } from '../adapters/ember.ts';
-import { deathsByYear, ged } from '../adapters/ucdp.ts';
+import { deathsByYear, ged, latestYearPreliminary } from '../adapters/ucdp.ts';
 import { hungerSeries, ipc, partialSeries } from '../adapters/ipc.ts';
 
 export type Group = 'economy' | 'people' | 'energy' | 'food' | 'climate' | 'security' | 'tech' | 'influence';
@@ -65,11 +65,18 @@ export interface Indicator {
   partial?: (raw: Raw) => Series;
   /** Set from `partial` when the indicator loads: statusAt tags these values Partial wherever they are shown. */
   partialBy?: Series;
-  /** The source's latest year is preliminary, revised as countries report (EIA's international data). */
-  preliminaryLatest?: boolean;
+  /** The source's latest year is preliminary, revised as countries report (EIA's international data); a function says
+   *  whether it is in this snapshot (UCDP: only when that year's events come from a Candidate release). */
+  preliminaryLatest?: boolean | ((raw: Raw) => boolean);
   /** Set from preliminaryLatest when the indicator loads: the latest year in the snapshot, tagged Preliminary wherever
    *  it is shown (country rows, rankings, maps, the Explorer, Compare, share images, CSVs). */
   preliminaryYear?: number;
+  /** A 0 is a figure ("none recorded") but not ranked: rankings count only places above 0, and list the zeros after
+   *  them, unranked (UCDP's deaths). */
+  zeroUnranked?: boolean;
+  /** Show the source's notes on a place (notes.csv) beside its figure, in rankings and on country pages, not only in
+   *  the country page's coverage notes (UCDP: Gaza and the West Bank counted under Palestine). */
+  notesBeside?: boolean;
   /** Why it has no loader yet. */
   pending?: string;
 }
@@ -172,7 +179,7 @@ const LIST: Indicator[] = [
   // Security
   { id: 'milpct', group: 'security', source: 'worldbank', format: pct(1), scale: 'linear', load: wb('MS.MIL.XPND.GD.ZS') },
   { id: 'milusd', group: 'security', source: 'worldbank', format: money, scale: 'log', load: wb('MS.MIL.XPND.CD') },
-  { id: 'conflictdeaths', group: 'security', source: 'ucdp', format: count, scale: 'log', load: (raw) => deathsByYear(ged(raw)) },
+  { id: 'conflictdeaths', group: 'security', source: 'ucdp', format: count, scale: 'log', load: (raw) => deathsByYear(ged(raw)), preliminaryLatest: (raw) => latestYearPreliminary(ged(raw)), notesBeside: true, zeroUnranked: true },
   { id: 'armsimp', group: 'security', source: 'sipri', format: unit('TIV m'), scale: 'log', load: armsBy('to') },
   { id: 'armsexp', group: 'security', source: 'sipri', format: unit('TIV m'), scale: 'log', load: armsBy('from') },
   { id: 'hunger', group: 'security', source: 'ipc', format: count, scale: 'log', load: (raw) => hungerSeries(ipcOf(raw), 'people'), partial: (raw) => partialSeries(ipcOf(raw)) },
@@ -223,7 +230,7 @@ export function registry(raw: Raw, { reset = true }: { reset?: boolean } = {}) {
       cache.set(id, d.load(raw, get));
       if (d.estimates) d.estimatedBy = d.estimates(raw);
       if (d.partial) d.partialBy = d.partial(raw);
-      if (d.preliminaryLatest) d.preliminaryYear = yearsOf(cache.get(id)!).at(-1);
+      if (d.preliminaryLatest && (d.preliminaryLatest === true || d.preliminaryLatest(raw))) d.preliminaryYear = yearsOf(cache.get(id)!).at(-1);
     }
     return cache.get(id)!;
   };

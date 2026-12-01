@@ -17,7 +17,7 @@ import { creditOf, lede as viewLede, valueText, viewPage } from './views';
 import { VIEW_TEXT } from '../i18n/views.en';
 import { DISASTERS_TEXT, KIND_TEXT } from '../i18n/disasters.en';
 import { disasterPage } from './disasters';
-import { conflictPage } from './conflict';
+import { conflictPage, windowOf } from './conflict';
 import { CONFLICT_TEXT, monthText } from '../i18n/conflict.en';
 import { FOOD_TEXT } from '../i18n/food.en';
 import { BLOCS_TEXT, HISTORY_TEXT, MEASURE_TEXT } from '../i18n/blocs.en';
@@ -144,7 +144,7 @@ export function card(r: Route | null): Card {
     const m = p.byMonth[p.month];
     const f = (v: number) => formatValue(v, { kind: 'count' });
     return {
-      kicker: CONFLICT_TEXT.section, title: CONFLICT_TEXT.title, figure: CONFLICT_TEXT.deaths(f(m.deaths12)), caption: CONFLICT_TEXT.in12(monthText(m.n, true)),
+      kicker: CONFLICT_TEXT.section, title: CONFLICT_TEXT.title, figure: CONFLICT_TEXT.deaths(f(m.deaths12)), caption: windowOf(m).phrase.replace(/^./, (c) => c.toUpperCase()),
       source: `${short('ucdp')}, ${monthText(m.n)}${m.preliminary ? `, ${CONFLICT_TEXT.preliminary.toLowerCase()}` : ''}`,
       bars: m.rows.slice(0, 5).map((y) => ({ label: nameOf(y.id), value: y.deaths, text: f(y.deaths) })),
     };

@@ -34,7 +34,7 @@ const WEEK: WeekData = {
 };
 
 const SUMMARY = 'GDACS issued 2 new orange or red disaster alerts this week, 1 of them red: a tropical cyclone in the Philippines and Viet Nam from 3 November 2026, and an earthquake in Japan from 5 November 2026. '
-  + 'UCDP recorded 170 events of organised violence in October 2026, preliminary figures, against 150 in September 2026; Ukraine had 60 events in October 2026, up 20% on September 2026. '
+  + 'UCDP recorded 170 events worldwide in October 2026, against 150 in September 2026. The figures are preliminary. Ukraine: 60 events in October 2026, against 50 in September 2026. '
   + 'In the Pink Sheet, wheat (US hard red winter) averaged $249.40 a tonne in October 2026, up 2.1% on the month. '
   + 'IODA recorded 1 national-scale internet outage, in Iraq, from 4 November 2026, lasting 3.5 hours. '
   + '12 entries were added to the United States sanctions lists and 3 to the United Kingdom list.';
@@ -43,7 +43,7 @@ const SUMMARY = 'GDACS issued 2 new orange or red disaster alerts this week, 1 o
 const LICENSED = () => false;
 /** The summary drafted while GDACS and IODA are withheld (src/data/licences.ts): their events by kind, place and date. */
 const PUBLIC = 'GDACS listed a tropical cyclone alert in the Philippines and Viet Nam from 3 November 2026, and an earthquake alert in Japan from 5 November 2026. '
-  + 'UCDP recorded 170 events of organised violence in October 2026, preliminary figures, against 150 in September 2026; Ukraine had 60 events in October 2026, up 20% on September 2026. '
+  + 'UCDP recorded 170 events worldwide in October 2026, against 150 in September 2026. The figures are preliminary. Ukraine: 60 events in October 2026, against 50 in September 2026. '
   + 'In the Pink Sheet, wheat (US hard red winter) averaged $249.40 a tonne in October 2026, up 2.1% on the month. '
   + 'IODA recorded an internet outage in Iraq that began on 4 November 2026. '
   + '12 entries were added to the United States sanctions lists and 3 to the United Kingdom list.';
@@ -59,7 +59,10 @@ describe('the week’s facts', () => {
     expect(byId['alert-1'].places).toEqual(['PHL', 'VNM']);
     expect(byId['conflict-total']).toMatchObject({ value: 170, period: '2026-10', source: 'UCDP GED Candidate' });
     expect(byId['conflict-total'].statement).toContain('preliminary');
-    expect(byId['conflict-ukr-change']).toMatchObject({ value: 20, unit: '%' });
+    // A country against the month before: both counts as facts, no percentage (the summary says "Ukraine: 60 events in October 2026, against 50 in September 2026").
+    expect(byId['conflict-ukr-prev']).toMatchObject({ value: 50, unit: 'events', period: '2026-09' });
+    expect(byId['conflict-ukr-change']).toBeUndefined();
+    expect(byId['conflict-total'].statement).toBe('UCDP recorded 170 events of organised violence worldwide in October 2026. The figures are preliminary, from UCDP’s monthly Candidate release.');
     expect(byId['price-wheat-us-hrw']).toMatchObject({ value: 249.4, unit: '$/tonne', period: '2026-10' });
     expect(byId['price-rice-05-month'].statement).toBe('Rice, Thai 5% was unchanged in October 2026 on September 2026.');
     expect(byId['price-rice-05-year']).toBeUndefined();
@@ -202,7 +205,7 @@ describe('the review steps', () => {
     const h = textHash(t.text);
     expect(() => editText('week:2026-45', SUMMARY.replace('170 events', '171 events'), f, { on: '2026-11-09', textHash: h }, r)).toThrow(/does not pass the check[\s\S]*171/);
     expect(readText('week:2026-45', r)!.text).toBe(SUMMARY);
-    const fixed = SUMMARY.replace(' preliminary figures,', ' preliminary figures from the Candidate release,');
+    const fixed = SUMMARY.replace(' The figures are preliminary.', ' The figures are preliminary, from the Candidate release.');
     const e = editText('week:2026-45', `${fixed}\r\n`, f, { on: '2026-11-09', textHash: h }, r);
     expect(e).toMatchObject({ text: fixed, edited: '2026-11-09', approved: false, factsHash: factsHash(f, e.usedFacts, checkDraft(fixed, f).shown) });
     expect(e.usedFacts!.length).toBeGreaterThan(0);

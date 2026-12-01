@@ -11,6 +11,7 @@ export const ranked = (id: string) => {
   return k === 'country' || k === 'territory';
 };
 
+/** `rank` 0: not ranked (a 0 on a measure with `zeroUnranked`), listed after the ranked rows. */
 export interface Row { id: string; value: number; year: number; rank: number }
 
 /** How many ranked places have a value in each year, projections excluded. */
@@ -77,10 +78,13 @@ export function ranking(l: Loaded, year: number, fallback = 0): Row[] {
       if (s[y] !== undefined) { rows.push({ id, value: s[y], year: y }); break; }
     }
   }
+  // A 0 that says "none recorded" (UCDP) is a figure but not a place in a ranking: those rows come last, unranked.
+  if (l.indicator.zeroUnranked) return [...rankRows(rows.filter((r) => r.value !== 0)), ...rows.filter((r) => r.value === 0).sort((a, b) => a.id.localeCompare(b.id)).map((r) => ({ ...r, rank: 0 }))];
   return rankRows(rows);
 }
 
-/** A place's value at the default year (or up to two years before), with its rank among places reporting that year. */
+/** A place's value at the default year (or up to two years before), with its rank among places reporting that year
+ *  (rank 0 and `of` the ranked places only, for a 0 on a measure with `zeroUnranked`). */
 export function figureFor(l: Loaded, id: string): { value: number; year: number; rank: number; of: number } | null {
   const d = defaultYear(l);
   if (d === undefined) return null;
@@ -91,7 +95,7 @@ export function figureFor(l: Loaded, id: string): { value: number; year: number;
   if (year === undefined) return null;
   const rows = ranking(l, year);
   const row = rows.find((r) => r.id === id);
-  return row ? { value: row.value, year, rank: row.rank, of: rows.length } : null;
+  return row ? { value: row.value, year, rank: row.rank, of: rows.filter((r) => r.rank > 0).length } : null;
 }
 
 /** The median of the ranked places' values in a year. */

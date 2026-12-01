@@ -111,7 +111,8 @@ export const WEEK_TEXT = {
   noNewData: (d: string) => `No new data since ${d}`,
   quiet: {
     disaster: (d: string) => `GDACS has sent no new alert data since ${d}. The disasters map shows the alerts from then.`,
-    conflict: (d: string, m: string) => `UCDP has published no new events since ${d}. The latest month is ${m}; the conflict map shows it.`,
+    // `d`: the day we fetched the release that first had month `m`.
+    conflict: (d: string, m: string) => `UCDP’s latest monthly release covers ${m}, fetched ${d}.`,
     prices: (d: string, m: string) => `The World Bank has published no new monthly prices since ${d}. The latest month is ${m}.`,
     outage: (d: string) => `IODA has sent no new outage data since ${d}. The outages map shows the outages from then.`,
     food: (d: string, m: string) => `IPC has published no new analyses since ${d}. The count of ${m} above uses the analyses still in force.`,
@@ -173,7 +174,7 @@ export const WEEK_TEXT = {
   conflictNone: (m: string) => `UCDP recorded no events in ${m}.`,
   conflictLabel: (a: string, b: string) => `Events of organised violence, ${a} and ${b}`,
   conflictKey: (b: string, a: string) => `Events in ${b}, change on ${a}`,
-  conflictCaption: (total: string, m: string) => `${total} events in ${m} in every country UCDP covers.`,
+  conflictCaption: (total: string, m: string, preliminary: boolean) => `UCDP recorded ${total} events worldwide in ${m}.${preliminary ? ' The figures are preliminary.' : ''}`,
   // Prices
   pricesHead: (up: { name: string; c: number } | null, down: { name: string; c: number } | null, m: string) => {
     if (up && down) return `${up.name} up ${wholePct(up.c)} on the month, ${down.name[0].toLowerCase()}${down.name.slice(1)} down ${wholePct(down.c)}`;

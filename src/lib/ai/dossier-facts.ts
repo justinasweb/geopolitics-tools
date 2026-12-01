@@ -64,7 +64,7 @@ function figureFact(f: Figure, placeId: string, id = f.id): Fact[] {
     unitAliases: unit === 'US$' ? ['$', 'dollars'] : unit === 'people' ? ['residents', 'inhabitants'] : undefined,
     period: String(f.year), places: [placeId], source: sourceName(f.source), link: linkOf(f.source, placeId), date: dateOf(f.source),
   }];
-  if (f.of > 1) {
+  if (f.of > 1 && f.rank > 0) {
     const src = { period: String(f.year), places: [placeId], source: sourceName(f.source), link: linkOf(f.source, placeId), date: dateOf(f.source) };
     out.push({ id: `${id}-rank`, statement: `${theirs} place on ${inside(t.label)}, largest first.`, value: f.rank, unit: 'rank', ...src });
     out.push({ id: `${id}-of`, statement: `Places ranked on ${inside(t.label)}.`, value: f.of, unit: 'places', unitAliases: ['countries'], ...src });

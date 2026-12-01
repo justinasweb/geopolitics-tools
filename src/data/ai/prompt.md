@@ -92,7 +92,11 @@ on first use: "US$28.50 per million British thermal units (MMBtu)", "Thai rice w
 Specially Designated Nationals (SDN) sanctions list", "the US Entity List for export controls". For an alert GDACS
 raised in the week, say it was raised in the week and since when GDACS has tracked it; never present an alert's start
 date as the week's news. Give each list's added and removed in one sentence; a count that covers more than one list
-says "in total". Where a fact says a figure is preliminary, say so next to it. Do not say why an outage happened, why
+says "in total". Where a fact says a figure is preliminary, say so next to it. Give UCDP's month as a worldwide count
+("UCDP recorded 2,389 events worldwide in October 2026."), saying in its own sentence that the figures are preliminary
+where a fact says so, and compare a country with the month before in its own sentence, naming it with both counts
+with their months ("Ethiopia: 222 events in October 2026, against 119 in September 2026."), never as a
+percentage. Do not say why an outage happened, why
 a list changed or what a disaster caused unless a fact says so. Leave out a source the facts do not cover. Word the
 places as "The countries named most often in the new entries, by address or nationality, are X, Y and Z." End with
 the sanctions caveat as one sentence: "An entry can be a person, company, ship or aircraft; the figures count entries,

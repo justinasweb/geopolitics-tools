@@ -150,6 +150,8 @@ export class Matcher {
 
 /** The coverage notes to show next to a source's figure for a place. */
 export const notesFor = (source: string, id: string) => NOTES.filter((n) => n.place === id && (n.source === source || n.source === '*'));
+/** A source's own notes on a place (not the `*` ones), each as a sentence: shown beside its figures (notesBeside). */
+export const ownNotes = (source: string, id: string) => NOTES.filter((n) => n.place === id && n.source === source).map((n) => (/[.!?]$/.test(n.note) ? n.note : `${n.note}.`));
 
 /** The administering country's name, for a territory. */
 export const parentName = (id: string) => {
