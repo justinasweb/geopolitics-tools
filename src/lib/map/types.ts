@@ -173,6 +173,9 @@ export interface LayerFile {
   format?: Format;
   /** Blocks for a selected place that stay the same in every year (its other measures, its other minerals). */
   more?: Record<string, PanelBlock[]>;
+  /** Show the year's blocks (LayerYear.more) before the ranking around the place, not after it (conflict: a country's
+   *  main conflicts, which the desktop panel then shows without scrolling). */
+  moreFirst?: boolean;
   overlays?: Overlay[];
   /** Where the map starts and its reset button returns, in map coordinates; the whole world when left out. */
   bounds?: [[number, number], [number, number]];

@@ -192,8 +192,9 @@ export function countryPanelHtml(f: LayerFile, yearIndex: number, id: string, op
   }
   if (o.after) body.push(o.after);
   if (f.axis !== 'days') body.push(sparkHtml(f, id, fill(f.text.trend ?? f.text.shareLabel, { from: when(f.data[0]), to: when(f.data.at(-1)!) })));
+  if (f.moreFirst) for (const b of y.more?.[id] ?? []) body.push(blockHtml(b));
   if (e && e[0] > 0 && f.series && !f.unranked) body.push(rankingHtml(f, yearIndex, id, fill(f.text.ranking ?? '', { year: when(y) })));
-  for (const b of y.more?.[id] ?? []) body.push(blockHtml(b));
+  if (!f.moreFirst) for (const b of y.more?.[id] ?? []) body.push(blockHtml(b));
   for (const b of f.more?.[id] ?? []) body.push(blockHtml(b));
   for (const n of [f.notes[id], y.notes?.[id]]) if (n) body.push(`<div class="gt-notice gt-notice--inline" role="note">${INFO}<div class="gt-notice__body"><p>${esc(n)}</p></div></div>`);
   if (f.caveat) body.splice(o.after ? 2 : 1, 0, `<div class="gt-notice gt-notice--inline" role="note">${INFO}<div class="gt-notice__body"><p>${esc(f.caveat)}</p></div></div>`);

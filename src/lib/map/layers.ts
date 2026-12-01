@@ -821,6 +821,8 @@ function conflictLayer(): LayerFile {
     series: seriesOf(p.months.map((m) => Object.fromEntries(m.rows.map((r) => [r.id, r.deaths])))), format: { kind: 'count' },
     // The trend draws full 12-month windows only: the shorter ones at the start of the data would read as a rise.
     trendFrom: Math.max(0, p.months.findIndex((m) => m.months12 === 12)),
+    // A country's main conflicts before the ranking around it, in view in the desktop panel without scrolling.
+    moreFirst: true,
     overlays,
   };
 }

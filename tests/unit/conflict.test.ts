@@ -107,10 +107,16 @@ describe('conflict view', () => {
     expect(JSON.stringify({ ...f, text: { ...f.text, trend: '' } })).not.toMatch(/12 months/);
   });
 
-  it('gives a country’s main conflicts over the month picked, not the latest', () => {
+  it('gives a country’s main conflicts over the month picked, not the latest, before the ranking', async () => {
     const f = L.layerFile('conflict');
     const p = C.conflictPage()!;
     expect(f.more).toBeUndefined();
+    // Shown before the ranking around the country.
+    expect(f.moreFirst).toBe(true);
+    const { countryPanelHtml } = await import('../../src/scripts/map/panel.ts');
+    const html = countryPanelHtml(f, f.data.length - 1, p.byMonth[p.month].rows[0].id);
+    expect(html.indexOf('Main conflicts')).toBeGreaterThan(0);
+    expect(html.indexOf('Main conflicts')).toBeLessThan(html.indexOf('Ranking'));
     for (const code of ['2023-02', '2026-08']) {
       const m = p.byMonth[C.monthNumber(code)];
       const y = f.data[f.years.indexOf(m.n)];
