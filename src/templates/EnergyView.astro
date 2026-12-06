@@ -112,7 +112,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{title} <span class="gt-mvhead__sub">{sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, yr))} hidden={!answer}>{answer}</p>
-    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} />
+    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={E.fetched} />
   </div>
 
   <MapControls pickerLabel={E.fuelLabel} picker={picker} picker2={picker2} years={p.years} year={p.year} />
@@ -162,7 +162,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
         <Notice>
           <p>{E.caveats(p.fuel, p.layer, p.flowYear, pageMirror(p), p.flowPartial, pageUs(p)).join(' ')}</p>
           {notShown && <p>{notShown}</p>}
-          <SourceLine source={source} parts={[yearsText]} updated={updated} />
+          <SourceLine source={source} parts={[yearsText]} updated={updated} updatedLabel={E.fetched} />
         </Notice>
       </div>
     </div>
@@ -172,7 +172,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
     <div class="gt-mvbelow__main">
       <h2 class="gt-h2" id="mv-sum">{E.summary}</h2>
       <div class="gt-prose" data-by-year={byYear(p.years, (yr) => summary(p, yr))}>{summary(p).map((s) => <p>{s}</p>)}</div>
-      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} />
+      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={E.fetched} />
       <h2 class="gt-h2" id="table">{E.all}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={E.tableLabel(title)}>
         <table class="gt-table" data-gt-sort>
@@ -242,7 +242,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
           )}
         </table>
       </div>
-      <SourceLine source={source} parts={[prev && !reserves ? `${prev.year} and ${p.year}` : String(p.year)]} updated={updated} status={pre} />
+      <SourceLine source={source} parts={[prev && !reserves ? `${prev.year} and ${p.year}` : String(p.year)]} updated={updated} updatedLabel={E.fetched} status={pre} />
       {y.notYet.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{E.notYet}</h3>
@@ -271,7 +271,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
               </tbody>
             </table>
           </div>
-          <SourceLine source={flowSource} parts={[String(p.flowYear)]} updated={flowsUpdated} />
+          <SourceLine source={flowSource} parts={[String(p.flowYear)]} updated={flowsUpdated} updatedLabel={E.fetched} />
         </>
       ))}
       {pr && pr.brent.length > 0 && p.layer === 'production' && (
@@ -287,7 +287,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
               <tbody>{lastMonths.map((m) => <tr><th scope="row">{monthName(m.date)}</th><td class="n">{usd(m.brent)}</td><td class="n">{usd(m.wti)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={E.sourcePrices} parts={[monthName(pr.brent.at(-1)!.date)]} updated={updated} />
+          <SourceLine source={E.sourcePrices} parts={[monthName(pr.brent.at(-1)!.date)]} updated={updated} updatedLabel={E.fetched} />
         </>
       )}
     </div>

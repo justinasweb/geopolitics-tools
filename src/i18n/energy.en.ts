@@ -183,6 +183,8 @@ export const ENERGY_TEXT = {
   trend: (label: string) => `${label}, {from}–{to}`,
   trendCaption: '{first} in {from}; {last} in {to}.',
   ranking: 'Ranking, {year}',
+  /** Before the date on the source lines: when the site fetched the file, as the chokepoints and conflict pages say. */
+  fetched: 'Fetched',
   share: 'Share of world',
   shareShown: 'Share of countries shown',
   // Bloc lines: today's members, for every year (./members.en.ts).
