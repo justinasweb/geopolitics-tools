@@ -215,6 +215,16 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(MINERALS_VIEW.concLeftOut).toBe('Withheld figures and USGS’s “Other countries” group are not counted, so the index may slightly understate or overstate concentration.');
   });
 
+  it('calls gallium primary, low-purity gallium recovered during ore processing, not mined', async () => {
+    const { PRIMARY_GALLIUM, PRIMARY_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(PRIMARY_GALLIUM).toBe('Low-purity gallium recovered during ore processing');
+    expect(PRIMARY_VIEW.scope('gallium')).toContain(PRIMARY_GALLIUM);
+    expect(PRIMARY_VIEW.caveat).toContain('not mined');
+    expect(by('gallium').measure).toBe('primary');
+    const { HUB_TEXT } = await import('../../src/i18n/hubs.en.ts');
+    expect(HUB_TEXT.mineralsSub(2025)).toBe('Share of world mine output and primary gallium production, 2025');
+  });
+
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
     expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
     expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);

@@ -198,7 +198,9 @@ export const COUNTRY_TEXT = {
   mineralsMenu: 'Minerals',
   mineralsBars: (c: string, year: number) => `${possessive(c)} share of world production, ${year}`,
   /** After a mineral counted as primary production, not mine production (gallium). */
-  primary: ' (primary production)',
+  primary: ' (primary gallium)',
+  /** Under the country page's mineral bars when one is primary gallium. */
+  primaryNote: 'Primary gallium: low-purity gallium recovered during ore processing, not mined.',
   mineralsLink: 'Critical minerals map',
   moreHeading: 'More figures',
   moreMenu: 'More figures',
@@ -332,7 +334,7 @@ export const COMPARE_TEXT = {
   overTime: 'Over time',
   sameScale: 'Both on the same scale.',
   minerals: 'Share of world production',
-  mineralsFind: (year: number) => `Share of world mine production (primary production for gallium) in ${year}, for minerals where either has at least 1%.`,
+  mineralsFind: (year: number) => `Share of world mine output and primary gallium production in ${year}, for minerals where either has at least 1%.`,
   /** The mineral pairs' "–": USGS names the largest producers only, so a country it does not list is not a zero. */
   notListed: 'Not listed by USGS',
   notListedNote: '– Not listed by USGS. USGS names the largest producers of each mineral, so a country it does not list has no published share, which is not the same as zero.',

@@ -262,6 +262,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                 </li>
               ))}
             </ol>
+            {m.minerals.some((x) => x.measure === 'primary') && <p class="gt-caption">{COUNTRY_TEXT.primaryNote}</p>}
             {withheldMin.map((id) => <p class="gt-caption">{MINERAL_TEXT_NOTES.withheldCountry(mineralName(id, id).replace(/^./, (c) => c.toUpperCase()))}.</p>)}
           </CpSection>
         )}

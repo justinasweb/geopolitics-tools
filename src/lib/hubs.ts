@@ -185,7 +185,7 @@ function cardOf(family: string, lead: boolean): HubCard | null {
   return {
     family, kicker, href: route.path,
     headline: answerOf(route.key) ?? f.name,
-    sub: y.legend, source: f.source, period, estimated: y.status === 'estimate',
+    sub: family === 'minerals' ? H.mineralsSub(y.year) : y.legend, source: f.source, period, estimated: y.status === 'estimate',
     updated: def.source ? refreshed(def.source) : undefined,
     chips: chipsOf(family),
     thumb: {
