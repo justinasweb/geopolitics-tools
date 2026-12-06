@@ -415,3 +415,7 @@ Places whose figure is wrong at the source and not yet corrected: `src/data/know
 ## Food balance sheets for "use" (6 Dec 2026)
 
 "Use" on the food pages is production plus imports minus exports, before changes in stocks. FAOSTAT's food balance sheets (published to 2024 on 23 Nov 2026) split use into food, feed and other uses and count stocks, so they would give a use figure that is a measured quantity, not a residual, and a food, feed and other split. Not switched: to check first how many of the places and years we show they cover, how they treat rice (milled equivalent, as item 30), and how the balance sheets' use differs from the residual for the largest countries (China, India, the United States), and whether they fit the supply chains and dependence shares, which are built on net trade.
+
+## Should we add platinum? (6 Dec 2026)
+
+The eight minerals are selected from the EU and US critical lists. Should we add platinum (USGS has its own table beside palladium's)?

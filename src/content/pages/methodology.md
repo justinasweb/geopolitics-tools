@@ -83,6 +83,8 @@ A chokepoint's **usual** traffic is the same week in the three years before: for
 
 ## Critical minerals
 
+The set is eight selected minerals and mineral groups from the EU and US critical lists, not every mineral on them.
+
 Mineral figures are from the USGS Mineral Commodity Summaries data release, for mine production (primary production for gallium). A country's share is its output divided by USGS's world total for that year. USGS rounds the world total, so a year's shares can add up to a little more or less than 100%, and the page says so under the table. Where the release has no world total, a share is of all the rows added up, "Other countries" included, and the page says that. USGS's "Other countries" is a group, not a country: it is shown as the last row of the table and the bars, with its own figure, and is not on the map, not ranked and not counted in the concentration index. A row of 0 is not shown. The concentration index on a mineral's page is the Herfindahl–Hirschman index on the shares of the countries with a figure: withheld figures and "Other countries" are not counted, so it may slightly understate or overstate concentration. A share that rounds to 100% while anyone else produces is written ">99%".
 
 ## Rice
