@@ -254,7 +254,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
           <h2 class="gt-h2" id={`flows-${i + 1}`}>{s.label}</h2>
           <div class="gt-tablewrap" style="--gt-table-h:none" tabindex="0" role="region" aria-label={s.label}>
             <table class="gt-table" data-gt-sort>
-              <caption class="gt-caption">{E.flowsCaption(s.items.length, p.flowYear!, s.what, mirrorNames(s.items), s.items.some(viaEia))}</caption>
+              <caption class="gt-caption">{E.flowsCaption(s.items.length, p.flowYear!, s.what, mirrorNames(s.items), s.items.some(viaEia) && (p.fuel === 'gas' ? 'gas' : true))}</caption>
               <thead><tr>
                 <th scope="col" data-key="f"><button type="button">{E.from}</button></th>
                 <th scope="col" data-key="t"><button type="button">{E.to}</button></th>

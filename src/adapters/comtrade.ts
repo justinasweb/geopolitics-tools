@@ -269,6 +269,16 @@ export function withUsImports(flows: Flow[], us: Flow[]): Flow[] {
   return [...flows.filter((f) => f.to !== 'USA' || !years.has(f.year)), ...us].sort((a, b) => b.amount - a.amount);
 }
 
+/**
+ * Every gas flow into or out of the United States from EIA's by-country series (`us`, bcm), in each year EIA has:
+ * Comtrade's US rows are volumes in m³ the weights of which are estimates (US → Canada pipeline 22.8 bcm against EIA's
+ * 29.3). Other years, and every other flow, stay UN Comtrade's.
+ */
+export function withUsGas(flows: GasFlow[], us: GasFlow[]): GasFlow[] {
+  const years = new Set(us.map((f) => f.year));
+  return [...flows.filter((f) => (f.to !== 'USA' && f.from !== 'USA') || !years.has(f.year)), ...us].sort((a, b) => b.amount - a.amount);
+}
+
 export const crudeFlows = (rows: TradeRow[]) => flowsOf(rows, 'crude', (r) => (r.kg === null ? null : ((r.kg / 1000) * BARRELS_PER_TONNE) / 365 / 1000), true);
 /** Below this many m³ per estimated kg an LNG volume is of liquid (about 0.0022), above the next of gas (about 1.4). */
 const LNG_LIQUID_MAX = 0.02;

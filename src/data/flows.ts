@@ -2,8 +2,8 @@
 // (exporter, origin), to = buyer (importer, host), amounts summed per pair. Ported from the
 // prototype's src/data/flows.js; words are in src/i18n/<lang>.ts.
 import type { Raw } from '../adapters/core.ts';
-import { chipFlows, comtrade, completeYear, crudeCover, crudeFlows, crudeWorld, fertiliserFlows, gasFlows, withUsImports, type Commodity, type Flow, type TradeRow } from '../adapters/comtrade.ts';
-import { usCrude } from '../adapters/eia.ts';
+import { chipFlows, comtrade, completeYear, crudeCover, crudeFlows, crudeWorld, fertiliserFlows, gasFlows, withUsGas, withUsImports, type Commodity, type Flow, type GasFlow, type TradeRow } from '../adapters/comtrade.ts';
+import { usCrude, usGas } from '../adapters/eia.ts';
 import { food } from '../adapters/faostat.ts';
 import { OTHER_SUPPLIER, arms } from '../adapters/sipri.ts';
 import { displacement } from '../adapters/unhcr.ts';
@@ -116,7 +116,7 @@ const crop = (k: 'wheat' | 'maize' | 'rice' | 'soy'): FlowDef => ({
 
 export const FLOWS: Record<string, FlowDef> = {
   oil: checked('oil', 'oilprod', { kind: 'number', unit: 'kb/d' }, ['crude'], crudeFlows, (raw, f) => withUsImports(f, usCrude(raw))),
-  gas: checked('gas', 'gasprod', { kind: 'number', unit: 'bcm', digits: 1 }, ['pipe', 'lng'], gasFlows),
+  gas: checked('gas', 'gasprod', { kind: 'number', unit: 'bcm', digits: 1 }, ['pipe', 'lng'], gasFlows, (raw, f) => withUsGas(f as GasFlow[], usGas(raw))),
   wheat: crop('wheat'),
   maize: crop('maize'),
   rice: crop('rice'),

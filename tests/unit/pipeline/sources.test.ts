@@ -20,6 +20,7 @@ import eia from '../../../pipeline/sources/eia.ts';
 import ember, { SERIES as EMBER_SERIES } from '../../../pipeline/sources/ember.ts';
 import ucdp from '../../../pipeline/sources/ucdp.ts';
 import ipc from '../../../pipeline/sources/ipc.ts';
+import { readFileSync } from 'node:fs';
 import { createHttp } from '../../../pipeline/lib/http.ts';
 import { ctxFor, fakeHttp, type Route } from './helpers.ts';
 
@@ -382,7 +383,11 @@ describe('eia', () => {
     }],
     [/pri\/spt/, () => ({ response: { total: 240, data: [...months('RBRTE'), ...months('RWTC').slice(0, lastMonth ? 120 : 100)] } })],
     [/move\/impcus/, () => ({ response: { total: 0, data: usImports(usCountries) } })],
+    // US natural gas by country, recorded from the live API for 2025 (EIA's own labels, Finland's as DEU included).
+    [/natural-gas\/move\/impc\//, () => recorded.impc],
+    [/natural-gas\/move\/expc\//, () => recorded.expc],
   ];
+  const recorded = JSON.parse(readFileSync(new URL('../../fixtures/eia/gas-us-trade-2025.json', import.meta.url), 'utf8'));
   // US crude imports: each country in thousand barrels a day and a year, and EIA's total and a regional sum beside them.
   let usCountries = 30;
   const usImports = (n: number) => [
@@ -396,11 +401,11 @@ describe('eia', () => {
 
   it('saves oil, gas and prices in the API format, without empty values or other series', async () => {
     const r = await eia.fetch({ ...ctxFor(fakeHttp(routes())), now: new Date('2026-02-10T00:00:00Z'), env });
-    expect(r.files.map((f) => f.name)).toEqual(['oil_international.json', 'gas_international.json', 'oil_spot_prices.json', 'crude_imports_us.json']);
+    expect(r.files.map((f) => f.name)).toEqual(['oil_international.json', 'gas_international.json', 'oil_spot_prices.json', 'crude_imports_us.json', 'gas_us_trade.json']);
     const o = JSON.parse(body(r, 'oil_international.json')).response.data;
-    // 119 countries with a value and EIA's World row, per series: production (crude, all liquids), use, crude imports, exports.
-    expect(o).toHaveLength(5 * 120);
-    expect(o.filter((x: { countryRegionId: string }) => x.countryRegionId === 'WORL')).toHaveLength(5);
+    // 119 countries with a value and EIA's World row, per series: production (crude, all liquids) and use.
+    expect(o).toHaveLength(3 * 120);
+    expect(o.filter((x: { countryRegionId: string }) => x.countryRegionId === 'WORL')).toHaveLength(3);
     expect(o.some((x: { activityName: string }) => x.activityName === 'Imports')).toBe(false);
     expect(r.dataTo).toBe('2024');
   });
@@ -410,6 +415,24 @@ describe('eia', () => {
     const us = JSON.parse(body(r, 'crude_imports_us.json')).response.data;
     expect(us).toHaveLength(30);
     expect(us.every((x: { units: string; duoarea: string }) => x.units === 'MBBL/D' && x.duoarea.startsWith('NUS-N'))).toBe(true);
+  });
+
+  it('saves US natural gas imports and exports by country in million cubic feet, countries only, pipeline and LNG', async () => {
+    const r = await eia.fetch({ ...ctxFor(fakeHttp(routes())), now: new Date('2026-02-10T00:00:00Z'), env });
+    const rows = JSON.parse(body(r, 'gas_us_trade.json')).response.data as { duoarea: string; process: string; units: string; period: string }[];
+    expect(rows.every((x) => x.units === 'MMCF' && x.duoarea.startsWith('NUS-N') && x.period === '2025')).toBe(true);
+    expect(new Set(rows.map((x) => x.process))).toEqual(new Set(['IRP', 'INC', 'IML', 'ENP', 'ENC', 'EVE', 'ETR']));
+    expect(rows.some((x) => x.duoarea === 'NUS-NFI')).toBe(true);
+  });
+
+  it('stops when the countries do not add up to EIA\'s own total, or two areas share a name', async () => {
+    const bad = JSON.parse(JSON.stringify(recorded)) as typeof recorded;
+    const can = bad.expc.response.data.find((x: { duoarea: string; process: string; units: string }) => x.duoarea === 'NUS-NCA' && x.process === 'ENP' && x.units === 'MMCF');
+    can.value = '1';
+    await expect(eia.fetch({ ...ctxFor(fakeHttp([...routes().slice(0, -2), [/natural-gas\/move\/expc\//, () => bad.expc], [/natural-gas\/move\/impc\//, () => bad.impc]])), now: new Date('2026-02-10T00:00:00Z'), env })).rejects.toThrow(/countries add to/);
+    const twin = JSON.parse(JSON.stringify(recorded)) as typeof recorded;
+    twin.expc.response.data.push({ ...twin.expc.response.data.find((x: { duoarea: string; units: string }) => x.duoarea === 'NUS-NBE' && x.units === 'MMCF'), duoarea: 'NUS-NXX' });
+    await expect(eia.fetch({ ...ctxFor(fakeHttp([...routes().slice(0, -2), [/natural-gas\/move\/expc\//, () => twin.expc], [/natural-gas\/move\/impc\//, () => twin.impc]])), now: new Date('2026-02-10T00:00:00Z'), env })).rejects.toThrow(/share the name/);
   });
 
   it('refuses US crude imports with too few countries', async () => {

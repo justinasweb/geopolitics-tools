@@ -135,8 +135,8 @@ export const DEP_TEXT = {
     missing: (routes: string[]) => `known missing: ${list(routes)}`,
   },
   /** The whole method of a UN Comtrade flow, in one sentence; `us`: oil, whose flows into the United States are EIA's. */
-  method: (us = false) =>
-    `Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”)${us ? '; flows into the United States from EIA' : ''}.`,
+  method: (us: boolean | 'gas' = false) =>
+    `Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”)${us === 'gas' ? '; flows into and out of the United States from EIA' : us ? '; flows into the United States from EIA' : ''}.`,
   /** The flows that are the exporter's report, by name, after the method line; empty when there are none. */
   exporterFlows: (flows: string[]) => (flows.length ? ` Exporter’s report: ${DEP_TEXT.flowList(flows)}.` : ''),
   flow: (from: string, to: string) => `${from} → ${to}`,

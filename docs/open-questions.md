@@ -403,5 +403,5 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
 ## Gas and oil supplier coverage (6 Dec 2026)
 
 - Oil coverage today is UN Comtrade's value (crudeCover, `crudeWorld`); 47 places (Türkiye, Mexico, Ukraine, the United States among them, and most exporters) have no figure, as they report no World total, so their shares show as before until the next data run brings EIA's crude imports and exports.
-- US gas flows from EIA (by country, pipeline and LNG): not built. EIA's API needs the key (a repository secret); the series and their 2025 split by country are to be checked with it first.
+- US gas flows are EIA's (built 6 Dec 2026). EIA's crude imports and exports by country end in 2018 to 2020, so Türkiye, Mexico and the other places with no World total in UN Comtrade keep no oil coverage figure: another source is needed (or a rule for importers that report nothing).
 - The Colombia / Tanzania LNG note has no link to the UN Comtrade query: no stable address was checked.

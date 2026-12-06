@@ -54,7 +54,7 @@ export const GAS_SPLIT = {
   },
 };
 
-export const COVERAGE: Record<string, (mirror: string[], us?: boolean) => string> = {
+export const COVERAGE: Record<string, (mirror: string[], us?: boolean | 'gas') => string> = {
   faostat: () => 'FAOSTAT’s detailed trade matrix, as importers report it, cut to each importer’s main suppliers, so the totals are of the flows shown, not of all trade.',
   comtrade: (mirror, us) => `${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)} The main flows only, so the totals are of the flows shown, not of all trade. Potash and phosphate are in tonnes of product, not of nutrient.`,
   sipri: () => `SIPRI five-year totals of major arms delivered, in trend-indicator values (TIV): ${TIV_NOTE}.`,

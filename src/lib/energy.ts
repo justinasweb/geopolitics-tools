@@ -3,9 +3,9 @@
 // year's ranked countries and world figure, the colour classes (fixed across years so the slider compares like with
 // like), the places that have not reported the latest year yet, and the largest flows. The page template, the map
 // layer files and the share images read this. Built on food.ts's rules, so the two read alike.
-import { gas, oil, oilPrices, usCrude, type Fuel, type Oil } from '../adapters/eia.ts';
+import { gas, oil, oilPrices, usCrude, usGas, type Fuel, type Oil } from '../adapters/eia.ts';
 import { overOutput } from '../data/flows.ts';
-import { comtrade, completeYear, crudeFlows, gasFlows, withUsImports, gasLeftOut, gasUnreported, type GasFlow } from '../adapters/comtrade.ts';
+import { comtrade, completeYear, crudeFlows, gasFlows, withUsGas, withUsImports, gasLeftOut, gasUnreported, type GasFlow } from '../adapters/comtrade.ts';
 import type { Series } from '../adapters/core.ts';
 import { ENERGY_TEXT, type EnergyLayer, type FuelId, type FuelText } from '../i18n/energy.en.ts';
 import { DEP_TEXT, inSentence } from '../i18n/pages.en.ts';
@@ -27,9 +27,9 @@ export type { EnergyLayer, FuelId };
 const fuels = { oil: shared(oil), gas: shared(gas) };
 const flowData = shared((raw) => {
   const r = comtrade(raw);
-  const crude = crudeFlows(r), gas = gasFlows(r);
+  const crude = crudeFlows(r), gasC = gasFlows(r), gas = withUsGas(gasC, usGas(raw));
   // The year is UN Comtrade's (completeYear); flows into the United States are EIA's in it.
-  return { oil: withUsImports(crude, usCrude(raw)), gas, unreported: gasUnreported(r), leftOut: gasLeftOut(r), year: { oil: completeYear(r, ['crude'], crude), gas: completeYear(r, ['pipe', 'lng'], gas) } };
+  return { oil: withUsImports(crude, usCrude(raw)), gas, unreported: gasUnreported(r), leftOut: gasLeftOut(r), year: { oil: completeYear(r, ['crude'], crude), gas: completeYear(r, ['pipe', 'lng'], gasC) } };
 });
 export const prices = shared(oilPrices);
 
@@ -142,7 +142,7 @@ export function gasLeftOutLines(year: number, to?: string): string[] {
 /** Whether a flow's amount is EIA's US crude imports, not UN Comtrade's (withUsImports). */
 export const viaEia = (f: EnergyPage['flows'][number]) => 'via' in f && f.via === 'eia';
 /** Some flow the page shows is EIA's. */
-export const pageUs = (p: EnergyPage) => p.fuel === 'oil' && shownFlows(p).some(viaEia);
+export const pageUs = (p: EnergyPage): boolean | 'gas' => (p.fuel === 'oil' ? shownFlows(p).some(viaEia) : [...shownFlows(p, 'pipe'), ...shownFlows(p, 'lng')].some(viaEia) && 'gas');
 
 /** Every flow shown on the page that is the exporter's report. */
 export const pageMirror = (p: EnergyPage) => mirrorNames(p.fuel === 'gas' ? [...shownFlows(p, 'pipe'), ...shownFlows(p, 'lng')] : shownFlows(p));

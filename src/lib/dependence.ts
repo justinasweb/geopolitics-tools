@@ -102,7 +102,7 @@ export function rowSource(r: DepRow): string | null {
   const f = r.partnersFrom;
   const line = DEP_TEXT.dated(short(r.source), String(r.year), f && short(f.source), f?.period, r.buyers, onSupply(r.resource) ? 'supply' : 'use', RESOURCE_TEXT[r.resource]?.importsOf);
   const reported = f?.mirror?.length ? `${line}, ${DEP_TEXT.asReported(f.mirror)}` : line;
-  const out0 = f?.via?.length ? `${reported}; ${ENERGY_TEXT.usRow(f.via)}` : reported;
+  const out0 = f?.via?.length ? `${reported}; ${ENERGY_TEXT.usRow(f.via, r.resource === 'gas' ? 'gas' : 'oil')}` : reported;
   const out = r.usgsProduction ? `${out0}. ${DEP_TEXT.usgsProduction}` : out0;
   const notes = [...(f?.over ?? []), ...(f?.leftOut ?? [])];
   return notes.length ? `${out}. ${notes.join(' ')}` : out;
@@ -162,11 +162,10 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
     // Oil and gas: the supplier list is only as good as the flows reported against the net imports (or net exports).
     if ((resource === 'oil' || resource === 'gas') && net !== 0 && (buyers || row.top)) {
       // Gas: the flows against the net imports (EIA use minus output). Oil: crude flows against the country's own crude
-      // imports from all partners, by value (crudeCover), as the flows are crude only.
+      // imports from all partners, by value (crudeCover), as the flows are crude only (EIA's crude imports by country
+      // stop in 2018 to 2020).
       const total = f.pairs.filter((p) => (buyers ? p.from === id : p.to === id)).reduce((s, p) => s + p.amount, 0);
-      // EIA's crude imports (exports) for the flows' year where the snapshot has them; else UN Comtrade's value.
-      const eia = resource === 'oil' ? (fuels.oil() as Oil | null)?.[buyers ? 'crudeExports' : 'crudeImports']?.[id]?.[Number(f.period)] : undefined;
-      const share = resource === 'oil' ? (eia && eia > 0 ? total / eia : f.cover?.[buyers ? 'out' : 'in'][id]) : total / Math.abs(net);
+      const share = resource === 'oil' ? f.cover?.[buyers ? 'out' : 'in'][id] : total / Math.abs(net);
       const band = share === undefined ? null : coverBand(share);
       if (share !== undefined && band) {
         row.coverage = { share, band, missing: band === 'thin' && resource === 'gas' ? gasMissing(Number(f.period), id, buyers).slice(0, 3) : [] };

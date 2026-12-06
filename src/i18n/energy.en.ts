@@ -98,7 +98,7 @@ export const ENERGY_TEXT = {
   /** `mirror`: the flows shown whose amount is the exporter's report, by name. */
   /** `partial`: the flows' year is shown because UN Comtrade's latest one is not complete yet. `us`: oil flows into the
    *  United States are EIA's. */
-  caveats: (fuel: FuelId, layer: EnergyLayer, flowYear: number | null, mirror: string[] = [], partial = false, us = false): string[] => {
+  caveats: (fuel: FuelId, layer: EnergyLayer, flowYear: number | null, mirror: string[] = [], partial = false, us: boolean | 'gas' = false): string[] => {
     const out: string[] = [];
     if (fuel === 'oil' && layer === 'production') out.push('Production is crude oil including lease condensate. Natural gas liquids and biofuels are left out here, but counted in net trade.');
     if (fuel === 'oil' && layer === 'consumption') out.push('Consumption covers all petroleum products, including those made from natural gas liquids.');
@@ -108,7 +108,7 @@ export const ENERGY_TEXT = {
     if (layer === 'trade' && flowYear) {
       out.push(fuel === 'oil'
         ? `Flows on the map are the largest crude oil flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''} (HS 2709). ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usImports}` : ''} ${ENERGY_TEXT.crudeTonnes}`
-        : `Flows on the map are the largest gas flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}. ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)} ${ENERGY_TEXT.gasConversion(true)} ${ENERGY_TEXT.gasVolumes} ${ENERGY_TEXT.customsRoutes}`);
+        : `Flows on the map are the largest gas flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}. ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usGas}` : ''} ${ENERGY_TEXT.gasConversion(true)} ${ENERGY_TEXT.gasVolumes} ${ENERGY_TEXT.customsRoutes}`);
     }
     out.push('The latest year is preliminary: EIA revises it as countries report.');
     return out;
@@ -121,10 +121,12 @@ export const ENERGY_TEXT = {
   flowsLabel: (year: number) => `${MARKS.flows}, ${year}`,
   pipeLabel: (year: number) => `${MARKS.pipe}, ${year}`,
   lngLabel: (year: number) => `${MARKS.lng}, ${year}`,
-  flowsCaption: (n: number, year: number, what: string, mirror: string[] = [], us = false) =>
-    `The ${n} largest flows of ${what} in ${year}, exporter to importer. ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usImports}` : ''}`,
+  flowsCaption: (n: number, year: number, what: string, mirror: string[] = [], us: boolean | 'gas' = false) =>
+    `The ${n} largest flows of ${what} in ${year}, exporter to importer. ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${us === 'gas' ? ENERGY_TEXT.usGas : ENERGY_TEXT.usImports}` : ''}`,
   /** Oil flows into the United States: EIA's imports by country of origin, not UN Comtrade's tonnes (withUsImports). */
   usImports: 'Flows into the United States are EIA’s crude oil imports by country of origin, in barrels a day.',
+  /** Gas: every flow into and out of the United States is EIA's, by country, pipeline and LNG apart (natural-gas/move). */
+  usGas: 'Flows into and out of the United States are EIA’s natural gas imports and exports by country, pipeline and LNG apart, from billion cubic feet at 35.3147 to the billion cubic metres.',
   /** How gas flows become bcm: pipeline gas and LNG, with their HS codes (`lines`: the map's solid and dashed lines). */
   gasConversion: (lines = false) => `Pipeline gas (HS 271121${lines ? ', solid lines' : ''}) is converted at about 0.75 million tonnes per billion cubic metres, and liquefied natural gas (LNG), gas cooled into a liquid for shipping (HS 271111${lines ? ', dashed lines' : ''}), at about 1,360 cubic metres of gas per tonne (the Energy Institute’s factor); the real figure depends on the gas’s make-up.`,
   gasVolumes: 'Where a country reports gas only by volume (the United States and Canada in cubic metres, Mexico in litres), its own volume is used; a weight that UN Comtrade has estimated is never used.',
@@ -137,10 +139,10 @@ export const ENERGY_TEXT = {
   /** Beside a crude flow whose amount is UN Comtrade's tonnes (the exporter's report too), not EIA's barrels. */
   convertedMark: 'converted from tonnes',
   /** After EIA's name in the oil supply chain's source line, and its credit there when some flows are EIA's. */
-  usSource: 'flows into the United States',
+  usSource: (fuel: FuelId) => (fuel === 'gas' ? 'flows into and out of the United States' : 'flows into the United States'),
   withEia: (credit: string) => `${credit} and EIA`,
   /** In a dependency row's source line: its shown flows that are EIA's. */
-  usRow: (flows: string[]) => `${list(flows)} from EIA’s US crude oil imports`,
+  usRow: (flows: string[], fuel: FuelId = 'oil') => `${list(flows)} from EIA’s US ${fuel === 'gas' ? 'natural gas imports and exports' : 'crude oil imports'}`,
   /** Gas flows left out for want of a reported quantity, under the gas map and the gas supply chain; null when none. */
   notShown: (pipe: string[], lng: string[]) => {
     const parts = [...(pipe.length ? [`${list(pipe)} pipeline gas`] : []), ...(lng.length ? [`${list(lng)} LNG`] : [])];
@@ -240,5 +242,5 @@ export const ENERGY_TEXT = {
   mapLabel: (title: string, year: number, top: string) => `World map: ${title.toLowerCase()} by country, ${year}. ${top}. The same figures are in the table below.`,
   source: 'U.S. Energy Information Administration (EIA), International Energy Data',
   sourcePrices: 'U.S. Energy Information Administration (EIA), spot prices',
-  sourceFlows: (fuel: FuelId, us = false) => (fuel === 'oil' ? `UN Comtrade, imports by partner (HS 2709)${us ? '; EIA, US crude oil imports by country of origin' : ''}` : 'UN Comtrade, imports by partner (HS 271111, 271121)'),
+  sourceFlows: (fuel: FuelId, us: boolean | 'gas' = false) => (fuel === 'oil' ? `UN Comtrade, imports by partner (HS 2709)${us ? '; EIA, US crude oil imports by country of origin' : ''}` : `UN Comtrade, imports by partner (HS 271111, 271121)${us ? '; EIA, US natural gas imports and exports by country' : ''}`),
 };

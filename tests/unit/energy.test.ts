@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rawDir } from '../../src/adapters/core.ts';
-import { LEFT_OUT, chipFlows, comtrade, completeYear, crudeFlows, fertiliserFlows, gasBcm, gasFlows, gasLeftOut, gasUnreported, parseComtrade, partners, withUsImports } from '../../src/adapters/comtrade.ts';
-import { gas, oil, oilPrices, parseOil, parseUsCrude, usCrude } from '../../src/adapters/eia.ts';
+import { LEFT_OUT, withUsGas, chipFlows, comtrade, completeYear, crudeFlows, fertiliserFlows, gasBcm, gasFlows, gasLeftOut, gasUnreported, parseComtrade, partners, withUsImports } from '../../src/adapters/comtrade.ts';
+import { readFileSync } from 'node:fs';
+import { gas, oil, oilPrices, parseOil, parseUsGas, parseUsCrude, usCrude } from '../../src/adapters/eia.ts';
 import { type Raw } from '../../src/adapters/core.ts';
 import { loadFlows } from '../../src/data/flows.ts';
 import { ENERGY_TEXT } from '../../src/i18n/energy.en.ts';
@@ -25,6 +26,37 @@ beforeAll(async () => {
 
 const FIXTURES = new URL('../fixtures/prototype/', import.meta.url).pathname;
 const raw = rawDir(FIXTURES);
+
+describe('US gas flows from EIA', () => {
+  const rec = JSON.parse(readFileSync(new URL('../fixtures/eia/gas-us-trade-2025.json', import.meta.url), 'utf8'));
+  const flows = parseUsGas({ response: { data: [...rec.impc.response.data, ...rec.expc.response.data] } });
+  const get = (from: string, to: string, kind: 'pipe' | 'lng') => flows.find((f) => f.from === from && f.to === to && f.kind === kind);
+  it('reads the recorded 2025 series by country, pipeline and LNG apart, in bcm', () => {
+    // Pipeline exports to Canada 1,033,487 MMcf; LNG by vessel to Belgium 197,608 MMcf; 35.3147 bcf to the bcm.
+    expect(get('USA', 'CAN', 'pipe')!.amount).toBeCloseTo((1_033_487 + 112) / 1000 / 35.3147, 6);  // pipeline plus compressed gas by truck
+    expect(get('USA', 'CAN', 'pipe')!.amount).toBeCloseTo(29.27, 2);
+    expect(get('USA', 'BEL', 'lng')!.amount).toBeCloseTo(5.60, 2);
+    expect(get('CAN', 'USA', 'pipe')!.amount).toBeGreaterThan(80);
+    expect(flows.every((f) => f.via === 'eia' && f.year === 2025 && (f.from === 'USA') !== (f.to === 'USA'))).toBe(true);
+  });
+  it('names Finland and Malta by their own codes, though EIA labels them DEU and NA, and keeps Germany apart', () => {
+    expect(get('USA', 'FIN', 'lng')!.amount).toBeCloseTo(34_234 / 1000 / 35.3147, 2);
+    expect(get('USA', 'MLT', 'lng')).toBeDefined();
+    expect(get('USA', 'DEU', 'lng')!.amount).toBeCloseTo(355_838 / 1000 / 35.3147, 2);
+  });
+  it('replaces every Comtrade flow into or out of the United States in the years EIA has, and no other', () => {
+    const comtrade = [
+      { from: 'USA', to: 'CAN', amount: 22.8, year: 2025, kind: 'pipe' as const }, { from: 'CAN', to: 'USA', amount: 90, year: 2025, kind: 'pipe' as const },
+      { from: 'USA', to: 'CAN', amount: 20, year: 2024, kind: 'pipe' as const }, { from: 'NOR', to: 'DEU', amount: 40, year: 2025, kind: 'pipe' as const },
+    ];
+    const out = withUsGas(comtrade, flows);
+    const usCan = out.filter((f) => f.year === 2025 && f.from === 'USA' && f.to === 'CAN');
+    expect(usCan.length).toBeGreaterThan(0);
+    expect(usCan.every((f) => f.via === 'eia')).toBe(true);
+    expect(out.find((f) => f.year === 2024)).toMatchObject({ from: 'USA', to: 'CAN', amount: 20 });
+    expect(out.find((f) => f.from === 'NOR')).toMatchObject({ amount: 40 });
+  });
+});
 
 describe('EIA world series', () => {
   const row = (id: string, activityName: string, value: string) => ({ period: '2024', productId: 5, productName: 'x', activityName, countryRegionId: id, unit: 'TBPD', value });
