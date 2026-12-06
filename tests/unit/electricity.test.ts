@@ -42,6 +42,23 @@ describe('Ember adapter: precision on small systems', () => {
   });
 });
 
+describe('Ember adapter: a series that was always tiny', () => {
+  const uk = (date: string, series: string, twh: number) => row(series, twh, { entity: 'United Kingdom', entity_code: 'GBR', date });
+  it('keeps a year whose missing series was under 0.5% before, counted as 0, and says so', () => {
+    const data = [uk('2019', 'Gas', 100), uk('2019', 'Other renewables', 0.01), uk('2020', 'Gas', 100)];
+    const p = parseEmber({ data });
+    expect(p.mix.GBR[2020].zeroed).toEqual(['Other renewables']);
+    expect(p.mix.GBR[2019].zeroed).toBeUndefined();
+    expect(p.gaps.GBR).toEqual({ incomplete: [], last: 2020 });
+  });
+  it('still drops a year missing a series that was at least 0.5% before, and records the gap', () => {
+    const data = [uk('2019', 'Gas', 100), uk('2019', 'Bioenergy', 2.6), uk('2020', 'Gas', 100), uk('2021', 'Gas', 100), uk('2021', 'Bioenergy', 2.6)];
+    const p = parseEmber({ data });
+    expect(Object.keys(p.mix.GBR).map(Number)).toEqual([2019, 2021]);
+    expect(p.gaps.GBR).toEqual({ incomplete: [2020], last: 2021 });
+  });
+});
+
 describe('Ember adapter', () => {
   it('adds the nine series into seven groups and works out shares itself', () => {
     const p = parseEmber({ data: [row('Nuclear', 60), row('Gas', 10), row('Other fossil', 5), row('Wind', 15), row('Solar', 10), row('Fossil', 15, { is_aggregate_series: true })] });
@@ -116,5 +133,16 @@ describe('a grid operator’s figure beside Ember’s', () => {
     expect(noteFrom(r, mix(0.33), 'Costa Rica')).toMatch(/Ember’s figures show 3%\.$/);
     expect(noteFrom(r, mix(11 * (OPERATOR_NOTE_UNTIL + 0.001)), 'Costa Rica')).toBeNull();
     expect(noteFrom(r, null, 'Costa Rica')).toBeNull();
+  });
+});
+
+describe('known source errors', () => {
+  it('lists Lesotho on the electricity measures, with the note beside its figures', async () => {
+    const { knownError, KNOWN_SOURCE_ERRORS } = await import('../../src/data/known-errors.ts');
+    expect(knownError('windsolar', 'LSO')?.note).toBe('Ember’s figure leaves out hydropower; under check');
+    expect(knownError('lowcarbon', 'LSO')).toBeDefined();
+    expect(knownError('windsolar', 'DEU')).toBeUndefined();
+    expect(knownError('gdp', 'LSO')).toBeUndefined();
+    expect(KNOWN_SOURCE_ERRORS.every((k) => /^\d{4}-\d{2}-\d{2}$/.test(k.checked))).toBe(true);
   });
 });

@@ -25,14 +25,21 @@ const LOW_CARBON = new Set(['Nuclear', 'Hydro', 'Wind', 'Solar', 'Bioenergy', 'O
 /** One place's (or the world's) generation in a year, in TWh, rounded by Ember to 0.01 (a 0.004 TWh solar plant is 0). `pct`:
  *  Ember's own share of generation for each series as a fraction (share_of_generation_pct, to 0.01 points), which is
  *  exact where the TWh are not; absent from a mix the countries are added up into (the world, without Ember's row). */
-export interface Mix { total: number; groups: Record<Group, number>; series: Record<string, number>; pct?: Record<string, number> }
+export interface Mix { total: number; groups: Record<Group, number>; series: Record<string, number>; pct?: Record<string, number>; zeroed?: string[] }
 
 export interface Power {
   /** By place and year. */
   mix: Record<string, Record<number, Mix>>;
   /** Ember's own World figure by year, when the snapshot has it. */
   world: Record<number, Mix>;
+  /** The years Ember has a place in but this site leaves out because a series is missing (dropIncomplete), and the last
+   *  year it has any figure for: the two kinds of gap ("Fuel breakdown incomplete", "No annual data after {year}"). */
+  gaps: Record<string, { incomplete: number[]; last: number }>;
 }
+
+/** A series that was always tiny: when it is missing from a year, it counts as 0 if its largest earlier share of that
+ *  place's generation was under this. The UK's "Other renewables" (0.01 TWh in 2018–19, then no row). */
+export const TINY_SERIES = 0.005;
 
 const empty = (): Mix => ({ total: 0, groups: Object.fromEntries(GROUPS.map((g) => [g, 0])) as Record<Group, number>, series: {} });
 
@@ -50,15 +57,21 @@ function add(into: Record<number, Mix>, r: Row) {
   if (p !== null) (m.pct ??= {})[s] = ((m.pct[s] ?? 0) + p / 100);
 }
 
-/** Removes the years that lack a series reported above zero in an earlier year. */
-function dropIncomplete(years: Record<number, Mix>) {
-  const seen = new Set<string>();
+/** Years that lack a series reported above zero in an earlier year. A series whose largest earlier share of its year's
+ *  generation was under TINY_SERIES counts as 0 there, and the year is kept (`zeroed` names it, for the note); any other
+ *  missing series makes the year incomplete: it is removed, and returned. */
+function dropIncomplete(years: Record<number, Mix>): number[] {
+  const biggest = new Map<string, number>();
+  const dropped: number[] = [];
   for (const y of Object.keys(years).map(Number).sort((a, b) => a - b)) {
     const m = years[y];
-    const complete = [...seen].every((s) => s in m.series);
-    for (const [s, v] of Object.entries(m.series)) if (v > 0) seen.add(s);
-    if (!complete) delete years[y];
+    const missing = [...biggest.keys()].filter((s) => !(s in m.series));
+    const material = missing.filter((s) => biggest.get(s)! >= TINY_SERIES);
+    for (const [s, v] of Object.entries(m.series)) if (v > 0 && m.total > 0) biggest.set(s, Math.max(biggest.get(s) ?? 0, v / m.total));
+    if (material.length) { delete years[y]; dropped.push(y); }
+    else if (missing.length) m.zeroed = missing;
   }
+  return dropped;
 }
 
 export function parseEmber(countries: File, world?: File): Power {
@@ -71,9 +84,14 @@ export function parseEmber(countries: File, world?: File): Power {
   }
   const w: Power['world'] = {};
   for (const r of world?.data ?? []) if (r.is_aggregate_series !== true) add(w, r);
-  for (const years of Object.values(mix)) dropIncomplete(years);
+  const gaps: Power['gaps'] = {};
+  for (const [id, years] of Object.entries(mix)) {
+    const all = Object.keys(years).map(Number);
+    const incomplete = dropIncomplete(years);
+    gaps[id] = { incomplete, last: Math.max(...all, ...incomplete) };
+  }
   dropIncomplete(w);
-  return { mix, world: w };
+  return { mix, world: w, gaps };
 }
 
 export function ember(raw: Raw): Power {

@@ -48,7 +48,7 @@ import { blocsOf } from '../lib/blocview';
 import { BLOCS_CHECKED } from '../lib/blocs';
 import { BLOC_TEXT } from '../i18n/map.en';
 import { countryCrumbs, countryLd } from '../lib/jsonld';
-import { MEASURE_OF, operatorNote } from '../lib/electricity';
+import { MEASURE_OF, powerNote } from '../lib/electricity';
 import { asOfDate, yearOrAsOf } from '../lib/as-of';
 import { NUCLEAR_TEXT } from '../i18n/nuclear.en';
 import { warheads } from '../lib/nuclear';
@@ -81,7 +81,7 @@ const short = (s: string) => creditName(s);
 // Notes beside single figures in the all-figures table: a grid operator's own figure where Ember's shows almost none
 // (src/lib/electricity.ts), on each electricity share it bears on, one note for all of them; and a source's note on the
 // place where the measure shows it beside the figure (notesBeside: UCDP's Gaza and West Bank events).
-const figNote = (f: Figure) => (MEASURE_OF[f.id] ? operatorNote(p.id, f.year)
+const figNote = (f: Figure) => (MEASURE_OF[f.id] ? powerNote(p.id, f.year)
   : INDICATORS[f.id].notesBeside ? ownNotes(f.source, p.id)[0] ?? null : null);
 const figNotes = [...new Set(m.allFigures.map(figNote).filter((n): n is string => !!n))];
 const fnOf = (f: Figure) => {

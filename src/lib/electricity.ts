@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { parseCsv } from '../../pipeline/lib/csv.ts';
 import { POWER_TEXT } from '../i18n/electricity.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
+import { knownError } from '../data/known-errors.ts';
 import { shared } from './data.ts';
 import { formatShare } from './format.ts';
 import { place } from './places.ts';
@@ -85,4 +86,27 @@ export function noteFrom(r: OperatorReport, m: Mix | null, name: string): string
   // The operator's own share, to one decimal as it reports it (10.59% → 10.6%).
   const theirs = `${((100 * r.plantsGwh) / r.total).toFixed(1)}%`;
   return POWER_TEXT.operatorNote(possessive(inSentence(name, true)), r.operator, theirs, r.year, r.plants, ember < 0.01 ? 'almost none' : formatShare(ember));
+}
+
+/** The note when a year is kept with a missing series counted as 0 (the UK 2020 on: Ember gives no "other renewables"
+ *  row after 0.01 TWh in 2018–19); null otherwise. */
+export const zeroNote = (id: string, year: number): string | null => {
+  const z = mixOf(id, year)?.zeroed;
+  return z?.length ? POWER_TEXT.zeroed(z, year) : null;
+};
+
+/** Notes beside a place's figures for a year: a grid operator's own figure, a series counted as 0, and a known source error. */
+export const powerNote = (id: string, year: number): string | null => [operatorNote(id, year), zeroNote(id, year), knownError('power', id)?.note].filter(Boolean).join(' ') || null;
+
+/** Places Ember holds with no figure for a year, and why, in the tables: its fuel breakdown is incomplete that year (the
+ *  year is left out), or it has no annual data after an earlier year (Ukraine after 2022, which Ember holds back). */
+export function powerGaps(year: number): { id: string; label: string }[] {
+  const d = powerData();
+  if (!d) return [];
+  return Object.entries(d.gaps).flatMap(([id, g]) => {
+    if (d.mix[id]?.[year] || !place(id)) return [];
+    if (g.incomplete.includes(year)) return [{ id, label: POWER_TEXT.gapIncomplete }];
+    if (year > g.last) return [{ id, label: POWER_TEXT.gapEnded(g.last) }];
+    return [];
+  }).sort((a, b) => place(a.id)!.name.localeCompare(place(b.id)!.name, 'en'));
 }

@@ -8,6 +8,11 @@ export const POWER_TEXT = {
   total: 'Total generated',
   worldMix: 'World power mix',
   worldMixCaption: (year: number, own: boolean) => `Electricity generated in ${year} by source${own ? '' : ', all countries listed added up'}, in terawatt-hours.`,
+  /** A series Ember leaves out of a year that was always tiny before (the UK's other renewables): counted as 0. */
+  zeroed: (series: string[], year: number) => `Ember gives no ${series.map((x) => x.toLowerCase()).join(' or ')} figure for ${year}; counted as 0 (it was under 0.5% before).`,
+  /** The two kinds of gap in Ember for a place and year, told apart. */
+  gapIncomplete: 'Fuel breakdown incomplete in Ember',
+  gapEnded: (year: number) => `No annual data in Ember after ${year}`,
   source: 'Source',
   twh: 'TWh',
   share: 'Share',

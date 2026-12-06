@@ -40,7 +40,7 @@ import { riverIds } from '../lib/rivers';
 import { formatDate } from '../lib/format';
 import { armsPeriod, armsPeriods } from '../lib/arms';
 import { ARMS_TEXT as RX } from '../i18n/arms.en';
-import { groupsOf, worldMix } from '../lib/electricity';
+import { groupsOf, powerGaps, worldMix } from '../lib/electricity';
 import { areaAt, areaLabel, catastrophe, foodTags, ipcDay, monthSpan, ofAnalysed, ofAnalysedAt, periodAt } from '../lib/hunger';
 import AreaTag from '../components/AreaTag.astro';
 import FigureLabels from '../components/FigureLabels.astro';
@@ -76,6 +76,7 @@ const food = p.family.id === 'food-crises';
 // on the food crises views one for each year, shown with the year control, since their figures move with it.
 const count = (v: number) => formatValue(v, { kind: 'count' });
 const unreportedLabel = unreportedText(p)?.label;
+// Electricity: places Ember holds with no figure for the year, each with the kind of gap (src/lib/electricity.ts, powerGaps).
 function tableFor(yr: number) {
   const Y = p.byYear[yr];
   const before = p.years.includes(prevOf(p, yr)) ? p.byYear[prevOf(p, yr)] : null;
@@ -102,7 +103,8 @@ function tableFor(yr: number) {
   const noteNo = (id: string) => notes.findIndex((n) => n.id === id) + 1;
   // Note anchors are unique on the page: one set per table.
   const noteId = (n: number) => (yr === p.year ? `mv-note-${n}` : `mv-note-${yr}-${n}`);
-  return { yr, Y, prev: before, rows, hasParts, notes, unreported, noteNo, noteId };
+  const gaps = p.family.id === 'electricity' ? powerGaps(yr) : [];
+  return { yr, Y, prev: before, rows, hasParts, notes, unreported, gaps, noteNo, noteId };
 }
 const tables = (food ? p.years : [p.year]).map(tableFor);
 const top = y.rows.slice(0, 3);
@@ -247,6 +249,16 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
                 {t.prev && (q ? <td class="n" data-v={q.value}>{valueText(p, q.value)}</td> : <td class="n gt-na" data-v="">–</td>)}
                 {t.prev && !div && (broken ? <td class="n gt-muted" style="white-space:normal;min-width:6em" data-v="">{HG.coverageChanged}</td> : ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={flat(p, ch) ? 'flat' : ch > 0 ? 'up' : 'down'} />{diff ?? pct(ch)}</span></td>)}
                 {t.hasParts && (parts ? [parts.refugees, parts.asylum, parts.oip].map((v) => <td class="n" data-v={v}>{count(v)}</td>) : [0, 1, 2].map(() => <td class="n gt-na" data-v="">–</td>))}
+              </tr>
+            ))}
+            {t.gaps.map((g) => (
+              <tr data-place={g.id}>
+                <th scope="row">{countryHref(g.id) ? <a href={countryHref(g.id)}>{nameOf(g.id)}</a> : nameOf(g.id)}</th>
+                <td class="n gt-na" data-v="">{g.label}</td>
+                {p.layer.sums && <td class="n gt-na" data-v="">–</td>}
+                {t.prev && <td class="n gt-na" data-v="">–</td>}
+                {t.prev && !div && <td class="n gt-na" data-v="">–</td>}
+                {t.hasParts && [0, 1, 2].map(() => <td class="n gt-na" data-v="">–</td>)}
               </tr>
             ))}
             {t.unreported.map((id) => (
