@@ -128,6 +128,9 @@ describe('a grid operator’s figure beside Ember’s', () => {
     const { noteFrom, operatorReports, OPERATOR_NOTE_UNTIL } = await import('../../src/lib/electricity.ts');
     const r = operatorReports().find((x) => x.place === 'CRI' && x.year === 2024)!;
     expect(r).toMatchObject({ operator: 'ICE', total: 12566.6, plantsGwh: 1331, url: expect.stringMatching(/^https:\/\/apps\.grupoice\.com\//) });
+    const r23 = operatorReports().find((x) => x.place === 'CRI' && x.year === 2023)!;
+    expect(r23).toMatchObject({ total: 11939.8, plantsGwh: 608, url: expect.stringContaining('2023-V2.pdf') });
+    expect(noteFrom(r23, mix(0.01), 'Costa Rica')).toContain('reports 5.1% of 2023 generation from thermal (oil) plants');
     expect(noteFrom(r, mix(0.01), 'Costa Rica')).toBe('Costa Rica’s grid operator, ICE, reports 10.6% of 2024 generation from thermal (oil) plants; Ember’s figures show almost none.');
     // Between 1% and the threshold the note gives Ember's share; above it there is no note.
     expect(noteFrom(r, mix(0.33), 'Costa Rica')).toMatch(/Ember’s figures show 3%\.$/);
