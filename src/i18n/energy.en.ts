@@ -25,10 +25,14 @@ export interface FuelText {
 }
 
 const LAYER = {
-  production: { pick: 'Production', title: (f: string) => `${f} production`, figure: 'Production', measure: 'of world production', worldLabel: 'World production, countries reporting', legend: (y: number) => `Share of world production, ${y}` },
-  consumption: { pick: 'Consumption', title: (f: string) => `${f} consumption`, figure: 'Consumption', measure: 'of world consumption', worldLabel: 'World consumption, countries reporting', legend: (y: number) => `Share of world consumption, ${y}` },
-  trade: { pick: 'Trade', title: (f: string) => `${f} exporters and importers`, figure: 'Net trade', measure: '', worldLabel: 'Net exports of the exporters listed', legend: (y: number, unit = '') => `Output minus use${unit ? `, ${unit}` : ''}, ${y}` },
-  reserves: { pick: 'Reserves', title: (f: string) => `${f} reserves`, figure: 'Proved reserves', measure: 'of world proved reserves', worldLabel: 'World proved reserves, countries reporting', legend: (y: number) => `Share of world proved reserves, ${y}` },
+  production: { pick: 'Production', title: (f: string) => `${f} production`, figure: 'Production', measure: 'of world production', worldLabel: 'World production', legend: (y: number) => `Share of world production, ${y}`,
+    shown: { measure: 'of production in the countries shown', worldLabel: 'Production, countries shown', legend: (y: number) => `Share of production in the countries shown, ${y}` } },
+  consumption: { pick: 'Consumption', title: (f: string) => `${f} consumption`, figure: 'Consumption', measure: 'of world consumption', worldLabel: 'World consumption', legend: (y: number) => `Share of world consumption, ${y}`,
+    shown: { measure: 'of consumption in the countries shown', worldLabel: 'Consumption, countries shown', legend: (y: number) => `Share of consumption in the countries shown, ${y}` } },
+  trade: { pick: 'Trade', title: (f: string) => `${f} exporters and importers`, figure: 'Net trade', measure: '', worldLabel: 'Net exports of the exporters listed', legend: (y: number, unit = '') => `Output minus use${unit ? `, ${unit}` : ''}, ${y}`,
+    shown: { measure: '', worldLabel: 'Net exports of the exporters listed', legend: (y: number, unit = '') => `Output minus use${unit ? `, ${unit}` : ''}, ${y}` } },
+  reserves: { pick: 'Reserves', title: (f: string) => `${f} reserves`, figure: 'Proved reserves', measure: 'of world proved reserves', worldLabel: 'World proved reserves', legend: (y: number) => `Share of world proved reserves, ${y}`,
+    shown: { measure: 'of proved reserves in the countries shown', worldLabel: 'Proved reserves, countries shown', legend: (y: number) => `Share of proved reserves in the countries shown, ${y}` } },
 };
 
 /** The flow marks' words, without the year (a layer file carries the year apart: src/lib/map/types.ts). */
@@ -59,9 +63,9 @@ export const ENERGY_TEXT = {
     reserves: `Where the world’s proved ${name} reserves are: reserves by country, ${year}, and how many years of current output they hold. Source: US EIA.`,
   })[layer],
   lede: {
-    production: (top: string, share: string, name: string, year: number, top3: string | null) => `${top} produced ${share} of the world’s ${name} in ${year}${top3 ? `; the top three countries produced ${top3}` : ''}.`,
-    consumption: (top: string, share: string, name: string, year: number, top3: string | null) => `${top} used ${share} of the world’s ${name} in ${year}${top3 ? `; the top three countries used ${top3}` : ''}.`,
-    reserves: (top: string, share: string, name: string, year: number, top3: string | null) => `${top} held ${share} of the world’s proved ${name} reserves in ${year}${top3 ? `; the top three countries held ${top3}` : ''}.`,
+    production: (top: string, share: string, name: string, year: number, top3: string | null, own = true) => `${top} produced ${share} of ${own ? `the world’s ${name}` : `the ${name} produced in the countries shown`} in ${year}${top3 ? `; the top three countries produced ${top3}` : ''}.`,
+    consumption: (top: string, share: string, name: string, year: number, top3: string | null, own = true) => `${top} used ${share} of ${own ? `the world’s ${name}` : `the ${name} used in the countries shown`} in ${year}${top3 ? `; the top three countries used ${top3}` : ''}.`,
+    reserves: (top: string, share: string, name: string, year: number, top3: string | null, own = true) => `${top} held ${share} of ${own ? `the world’s proved ${name} reserves` : `the proved ${name} reserves of the countries shown`} in ${year}${top3 ? `; the top three countries held ${top3}` : ''}.`,
   },
   tradeLede: (top: string, exp: string, imp: string, impV: string, name: string, year: number) =>
     `${top} was the largest net exporter of ${name} in ${year}, producing ${exp} more than it used; ${imp} was the largest net importer, using ${impV} more than it produced.`,
@@ -77,15 +81,15 @@ export const ENERGY_TEXT = {
   notListed: (year: number) => `No figure for ${year}`,
   // The summary.
   total: {
-    production: (v: string, name: string, y: number, ch: string | null) => `The countries that report produced ${v} of ${name} in ${y}${ch ? `, ${ch}` : ''}.`,
-    consumption: (v: string, name: string, y: number, ch: string | null) => `The countries that report used ${v} of ${name} in ${y}${ch ? `, ${ch}` : ''}.`,
+    production: (v: string, name: string, y: number, ch: string | null, own = false) => `${own ? 'The world' : 'The countries that report'} produced ${v} of ${name} in ${y}${ch ? `, ${ch}` : ''}.`,
+    consumption: (v: string, name: string, y: number, ch: string | null, own = false) => `${own ? 'The world' : 'The countries that report'} used ${v} of ${name} in ${y}${ch ? `, ${ch}` : ''}.`,
     trade: (v: string, name: string, y: number, ch: string | null) => `Net exporters produced ${v} of ${name} more than they used in ${y}${ch ? `, ${ch}` : ''}.`,
     reserves: (v: string, name: string, y: number, ch: string | null) => `The countries that report held ${v} of proved ${name} reserves in ${y}${ch ? `, ${ch}` : ''}.`,
   },
   changeIn: (pct: string, more: boolean, prev: number) => `${pct} ${more ? 'more' : 'less'} than in ${prev}`,
   change2: (pct: string, more: boolean, prev: number, value: string) => `${pct} ${more ? 'more' : 'less'} than in ${prev} (${value})`,
   sameAs: (prev: number) => `Same as ${prev}`,
-  top: (parts: string[], together: string | null) => `${list(parts)}${together ? `; together, ${together} of the world total` : ''}.`,
+  top: (parts: string[], together: string | null, own = true) => `${list(parts)}${together ? `; together, ${together} of ${own ? 'the world total' : 'the countries shown'}` : ''}.`,
   topPart: (name: string, value: string, share: string | null) => `${name} ${value}${share ? ` (${share})` : ''}`,
   exporters: (parts: string[]) => `The largest net exporters: ${list(parts)}.`,
   importers: (parts: string[]) => `The largest net importers: ${list(parts)}.`,
@@ -94,7 +98,7 @@ export const ENERGY_TEXT = {
   /** `mirror`: the flows shown whose amount is the exporter's report, by name. */
   /** `partial`: the flows' year is shown because UN Comtrade's latest one is not complete yet. `us`: oil flows into the
    *  United States are EIA's. */
-  caveats: (fuel: FuelId, layer: EnergyLayer, flowYear: number | null, mirror: string[] = [], partial = false, us = false): string[] => {
+  caveats: (fuel: FuelId, layer: EnergyLayer, flowYear: number | null, mirror: string[] = [], partial = false, us: boolean | 'gas' = false): string[] => {
     const out: string[] = [];
     if (fuel === 'oil' && layer === 'production') out.push('Production is crude oil including lease condensate. Natural gas liquids and biofuels are left out here, but counted in net trade.');
     if (fuel === 'oil' && layer === 'consumption') out.push('Consumption covers all petroleum products, including those made from natural gas liquids.');
@@ -103,8 +107,8 @@ export const ENERGY_TEXT = {
     if (layer === 'reserves') out.push('Proved reserves are what can be recovered with reasonable certainty at today’s prices and technology. They are revised often and some countries report the same figure for years; they are not all the oil or gas in the ground.');
     if (layer === 'trade' && flowYear) {
       out.push(fuel === 'oil'
-        ? `Flows on the map are the largest crude oil flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}, ${DEP_TEXT.asImporters('them', mirror, ' to UN Comtrade (HS 2709)')}.${us ? ` ${ENERGY_TEXT.usImports}` : ''} ${ENERGY_TEXT.crudeTonnes}`
-        : `Flows on the map are the largest gas flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}, ${DEP_TEXT.asImporters('them', mirror, ' to UN Comtrade')}: pipeline gas (HS 271121, solid lines) at about 0.75 million tonnes per billion cubic metres, and liquefied natural gas (LNG), gas cooled into a liquid for shipping, shown as dashed lines (HS 271111), at about 1,360 cubic metres of gas per tonne. Where a country reports gas by volume only, its own cubic metres are used.`);
+        ? `Flows on the map are the largest crude oil flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''} (HS 2709). ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usImports}` : ''} ${ENERGY_TEXT.crudeTonnes}`
+        : `Flows on the map are the largest gas flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}. ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usGas}` : ''} ${ENERGY_TEXT.gasConversion(true)} ${ENERGY_TEXT.gasVolumes} ${ENERGY_TEXT.customsRoutes}`);
     }
     out.push('The latest year is preliminary: EIA revises it as countries report.');
     return out;
@@ -117,28 +121,49 @@ export const ENERGY_TEXT = {
   flowsLabel: (year: number) => `${MARKS.flows}, ${year}`,
   pipeLabel: (year: number) => `${MARKS.pipe}, ${year}`,
   lngLabel: (year: number) => `${MARKS.lng}, ${year}`,
-  flowsCaption: (n: number, year: number, what: string, mirror: string[] = [], us = false) =>
-    `The ${n} largest flows of ${what} in ${year}, exporter to importer, ${DEP_TEXT.asImporters('them', mirror, ' to UN Comtrade')}.${us ? ` ${ENERGY_TEXT.usImports}` : ''}`,
+  flowsCaption: (n: number, year: number, what: string, mirror: string[] = [], us: boolean | 'gas' = false) =>
+    `The ${n} largest flows of ${what} in ${year}, exporter to importer. ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${us === 'gas' ? ENERGY_TEXT.usGas : ENERGY_TEXT.usImports}` : ''}`,
   /** Oil flows into the United States: EIA's imports by country of origin, not UN Comtrade's tonnes (withUsImports). */
   usImports: 'Flows into the United States are EIA’s crude oil imports by country of origin, in barrels a day.',
+  /** Gas: every flow into and out of the United States is EIA's, by country, pipeline and LNG apart (natural-gas/move). */
+  usGas: 'Flows into and out of the United States are EIA’s natural gas imports and exports by country, pipeline and LNG apart, from billion cubic feet at 35.3147 to the billion cubic metres.',
+  /** How gas flows become bcm: pipeline gas and LNG, with their HS codes (`lines`: the map's solid and dashed lines). */
+  gasConversion: (lines = false) => `Pipeline gas (HS 271121${lines ? ', solid lines' : ''}) is converted at about 0.75 million tonnes per billion cubic metres, and liquefied natural gas (LNG), gas cooled into a liquid for shipping (HS 271111${lines ? ', dashed lines' : ''}), at about 1,360 cubic metres of gas per tonne (the Energy Institute’s factor); the real figure depends on the gas’s make-up.`,
+  gasVolumes: 'Where a country reports gas only by volume (the United States and Canada in cubic metres, Mexico in litres), its own volume is used; a weight that UN Comtrade has estimated is never used.',
+  /** Customs partner and physical entry differ for transit countries; no national physical-flow data is added. */
+  customsRoutes: 'These are customs records of trade partners. Gas often enters through a neighbouring country’s pipelines, so the country it physically arrives from can differ (for example, much of Germany’s gas enters from the Netherlands and Belgium).',
   /** How the other crude flows become barrels, on the oil map, the oil supply chain and Methodology. */
-  crudeTonnes: 'Converted from tonnes at an average 7.33 barrels a tonne; heavy crudes (Canada, Venezuela) hold fewer barrels a tonne, so their flows read up to about 15% high.',
+  crudeTonnes: 'Converted from tonnes at the Energy Institute’s world average of 7.33 barrels a tonne. Heavier crude holds fewer barrels a tonne, so its flows read high, by about 8% for Canadian heavy blends and over 15% for extra-heavy crude such as Venezuela’s.',
   /** Beside a flow in a table whose amount is EIA's US crude imports. */
   usMark: 'EIA’s figure',
+  /** Beside a crude flow whose amount is UN Comtrade's tonnes (the exporter's report too), not EIA's barrels. */
+  convertedMark: 'converted from tonnes',
   /** After EIA's name in the oil supply chain's source line, and its credit there when some flows are EIA's. */
-  usSource: 'flows into the United States',
+  usSource: (fuel: FuelId) => (fuel === 'gas' ? 'flows into and out of the United States' : 'flows into the United States'),
   withEia: (credit: string) => `${credit} and EIA`,
   /** In a dependency row's source line: its shown flows that are EIA's. */
-  usRow: (flows: string[]) => `${list(flows)} from EIA’s US crude oil imports`,
+  usRow: (flows: string[], fuel: FuelId = 'oil') => `${list(flows)} from EIA’s US ${fuel === 'gas' ? 'natural gas imports and exports' : 'crude oil imports'}`,
   /** Gas flows left out for want of a reported quantity, under the gas map and the gas supply chain; null when none. */
   notShown: (pipe: string[], lng: string[]) => {
     const parts = [...(pipe.length ? [`${list(pipe)} pipeline gas`] : []), ...(lng.length ? [`${list(lng)} LNG`] : [])];
-    return parts.length ? `Not shown: ${parts.join('; ')}, because neither country reports a volume to UN Comtrade.` : null;
+    return parts.length ? `Not shown: ${parts.join('; ')}. UN Comtrade has records of these flows, but only with estimated weights, which this site does not use.` : null;
   },
-  /** On a flow larger than its exporter's own output that year (EIA): customs record an origin, or a destination when
-   *  the flow is the exporter's report, that can include fuel shipped on from elsewhere. */
-  overOutput: (fuel: FuelId, from: string, to: string, year: number, output: string, mirror = false) =>
-    `More than ${poss(from)} own output in ${year} (${output}, EIA): ${mirror ? `${poss(from)} customs records these exports` : `${poss(to)} customs records this origin`}, which can include ${fuel === 'oil' ? 'oil' : 'gas'} shipped on from elsewhere.`,
+  /** A flow larger than its exporter's own output that year (EIA) is marked with a short tag; the full sentence is only
+   *  on the largest of them (OVER_FULL in src/lib/energy.ts). */
+  overTag: { mark: '†', text: 'more than its own output' },
+  /** The one note under a table with tags. */
+  overShared: '†: the flow is larger than the exporter’s own output that year (EIA). Customs records the trade partner; where the oil or gas was produced is not shown in this data.',
+  /** On a country page's source line: the tagged flows by name, with the same note. */
+  overShort: (flows: string[]) => `Larger than the exporter’s own output that year (EIA): ${list(flows)}. Customs records the trade partner; where the oil or gas was produced is not shown in this data.`,
+  /** On a flow larger than its exporter's own output that year (EIA). Customs records a partner, not where the fuel was
+   *  produced: the importer's report names the exporter as the origin, the exporter's report (mirror) names the buyer. */
+  overOutput: (fuel: FuelId, from: string, to: string, year: number, output: string, mirror = false) => {
+    const what = fuel === 'oil' ? 'crude' : 'gas';
+    const tail = `in ${year} (${output}, EIA). Where the ${fuel === 'oil' ? 'oil' : 'gas'} was produced is not shown in this data.`;
+    return mirror
+      ? `${poss(from)} customs records more ${what} going to ${to} than ${poss(from)} own ${what} output ${tail}`
+      : `${poss(to)} customs records ${from} as the partner for more than ${poss(from)} own ${what} output ${tail}`;
+  },
   /** A gas row left out by name (LEFT_OUT in src/adapters/comtrade.ts). */
   leftOut: (to: string, year: number, kind: 'pipe' | 'lng', from: string, amount: string) =>
     `Not shown: ${poss(to)} ${year} ${kind === 'lng' ? 'LNG' : 'pipeline gas'} imports recorded as from ${from} (${amount}), which ${poss(from)} own reports do not show; the true origin is unclear.`,
@@ -172,12 +197,15 @@ export const ENERGY_TEXT = {
   trend: (label: string) => `${label}, {from}–{to}`,
   trendCaption: '{first} in {from}; {last} in {to}.',
   ranking: 'Ranking, {year}',
+  /** Before the date on the source lines: when the site fetched the file, as the chokepoints and conflict pages say. */
+  fetched: 'Fetched',
   share: 'Share of world',
+  shareShown: 'Share of countries shown',
   // Bloc lines: today's members, for every year (./members.en.ts).
   bloc: {
-    production: (b: string, share: string, name: string, y: number) => `${todaysMembers(b, { start: true })} produced ${share} of the world’s ${name} in ${y}.`,
-    consumption: (b: string, share: string, name: string, y: number) => `${todaysMembers(b, { start: true })} used ${share} of the world’s ${name} in ${y}.`,
-    reserves: (b: string, share: string, name: string, y: number) => `${todaysMembers(b, { start: true })} held ${share} of the world’s proved ${name} reserves in ${y}.`,
+    production: (b: string, share: string, name: string, y: number, own = true) => `${todaysMembers(b, { start: true })} produced ${share} of ${own ? `the world’s ${name}` : `the ${name} produced in the countries shown`} in ${y}.`,
+    consumption: (b: string, share: string, name: string, y: number, own = true) => `${todaysMembers(b, { start: true })} used ${share} of ${own ? `the world’s ${name}` : `the ${name} used in the countries shown`} in ${y}.`,
+    reserves: (b: string, share: string, name: string, y: number, own = true) => `${todaysMembers(b, { start: true })} held ${share} of ${own ? `the world’s proved ${name} reserves` : `the proved ${name} reserves of the countries shown`} in ${y}.`,
     trade: (b: string, v: string, exports: boolean, name: string, y: number) => `${todaysMembers(b, { start: true })} together were net ${exports ? 'exporters' : 'importers'} of ${v} of ${name} in ${y}.`,
   },
   blocNone: (b: string, y: number) => `None of ${todaysMembers(b)} has a figure for ${y}.`,
@@ -214,5 +242,5 @@ export const ENERGY_TEXT = {
   mapLabel: (title: string, year: number, top: string) => `World map: ${title.toLowerCase()} by country, ${year}. ${top}. The same figures are in the table below.`,
   source: 'U.S. Energy Information Administration (EIA), International Energy Data',
   sourcePrices: 'U.S. Energy Information Administration (EIA), spot prices',
-  sourceFlows: (fuel: FuelId, us = false) => (fuel === 'oil' ? `UN Comtrade, imports by partner (HS 2709)${us ? '; EIA, US crude oil imports by country of origin' : ''}` : 'UN Comtrade, imports by partner (HS 271111, 271121)'),
+  sourceFlows: (fuel: FuelId, us: boolean | 'gas' = false) => (fuel === 'oil' ? `UN Comtrade, imports by partner (HS 2709)${us ? '; EIA, US crude oil imports by country of origin' : ''}` : `UN Comtrade, imports by partner (HS 271111, 271121)${us ? '; EIA, US natural gas imports and exports by country' : ''}`),
 };

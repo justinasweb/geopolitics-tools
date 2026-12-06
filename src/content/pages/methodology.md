@@ -2,7 +2,7 @@
 title: "Methodology"
 lede: "How each measure is worked out, what the labels mean, and what the figures cannot tell you."
 description: "How geopolitics.tools works out import reliance, supplier shares, five-year arms totals, common years and coverage, and the limits of the figures."
-updated: "2026-12-01"
+updated: "2026-12-06"
 approved: true
 author: "owner"
 drafted: "2026-11-06"
@@ -53,7 +53,9 @@ For arms and chips the sources give trade but not use, so we cannot say how much
 
 For food, fuel and fertiliser, the Dependencies tool also shows the main supplier's share of a country's imports, from the trade flows (FAOSTAT for crops, UN Comtrade for oil, gas and fertilisers). Their year can differ from the year of the import share.
 
-We highlight a country and resource when net imports cover at least half of use (of supply, for fertilisers) and one supplier provides at least half of those imports.
+For oil and gas, a supplier share is only as good as the flows behind it, so we measure what the flows cover. For gas, coverage is the sum of the flows into the country over its net imports (EIA use minus output). For oil, whose flows are crude only, it is the value of the crude flows over the country's crude imports from all partners (EIA's crude imports where the snapshot has them, otherwise UN Comtrade's total for HS 2709), so flows with no usable quantity still count in the total. With 80% or more covered, shares are shown as shares of the flows covered; from 50% to under 80%, with the coverage beside them; under 50%, no main supplier is named and the page says the supplier data is incomplete, naming known missing routes. Buyer lists of exporters follow the same rule. Crops and fertilisers are not measured this way: FAOSTAT's matrix keeps each importer's main suppliers only.
+
+We highlight a country and resource when net imports cover at least half of use (of supply, for fertilisers) and one supplier provides at least half of those imports (for oil and gas, of the flows covered, with at least 80% of the imports covered).
 
 ## Five-year arms totals
 
@@ -63,15 +65,15 @@ SIPRI's terms allow reuse of under 10% of its dataset, so we publish these deriv
 
 ## Supply chains
 
-Each supply chain page shows one flow for one period: the latest year its source reports (for arms, the latest five-year total). We never mix years in one diagram, and flows from different sources can have different latest years, so each page says which year it shows. For UN Comtrade's flows, a new year is used once the countries that have reported it cover at least 85% of the year before's flows; until then the page shows the year before, as "the latest year most countries have reported".
+Each supply chain page shows one flow for one period: the latest year its source reports (for arms, the latest five-year total). We never mix years in one diagram, and flows from different sources can have different latest years, so each page says which year it shows. For UN Comtrade's flows, a new year is used once the countries that have reported it cover at least 85% of the year before's flows; until then the page shows the year before, as "the latest year most countries have reported". For FAOSTAT's detailed trade matrix (the crops), a new year is used once at least 80% as many importers have reported it as reported the year before; until then the page shows the year before, as "the latest year most importers have reported". FAOSTAT's matrix runs to 2024, but 116 importers have reported wheat for it against 148 for 2023 (78%), so wheat shows 2023.
 
-The flows are the main bilateral flows each source publishes, not all trade. FAOSTAT's detailed trade matrix is cut to each importer's main suppliers; UN Comtrade's flows are as importers report them; UNHCR lists smaller origin and host pairs together. Totals on these pages are totals of the flows shown.
+The flows are the main bilateral flows each source publishes, not all trade. FAOSTAT's detailed trade matrix is cut to each importer's main suppliers; UN Comtrade's flows are importers' reports, with the exporter's report where the importer gives no usable quantity (see below) and, for oil flows into the United States, EIA's imports by country of origin; UNHCR lists smaller origin and host pairs together. Totals on these pages are totals of the flows shown.
 
 We use the importer's report because customs records of what comes in are usually the more complete side of a trade. When an importer's quantity cannot be used, we use the exporter's report of the same flow instead, and the page names those flows ("United States → France, as the exporter reports it"). That happens when the quantity cannot be in kilograms (its price per kilogram is under a tenth of the product's that year, such as litres entered as kilograms), or, for gas, when the weight is UN Comtrade's own estimate and the importer gives no volume of its own. Where a country reports gas by volume only, we use its cubic metres. For oil and gas we also use the exporter's report of a flow the importer does not report at all: Germany names no partner for its pipeline gas, so Norway → Germany is Norway's figure. Exports to UN Comtrade's "Other Asia, not elsewhere specified" are not taken for Taiwan there, as exporters such as Saudi Arabia use it for buyers they do not name. If neither side's figure can be used, the flow is left out.
 
-Crude oil flows into the United States are EIA's US crude oil imports by country of origin, in barrels a day; the other crude flows are UN Comtrade's. Converted from tonnes at an average 7.33 barrels a tonne; heavy crudes (Canada, Venezuela) hold fewer barrels a tonne, so their flows read up to about 15% high.
+Crude oil flows into the United States are EIA's US crude oil imports by country of origin, in barrels a day; the other crude flows are UN Comtrade's. Converted from tonnes at the Energy Institute’s world average of 7.33 barrels a tonne. Heavier crude holds fewer barrels a tonne, so its flows read high, by about 8% for Canadian heavy blends and over 15% for extra-heavy crude such as Venezuela’s.
 
-**Concentration** is the Herfindahl–Hirschman index on suppliers' shares of the flows shown: the sum of the squared percentage shares, from near 0 (many small suppliers) to 10,000 (one supplier). As in the 2023 US merger guidelines, 1,000 to 1,800 counts as moderately concentrated and above 1,800 as highly concentrated. For a country, it is worked out on its own suppliers. Refugees by origin and host country have no concentration: countries of origin are not suppliers. Those figures are people hosted at the end of each year, not people moving that year.
+**Concentration** is the Herfindahl–Hirschman index on suppliers' shares of the flows shown: the sum of the squared percentage shares, from near 0 (many small suppliers) to 10,000 (one supplier). With bands adapted from the US merger guidelines, 1,000 to 1,800 counts as moderately concentrated and above 1,800 as highly concentrated. For a country, it is worked out on its own suppliers. Refugees by origin and host country have no concentration: countries of origin are not suppliers. Those figures are people hosted at the end of each year, not people moving that year.
 
 ## Chokepoint traffic
 
@@ -79,11 +81,25 @@ Chokepoint figures are IMF PortWatch's daily counts of ships crossing each of it
 
 A chokepoint's **usual** traffic is the same week in the three years before: for a week of 2026, we take the average ships a day over the same seven days in 2023, 2024 and 2025, and use the median of those three averages. Each page says it plainly, as "the median for that week in 2023–25". A year counts when at least five of the seven days have counts; with fewer than two such years there is no usual level and no status. Its status compares the last 7 days' average with it: 30% or more below, 10% to 29% below, near usual (from 9% below to 14% above), or 15% or more above, read from the change as shown in whole percent, so a status never contradicts the number beside it. The monthly table compares each month with the same days in the same three years. The shaded **usual range** on the chart uses the same years: for each day, the lowest to the highest count on that day in each of them; a day missing in any of them has no range.
 
+## Critical minerals
+
+The set is eight selected minerals and mineral groups from the EU and US critical lists, not every mineral on them.
+
+Mineral figures are from the USGS Mineral Commodity Summaries data release, for mine production (primary production for gallium). A country's share is its output divided by USGS's world total for that year. USGS rounds the world total, so a year's shares can add up to a little more or less than 100%, and the page says so under the table. Where the release has no world total, a share is of all the rows added up, "Other countries" included, and the page says that. USGS's "Other countries" is a group, not a country: it is shown as the last row of the table and the bars, with its own figure, and is not on the map, not ranked and not counted in the concentration index. A row of 0 is not shown. The concentration index on a mineral's page is the Herfindahl–Hirschman index on the shares of the countries with a figure: withheld figures and "Other countries" are not counted, so it may slightly understate or overstate concentration. A share that rounds to 100% while anyone else produces is written ">99%".
+
+## Rice
+
+Rice is counted as milled rice throughout. Production is FAOSTAT's paddy harvest (item 27) converted to milled rice at a fixed 67%. Trade, in the country tables, the flows between countries and the rice supply chain, is FAOSTAT's item 30, "Rice, paddy (rice milled equivalent)", which is already in tonnes of milled rice, so no conversion is applied to it.
+
+## Electricity
+
+Electricity figures are from Ember's yearly data. Each source's share of a place's generation is Ember's own share (to 0.01 points), not worked out from its terawatt-hours, which Ember rounds to 0.01 and which hide small systems: a 0.004 TWh solar plant is 0 there, and 17% of Montserrat's electricity. Totals are the sum of the terawatt-hours. Ember leaves a source's row out of a year rather than giving 0. If the missing source's largest earlier share of that place's generation was under 0.5%, the year is kept with the source counted as 0, and the place's note says so. Otherwise the year's breakdown is incomplete and the year is left out; tables name that case "Fuel breakdown incomplete in Ember", and the other kind of gap, a place with no annual data after an earlier year, "No annual data in Ember after {year}".
+
 ## Common years, preliminary years and coverage
 
 Sources publish in stages: a few countries report a year early, most report later. The common year on each indicator page is the latest year that at least 80% as many countries have reported as in the best of the five years before it. Later years that some countries have already reported are **preliminary**; the page lists them and never uses them as the default until coverage catches up.
 
-Every ranking says how many countries and territories it covers, for example "142 of 217 countries and territories reported for 2025". Pages for measures that fewer than 20 places report are published but not offered to search engines.
+Every ranking says how many countries and territories it covers, for example "142 of 217 have a figure for 2025 on this site". Pages for measures that fewer than 20 places report are published but not offered to search engines.
 
 ## Countries, territories and borders
 

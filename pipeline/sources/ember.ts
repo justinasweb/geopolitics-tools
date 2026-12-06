@@ -30,6 +30,8 @@ const source: Source = {
       check(Array.isArray(a.data), `${what}: no data array; the format changed`);
       const data = a.data.filter((r) => SERIES.includes(String(r.series)));
       check(data.every((r) => 'entity' in r && 'date' in r && 'generation_twh' in r), `${what}: rows lack entity, date or generation_twh; the format changed`);
+      // generation_twh comes rounded to 0.01 TWh; the shares are Ember's own, to 0.01 points, and the site uses them.
+      check(data.every((r) => 'share_of_generation_pct' in r), `${what}: rows lack share_of_generation_pct; the format changed`);
       return data;
     };
 

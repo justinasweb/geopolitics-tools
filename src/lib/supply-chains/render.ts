@@ -2,9 +2,10 @@
 // page with no country focused so it reads without scripts, and the browser script, which redraws for a focus.
 // Every band is named at both ends with its amount, and the table below lists every flow, so nothing depends on
 // reading the diagram.
-import { CHAIN_TEXT, CHAINS_TEXT as T, COVERAGE, SIDES, TOTALS, chainTitle } from '../../i18n/supply-chains.en.ts';
+import { CHAIN_TEXT, CHAINS_TEXT as T, COVERAGE, GAS_SPLIT, SIDES, TOTALS, chainTitle } from '../../i18n/supply-chains.en.ts';
 import { SOURCE_TEXT } from '../../i18n/en.ts';
-import { DEP_TEXT, inSentence } from '../../i18n/pages.en.ts';
+import { coverBand } from '../dependencies/model.ts';
+import { DEP_TEXT, RESOURCE_TEXT, inSentence } from '../../i18n/pages.en.ts';
 import { ENERGY_TEXT } from '../../i18n/energy.en.ts';
 import { formatShare } from '../format.ts';
 import { esc } from '../explorer/render.ts';
@@ -97,7 +98,7 @@ export function sankeyHtml(c: Chain, s: State): string {
     ? `<div class="gt-blocchip"><span>${T.focused(esc(nameOf(c, s.country)))}</span><button type="button" aria-label="${esc(T.clear)}" data-sk-clear>${ICON.close}</button></div>` : '';
   return `${chip}<div class="gt-skscroll"><svg class="gt-sk" height="${sk.height}" style="--h:${sk.height}px;--l:${xs.from}px;--r:${sk.width - xs.to - xs.node}px" role="img" aria-label="${esc(label)}">${plot}${labs.join('')}${axis}</svg></div>`
     + `<p class="gt-caption gt-skread" data-sk-read aria-hidden="true">${esc(T.readout)}</p>`
-    + `<p class="gt-caption">${esc(T.caption(SHOWN.from, SHOWN.to))} ${c.full ? `${esc(T.fullCaption[c.kind](c.credit))} ` : ''}${esc(COVERAGE[c.src]?.(c.mirror ?? []) ?? '')}</p>`
+    + `<p class="gt-caption">${esc(T.caption(SHOWN.from, SHOWN.to))} ${c.full ? `${esc(T.fullCaption[c.kind](c.credit))} ` : ''}${esc(COVERAGE[c.src]?.(c.mirror ?? [], c.via?.length ? (c.key === 'gas' ? 'gas' : true) : false) ?? '')}</p>`
     + (c.notShown ? `<p class="gt-caption">${esc(c.notShown)}</p>` : '')
     + (c.notes ? `<p class="gt-caption">${esc(c.notes)}</p>` : '');
 }
@@ -134,6 +135,10 @@ const stat = (c: Chain, label: string, v: number, all?: number, allLabel?: strin
 /** The top few, and the rest as Others. */
 const topAndRest = (xs: [string, number][]): [string, number][] => (xs.length > TOP + 1 ? [...xs.slice(0, TOP), [OTHERS, sum(xs.slice(TOP))]] : xs);
 
+// Oil's flows are crude oil only (Comtrade HS 2709, EIA for the United States): the focused side's words say so.
+const oilIns = `${RESOURCE_TEXT.oil.importsOf![0].toUpperCase()}${RESOURCE_TEXT.oil.importsOf!.slice(1)} in the flows shown`;
+const oilInShare = `Suppliers, share of ${RESOURCE_TEXT.oil.importsOf} shown`;
+
 export function panelHtml(c: Chain, s: State): string {
   const w = words(c), sd = sides(c);
   const head = (title: string, clear: boolean) => `<div class="gt-mpanel__head"><span class="gt-kicker">${esc(c.label)} · ${esc(c.period)}</span><h2 class="gt-h3">${esc(title)}</h2>`
@@ -153,15 +158,29 @@ export function panelHtml(c: Chain, s: State): string {
   const ins = totals(c.pairs.filter((p) => p[1] === id), 0);
   const outs = totals(c.pairs.filter((p) => p[0] === id), 1);
   let body = '';
+  // Oil and gas: what the flows cover of the net imports (net exports) decides whether suppliers (buyers) are named.
+  const kin = c.cover?.in[id], kout = c.cover?.out[id];
+  const covered = (k: number | undefined, side: 'in' | 'out') => {
+    if (k === undefined) return { thin: false, note: '' };
+    const band = coverBand(k / 100);
+    if (band === 'full') return { thin: false, note: '' };
+    const m = c.cover!.miss[`${side}:${id}`];
+    return { thin: band === 'thin', note: band === 'thin' ? `${DEP_TEXT.cover.thin(k, c.key, side === 'out')}${m ? `; ${m}` : ''}` : DEP_TEXT.cover.partial(k, c.key, side === 'out') };
+  };
+  const cin = c.cover?.silent?.includes(id) ? { thin: true, note: DEP_TEXT.cover.silent(nameOf(c, id), c.key) } : covered(kin, 'in'), cout = covered(kout, 'out');
+  const note = (n: string) => (n ? `<p class="gt-caption">${esc(n)}</p>` : '');
   if (ins.length) {
     const t = sum(ins);
-    body += stat(c, sd.ins, t, fullBeside(c, id, 1, t), TOTALS[c.kind].allTo);
-    if (c.kind !== 'refugees') body += concHtml(hhi(ins), T.concFocus(inSentence(nameOf(c, ins[0][0]), true), formatShare(ins[0][1] / t), inSentence(nameOf(c, id)), hhi(ins).toLocaleString('en')), c.method);
-    body += barsHtml(c, topAndRest(ins), sd.inShare, t);
+    body += stat(c, c.key === 'oil' ? oilIns : sd.ins, t, fullBeside(c, id, 1, t), TOTALS[c.kind].allTo);
+    if (cin.thin) body += note(cin.note);
+    else {
+      if (c.kind !== 'refugees') body += concHtml(hhi(ins), T.concFocus(inSentence(nameOf(c, ins[0][0]), true), formatShare(ins[0][1] / t), inSentence(nameOf(c, id)), hhi(ins).toLocaleString('en')), c.method);
+      body += barsHtml(c, topAndRest(ins), c.key === 'oil' ? oilInShare : sd.inShare, t) + note(cin.note);
+    }
   }
   if (outs.length) {
     const t = sum(outs);
-    body += stat(c, sd.outs, t, fullBeside(c, id, 0, t), TOTALS[c.kind].allFrom) + barsHtml(c, topAndRest(outs), sd.outShare, t);
+    body += stat(c, sd.outs, t, fullBeside(c, id, 0, t), TOTALS[c.kind].allFrom) + (cout.thin ? note(cout.note) : barsHtml(c, topAndRest(outs), sd.outShare, t) + note(cout.note));
   }
   const p = c.places[id];
   const link = p?.h ? `<a class="gt-cpsec__link" href="${esc(p.h)}">${esc(T.countryPage(nameOf(c, id)))} <span aria-hidden="true">→</span></a>` : '';
@@ -192,13 +211,21 @@ export function tableHtml(c: Chain, s: State): string {
   // A flow that is the exporter's report says so under the importer, as the coverage line counts them.
   const marked = new Set(c.mirror ?? []);
   const mark = (f: string, t: string) => (marked.has(DEP_TEXT.flow(c.places[f]?.n ?? f, c.places[t]?.n ?? t)) ? `<span class="gt-caption gt-flowmark">${esc(DEP_TEXT.flowMark)}</span>` : '');
-  const over = (f: string, t: string) => (c.over?.[`${f}>${t}`] ? `<span class="gt-caption gt-flowmark">${esc(c.over[`${f}>${t}`])}</span>` : '');
+  // Over the exporter's own output: the sentence on the largest, a tag on the rest (one note under the table).
+  const over = (f: string, t: string) => {
+    const o = c.over?.[`${f}>${t}`];
+    if (o === undefined) return '';
+    return o ? `<span class="gt-caption gt-flowmark">${esc(o)}</span>` : `<span class="gt-flowmark" title="${esc(ENERGY_TEXT.overTag.text)}">${ENERGY_TEXT.overTag.mark}<span class="gt-vh"> ${esc(ENERGY_TEXT.overTag.text)}</span></span>`;
+  };
+  const tagged = rows.some(([f, t]) => c.over?.[`${f}>${t}`] === '');
   const eia = new Set(c.via ?? []);
-  const via = (f: string, t: string) => (eia.has(DEP_TEXT.flow(c.places[f]?.n ?? f, c.places[t]?.n ?? t)) ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.usMark)}</span>` : '');
-  const body = rows.map(([f, t, v]) => `<tr><th scope="row">${cell(f)}</th><td>${cell(t)}${mark(f, t)}${via(f, t)}${over(f, t)}</td><td class="n" data-v="${v}">${esc(amount(v, c))}</td></tr>`).join('');
+  const via = (f: string, t: string) => (eia.has(DEP_TEXT.flow(c.places[f]?.n ?? f, c.places[t]?.n ?? t)) ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.usMark)}</span>` : c.key === 'oil' && c.src === 'comtrade' ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.convertedMark)}</span>` : '');
+  const split = (f: string, t: string) => (c.split?.[`${f}>${t}`] ? `<span class="gt-caption gt-flowmark">(${esc(c.split[`${f}>${t}`])})</span>` : '');
+  const body = rows.map(([f, t, v]) => `<tr><th scope="row">${cell(f)}</th><td>${cell(t)}${mark(f, t)}${via(f, t)}${over(f, t)}</td><td class="n" data-v="${v}">${esc(amount(v, c))}${split(f, t)}</td></tr>`).join('');
   return `<div class="gt-tablewrap" style="--gt-table-h:360px" tabindex="0" role="region" aria-label="${esc(T.tableLabel(c.label))}">`
     + `<table class="gt-table" data-gt-sort><caption class="gt-caption">${esc(T.tableCaption(w.unit, c.period, rows.length))}</caption>`
-    + `<thead><tr>${th('from', sd.from)}${th('to', sd.to)}${th('v', c.count ? w.amount : `${w.amount}, ${w.short}`, true, true)}</tr></thead><tbody>${body}</tbody></table></div>`
+    + `<thead><tr>${th('from', sd.from)}${th('to', sd.to)}${th('v', c.count ? w.amount : c.key === 'gas' ? GAS_SPLIT.head : `${w.amount}, ${w.short}`, true, true)}</tr></thead><tbody>${body}</tbody></table></div>`
+    + (tagged ? `<p class="gt-caption">${esc(ENERGY_TEXT.overShared)}</p>` : '')
     + (c.csv ? `<button class="gt-btn gt-btn--quiet gt-showall" type="button" data-sk-csv>${ICON.download}${esc(T.download)}</button>` : `<p class="gt-caption">${esc(T.noDownload(c.credit))}</p>`);
 }
 

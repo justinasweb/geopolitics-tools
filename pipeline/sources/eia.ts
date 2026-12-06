@@ -21,12 +21,25 @@ interface Answer { response?: { total?: number | string; data?: Row[]; dateForma
 // Proved reserves (activity 6) are no longer in the API: its activities are now production, consumption, imports
 // and OECD stocks only, so the reserves pages wait for another source.
 export const SERIES = {
+  // (Crude imports and exports by country, activities 3 and 4, stop in 2018 to 2020: not used.)
   oil: [['57', '1', 'TBPD'], ['53', '1', 'TBPD'], ['5', '2', 'TBPD']],
   gas: [['26', '1', 'BCM'], ['26', '2', 'BCM']],
 } as const;
 
 /** US crude oil imports by country of origin: product EPC0 (crude oil), process IM0 (imports), in MBBL/D. */
 export const US_IMPORTS = { product: 'EPC0', process: 'IM0', unit: 'MBBL/D' } as const;
+
+/** US natural gas trade by country (natural-gas/move): imports by country (impc) and exports by country (expc), annual, in
+ *  million cubic feet. Pipeline: imports IRP and INC (compressed, by truck), exports ENP and ENC; LNG: imports IML, exports
+ *  EVE (by vessel) and ETR (by truck). Every country series has the same process in the parts the totals add up from:
+ *  EEX = ENP + ENG + ENC, ENG = EVE + ETR. EIA labels two duoareas with another country's code (NUS-NFI Finland as DEU,
+ *  NUS-NM6 Malta as NA): GAS_US_AREAS names them. */
+export const GAS_US = {
+  imports: { route: 'impc', processes: ['IRP', 'INC', 'IML'] },
+  exports: { route: 'expc', processes: ['ENP', 'ENC', 'EVE', 'ETR'] },
+  unit: 'MMCF',
+} as const;
+export const GAS_US_AREAS: Record<string, string> = { 'NUS-NFI': 'FIN', 'NUS-NM6': 'MLT' };
 
 const hasNumber = (r: Row) => r.value !== null && r.value !== '' && Number.isFinite(Number(r.value));
 const keep = (kind: keyof typeof SERIES) => (r: Row) => SERIES[kind].some(([p, a, u]) => String(r.productId) === p && String(r.activityId) === a && r.unit === u);
@@ -83,6 +96,11 @@ const source: Source = {
           check(false, `${name}: product ${p}, activity ${a} (${u}) has only ${n} countries; for Saudi Arabia and the US the API has units ${units}; activities: ${activities}`);
         }
         got.push(...answer.rows);
+        // EIA's own World row (countryRegionId WORL, a "world" type, so outside the countries-only request): the world
+        // figure and shares use it. A series without one is not an error; the pages then say "the countries shown".
+        const world = await all(name, 'international', `frequency=annual&start=${FROM}&facets[productId][]=${p}&facets[activityId][]=${a}&facets[unit][]=${u}&facets[countryRegionId][]=WORL`);
+        ctx.log(`${name}: product ${p}, activity ${a}: ${world.rows.filter(hasNumber).length} World values`);
+        got.push(...world.rows);
         last = answer.last;
       }
       const data = got.filter(keep(kind)).filter(hasNumber);
@@ -118,6 +136,38 @@ const source: Source = {
     ctx.log(`crude_imports_us.json: ${us.length} values, ${usCountries} countries in ${usLatest}`);
     files.push(json('crude_imports_us.json', { response: { total: us.length, dateFormat: imp.last.response?.dateFormat, frequency: 'annual', data: us }, request: { command: '/v2/petroleum/move/impcus/data/' }, apiVersion: imp.last.apiVersion }));
     rows += us.length;
+    // US natural gas imports and exports by country, pipeline and LNG: the flows into and out of the United States.
+    const gasUs: Row[] = [];
+    let gasLast: Answer = {};
+    for (const side of ['imports', 'exports'] as const) {
+      const { route, processes } = GAS_US[side];
+      const got = await all('gas_us_trade.json', `natural-gas/move/${route}`, `frequency=annual&start=${FROM}${processes.map((x) => `&facets[process][]=${x}`).join('')}`);
+      gasLast = got.last;
+      const mm = got.rows.filter((r) => r.units === GAS_US.unit && hasNumber(r));
+      const totals = mm.filter((r) => r.duoarea === 'NUS-Z00');
+      const countries = mm.filter((r) => /^NUS-N/.test(String(r.duoarea ?? '')));
+      const latest = countries.reduce((m, r) => (String(r.period) > m ? String(r.period) : m), '');
+      const named = new Set(countries.filter((r) => String(r.period) === latest).map((r) => r.duoarea));
+      check(named.size >= (side === 'exports' ? 20 : 3), `gas_us_trade.json: only ${named.size} ${side} countries in ${latest || 'any year'}; the format changed`);
+      // A country's area name must not stand for two duoareas in one series year (EIA labels Finland DEU).
+      const seen = new Map<string, string>();
+      for (const r of countries) {
+        const k = `${r.process}|${r.period}|${GAS_US_AREAS[String(r.duoarea)] ?? r['area-name']}`;
+        check(!seen.has(k) || seen.get(k) === r.duoarea, `gas_us_trade.json: ${r.duoarea} and ${seen.get(k)} share the name ${r['area-name']} in ${r.period}; add it to GAS_US_AREAS`);
+        seen.set(k, String(r.duoarea));
+      }
+      // The countries add up to EIA's own total for the latest year, per process (within 2%; suppressed values are blanks).
+      for (const proc of processes) {
+        const t = totals.find((r) => r.process === proc && String(r.period) === latest);
+        const sum = countries.filter((r) => r.process === proc && String(r.period) === latest).reduce((a, r) => a + Number(r.value), 0);
+        if (t && Number(t.value) > 1000) check(Math.abs(sum - Number(t.value)) / Number(t.value) < 0.02, `gas_us_trade.json: ${side} ${proc} ${latest}: countries add to ${sum} against EIA's total ${t.value}`);
+      }
+      ctx.log(`gas_us_trade.json: ${side}: ${countries.length} values, ${named.size} countries in ${latest}`);
+      gasUs.push(...countries);
+    }
+    guardShrink(ctx, 'gas_us_trade.json', gasUs.length, await ctx.previous('gas_us_trade.json'), (prev) => (JSON.parse(prev) as Answer).response?.data?.length ?? 0, 0.8);
+    files.push(json('gas_us_trade.json', { response: { total: gasUs.length, dateFormat: 'YYYY', frequency: 'annual', data: gasUs }, request: { command: '/v2/natural-gas/move/{impc,expc}/data/' }, apiVersion: gasLast.apiVersion }));
+    rows += gasUs.length;
     return { files, rows, dataTo };
   },
 };

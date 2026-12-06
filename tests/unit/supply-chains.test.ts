@@ -76,7 +76,7 @@ describe('Supply chains model', () => {
 describe('Supply chains markup', () => {
   it('labels the year as the latest available, FAOSTAT’s as its trade between countries, and five-year totals as such', () => {
     // FAOSTAT's matrix lags its trade totals (2023 against 2024), so its year says what it is.
-    expect(periodLabel(chain)).toBe('Trade between countries: 2023, the latest FAOSTAT has published');
+    expect(periodLabel(chain)).toBe('Trade between countries: 2023, the latest year most importers have reported');
     expect(periodLabel({ ...chain, src: 'comtrade' })).toBe('2023, latest available');
     expect(periodLabel({ ...chain, period: '2021–2025' })).toBe('2021–2025, latest five years available');
     expect(ledeOf(chain)).toBe('In the FAOSTAT flows for 2023, Russia, CAN and AUS ship the most wheat.');
@@ -145,12 +145,12 @@ describe('flows from the exporter’s report', () => {
     const { FOOD_TEXT } = await import('../../src/i18n/food.en.ts');
     const two = ['United States → Mexico', 'Spain → Morocco'];
     const comtrade = { ...chain, src: 'comtrade', source: 'UN Comtrade', credit: 'UN Comtrade', mirror: two, mirrored: DEP_TEXT.asReported(two) };
-    expect(sankeyHtml(comtrade, { country: '' })).toContain('UN Comtrade, as importers report it, except United States → Mexico and Spain → Morocco, as the exporter reports them: the main flows only');
-    expect(sankeyHtml({ ...comtrade, mirror: undefined }, { country: '' })).toContain('UN Comtrade, as importers report it: the main flows only');
-    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'pipeline gas', two.slice(0, 1))).toBe('The 20 largest flows of pipeline gas in 2025, exporter to importer, as importers report them to UN Comtrade, except United States → Mexico, as the exporter reports it.');
-    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'LNG')).toBe('The 20 largest flows of LNG in 2025, exporter to importer, as importers report them to UN Comtrade.');
-    expect(ENERGY_TEXT.caveats('gas', 'trade', 2025, two).join(' ')).toContain('as importers report them to UN Comtrade, except United States → Mexico and Spain → Morocco, as the exporter reports them: pipeline gas');
-    expect(FOOD_TEXT.flowsCaption(20, 2025, true, ['Russia → Brazil'])).toBe('The 20 largest flows in 2025, exporter to importer, as importers report them to UN Comtrade, except Russia → Brazil, as the exporter reports it, in tonnes of product.');
+    expect(sankeyHtml(comtrade, { country: '' })).toContain('Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: United States → Mexico and Spain → Morocco. The main flows only');
+    expect(sankeyHtml({ ...comtrade, mirror: undefined }, { country: '' })).toContain('Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). The main flows only');
+    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'pipeline gas', two.slice(0, 1))).toBe('The 20 largest flows of pipeline gas in 2025, exporter to importer. Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: United States → Mexico.');
+    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'LNG')).toBe('The 20 largest flows of LNG in 2025, exporter to importer. Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”).');
+    expect(ENERGY_TEXT.caveats('gas', 'trade', 2025, two).join(' ')).toContain('Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: United States → Mexico and Spain → Morocco. Pipeline gas');
+    expect(FOOD_TEXT.flowsCaption(20, 2025, true, ['Russia → Brazil'])).toBe('The 20 largest flows in 2025, exporter to importer, in tonnes of product. Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: Russia → Brazil.');
   });
 
   it('name the three largest and count the rest, marked in the table; gas says which flows it leaves out', async () => {
@@ -160,7 +160,7 @@ describe('flows from the exporter’s report', () => {
     expect(DEP_TEXT.asImporters('it', five)).toBe('as importers report it, except United States → France, United States → Egypt, Kazakhstan → China and 2 smaller flows, marked in the table, as the exporter reports them');
     expect(DEP_TEXT.asReported(five, true)).toBe('United States → France, United States → Egypt, Kazakhstan → China and 2 smaller flows as reported by the exporter, marked in the table');
     const c = { ...chain, places: { ...chain.places, KAZ: { n: 'Kazakhstan', c: 'KAZ' } }, src: 'comtrade', mirror: ['Kazakhstan → TUR'], notShown: ENERGY_TEXT.notShown(['Russia → China', 'Turkmenistan → China'], [])! };
-    expect(c.notShown).toBe('Not shown: Russia → China and Turkmenistan → China pipeline gas, because neither country reports a volume to UN Comtrade.');
+    expect(c.notShown).toBe('Not shown: Russia → China and Turkmenistan → China pipeline gas. UN Comtrade has records of these flows, but only with estimated weights, which this site does not use.');
     expect(sankeyHtml(c, { country: '' })).toContain(c.notShown);
     const html = tableHtml(c, { country: '' });
     expect(html.match(/gt-flowmark/g)).toHaveLength(1);
@@ -236,15 +236,47 @@ describe('UN Comtrade’s flows', () => {
     expect(overOutput(prod, 'MYS', 2025, 1300)).toBe(512.7);
     expect(overOutput(prod, 'MYS', 2024, 1300)).toBeNull();
     expect(overOutput(prod, 'CHN', 2025, 1300)).toBeNull();
-    // Under 0.1% of world output: not marked, though Togo produces none.
-    expect(overOutput(prod, 'TGO', 2025, 50)).toBeNull();
-    expect(overOutput(prod, 'TGO', 2025, 90)).toBe(0);
+    // No size threshold: a small flow from a place that produces none is marked too; no figure, no note.
+    expect(overOutput(prod, 'TGO', 2025, 50)).toBe(0);
+    expect(overOutput(prod, 'TGO', 2025, 0.5)).toBe(0);
+    expect(overOutput(prod, 'XXX', 2025, 50)).toBeNull();
     const note = ENERGY_TEXT.overOutput('oil', 'Malaysia', 'China', 2025, '513k b/d');
-    expect(note).toBe('More than Malaysia’s own output in 2025 (513k b/d, EIA): China’s customs records this origin, which can include oil shipped on from elsewhere.');
-    expect(ENERGY_TEXT.overOutput('oil', 'Croatia', 'Slovakia', 2025, '9.0k b/d', true)).toContain('Croatia’s customs records these exports');
-    expect(ENERGY_TEXT.overOutput('oil', 'the Netherlands', 'Belgium', 2025, '21k b/d')).toMatch(/^More than the Netherlands’ own output/);
+    expect(note).toBe('China’s customs records Malaysia as the partner for more than Malaysia’s own crude output in 2025 (513k b/d, EIA). Where the oil was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('oil', 'Croatia', 'Slovakia', 2025, '9.0k b/d', true)).toBe('Croatia’s customs records more crude going to Slovakia than Croatia’s own crude output in 2025 (9.0k b/d, EIA). Where the oil was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('gas', 'Belgium', 'Germany', 2025, '0.014 bcm', true)).toBe('Belgium’s customs records more gas going to Germany than Belgium’s own gas output in 2025 (0.014 bcm, EIA). Where the gas was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('gas', 'France', 'Belgium', 2025, '0.019 bcm')).toBe('Belgium’s customs records France as the partner for more than France’s own gas output in 2025 (0.019 bcm, EIA). Where the gas was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('oil', 'the Netherlands', 'Belgium', 2025, '21k b/d')).toMatch(/^Belgium’s customs records the Netherlands as the partner for more than the Netherlands’ own crude output/);
     const c = { ...chain, key: 'oil', src: 'comtrade', over: { 'RUS>TUR': note } };
-    expect(tableHtml(c, { country: '' })).toContain(`TUR<span class="gt-caption gt-flowmark">${note}</span>`);
+    expect(tableHtml(c, { country: '' })).toContain(`TUR<span class="gt-caption gt-flowmark">converted from tonnes</span><span class="gt-caption gt-flowmark">${note}</span>`);
+  });
+});
+
+describe('flows over their exporter’s own output', () => {
+  it('get the full sentence only in the top 20 and 1 bcm or 20 kb/d over; the rest a tag and one note', async () => {
+    const { overFull, OVER_FULL } = await import('../../src/lib/energy.ts');
+    expect(OVER_FULL).toEqual({ oil: 20, gas: 1 });
+    expect(overFull('gas', 3.73, 0.008, 3)).toBe(true);
+    expect(overFull('gas', 0.9, 0, 3)).toBe(false);
+    expect(overFull('gas', 5, 0, 20)).toBe(false);
+    expect(overFull('oil', 38.4, 30, 0)).toBe(false);
+    expect(overFull('oil', 1300, 513, 0)).toBe(true);
+    const { ENERGY_TEXT } = await import('../../src/i18n/energy.en.ts');
+    expect(ENERGY_TEXT.overTag).toEqual({ mark: '†', text: 'more than its own output' });
+    expect(ENERGY_TEXT.overShared).toBe('†: the flow is larger than the exporter’s own output that year (EIA). Customs records the trade partner; where the oil or gas was produced is not shown in this data.');
+    const c = { ...chain, key: 'oil', src: 'comtrade', over: { 'RUS>TUR': '' } };
+    const html = tableHtml(c, { country: '' });
+    expect(html).toContain('TUR<span class="gt-caption gt-flowmark">converted from tonnes</span><span class="gt-flowmark" title="more than its own output">†<span class="gt-vh"> more than its own output</span></span>');
+    expect(html).toContain(ENERGY_TEXT.overShared);
+  });
+});
+
+describe('gas supply chain rows', () => {
+  it('give the pipeline gas and LNG apart, naming the exporter’s report only where the parts differ', async () => {
+    const { GAS_SPLIT } = await import('../../src/i18n/supply-chains.en.ts');
+    expect(GAS_SPLIT.head).toBe('Pipeline gas and LNG, bcm of gas');
+    expect(GAS_SPLIT.row('19.3', '2.1', false, false, false)).toBe('pipeline 19.3, LNG 2.1');
+    expect(GAS_SPLIT.row('68.3', '0.2', false, true, true)).toBe('pipeline 68.3, LNG 0.2 (exporter’s report)');
+    expect(GAS_SPLIT.row(null, '26.6', false, false, false)).toBe('LNG 26.6');
   });
 });
 

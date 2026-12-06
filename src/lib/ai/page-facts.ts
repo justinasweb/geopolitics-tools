@@ -101,11 +101,11 @@ export function territoryStatement(n: { place: string; area: string; note: strin
 
 const HUB_FACTS: Record<string, (on: string) => Fact[]> = {
   resources: (on) => [
-    { id: 'minerals', statement: 'Mine production by country of minerals on the EU and US critical minerals lists, from the USGS Mineral Commodity Summaries.', value: MINERALS.length, unit: 'minerals', ...code('src/data/views.ts', on) },
+    { id: 'minerals', statement: 'Mine production by country of eight selected minerals and mineral groups from the EU and US critical lists, from the USGS Mineral Commodity Summaries.', value: MINERALS.length, unit: 'minerals', ...code('src/data/views.ts', on) },
     { id: 'energy', statement: 'Oil and natural gas production, use, net trade and trade flows, from EIA and UN Comtrade.', ...code('src/data/views.ts', on) },
     { id: 'electricity', statement: 'Electricity generation by source as a share of each country’s own generation, from Ember.', ...code('src/data/views.ts', on) },
     { id: 'food', statement: 'Production, use, net trade and flows of food and fertiliser, from FAOSTAT and UN Comtrade.', ...code('src/data/views.ts', on) },
-    { id: 'rule', statement: 'Each map shows one source’s own figures for each country, with the year it covers.', ...code('docs/page-engine.md', on) },
+    { id: 'rule', statement: 'Each map shows one source’s own figures for each country, with the year it covers, except the potash production total, which uses USGS’s figure for China.', places: ['CHN'], ...code('docs/page-engine.md', on) },
   ],
   technology: (on) => [
     { id: 'ai', statement: 'Shares of known AI supercomputer power and notable AI models by country, from Epoch AI.', ...code('src/data/views.ts', on) },

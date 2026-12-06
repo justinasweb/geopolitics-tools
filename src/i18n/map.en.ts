@@ -81,13 +81,20 @@ export const MINERALS_VIEW = {
   worldLabel: 'World mine production',
   change: (pct: string, more: boolean, prev: number, prevValue: string) => `${pct} ${more ? 'more' : 'less'} than in ${prev} (${prevValue})`,
   sameAs: (prev: number) => `Same as ${prev}`,
-  concentration: 'Concentration',
+  concentration: 'How much output comes from a few countries',
   conc: { low: 'Unconcentrated', moderate: 'Moderately concentrated', high: 'Highly concentrated' } as Record<string, string>,
-  concNote: (hhi: string) => `Herfindahl index ${hhi} on country shares. A measure of how concentrated production is: the sum of each country’s squared share, from near 0 (spread out) to 10,000 (one country). 1,000 to 1,800 counts as moderately and above 1,800 as highly concentrated (2023 US merger guidelines).`,
+  concNote: (hhi: string) => `Herfindahl index ${hhi} on country shares. A measure of how concentrated production is: the sum of each country’s squared share, from near 0 (spread out) to 10,000 (one country). 1,000 to 1,800 counts as moderately and above 1,800 as highly concentrated (bands adapted from the US merger guidelines).`,
+  /** What the index leaves out: it is worked out on the countries with a figure, as shares of the world total. */
+  concLeftOut: 'Withheld figures and USGS’s “Other countries” group are not counted, so the index may slightly understate or overstate concentration.',
+  mergerGuidelines: 'US merger guidelines',
   howMeasured: 'How we measure',
   producers: 'Producers, share of world total',
   producersLabel: (mineral: string, year: number) => `Producers by share of world ${mineral} mine production, ${year}`,
   other: 'Other countries',
+  /** USGS's own "Other countries" group: not a country, so no flag, link or colour, and not in the concentration index. */
+  otherRow: 'Other countries (USGS, not broken down)',
+  /** Under the table: what every share is of. */
+  shareBasis: (world: boolean) => (world ? 'Shares are of USGS’s rounded world total, so they may not add up to exactly 100%.' : 'USGS gives no world total, so shares are of all the rows added up, “Other countries” included.'),
   withheld: 'Withheld',
   withheldBy: 'Withheld by source',
   withheldWhy: (mineral: string) => `USGS does not publish this country’s ${mineral} output, to protect company data. It is not in the world total.`,
@@ -98,20 +105,34 @@ export const MINERALS_VIEW = {
   measure: 'of world mine production',
   shareLabel: 'Share of world mine production',
   prevYear: (year: number, value: string, share: string) => `${year}: ${value} (${share})`,
-  caveat: 'USGS reports where minerals are mined, not who refines or buys them; refining is often more concentrated.',
+  caveat: 'USGS reports where minerals are mined, not who refines or buys them.',
   mapLabel: (mineral: string, year: number, top: string) => `World map: share of world ${mineral} mine production, ${year}. ${top}. The same figures are in the table below.`,
   summary: 'Summary',
   all: 'All producers',
   tableLabel: (mineral: string) => `${mineral} mine production by country`,
   caption: (unit: string, basis: string | null, est: boolean, world: string, revisions: string | null) =>
-    `${unit}${basis ? ` (${basis})` : ''} of mine production, as USGS reports it.${est ? ' e: USGS estimate.' : ''}${world ? ` ${world}` : ''}${revisions ? ` USGS notes: ${revisions}` : ''}`,
+    `${basisedUnit(unit, basis)}, as USGS reports it.${est ? ' e: USGS estimate.' : ''}${world ? ` ${world}` : ''}${revisions ? ` USGS notes: ${revisions}` : ''}`,
   notes: 'Notes from USGS',
   noteYear: (year: number, note: string) => `${year}: ${note}`,
   estTitle: 'USGS estimate',
+  /** What the tonnes count, beside the world total and the table's units: "rare-earth-oxide equivalent", "lithium content". */
+  contentOf: (basis: string) => basis[0].toUpperCase() + basis.slice(1),
+  /** The table's year column when USGS's world figure for the year is an estimate: said once, not on every row. */
+  /** After the fetch date on a minerals source line: the chapter, the data release and the licence. */
+  chapterLink: (mineral: string) => `${mineral} chapter (PDF)`,
+  dataRelease: 'Data release',
+  licence: 'US Government work, public domain',
+  /** A producer USGS lists as 0 ("—") the year before: no percentage from zero. */
+  newProducer: 'new producer',
+  yearEstimate: (year: number) => `${year} estimate`,
   worldRow: 'World',
+  /** The row's own words under a table: USGS's note on "Other countries" when it is about production (gallium's capacity). */
+  otherNote: (note: string) => note,
   worldExcludes: (names: string, parts: string) => `World totals exclude ${names}: ${parts}.`,
   country: 'Country',
   share: 'Share',
+  /** The table's share column, named by the data year. */
+  shareOfYear: (year: number) => `${year} share`,
   change2: 'Change',
   related: 'Related',
   sameView: 'Same view, another mineral',
@@ -120,12 +141,12 @@ export const MINERALS_VIEW = {
   /** The summary paragraph. Parts are already formatted. */
   total: (world: string, unit: string, mineral: string, basis: string | null, year: number, change: string | null, estimated: boolean) =>
     `The world mined about ${world} ${unit} of ${mineral}${basis ? ` (${basis})` : ''} in ${year}${change ? `, ${change}` : ''}${estimated ? ', according to USGS estimates' : ', according to USGS'}.`,
+  /** The change on the year before, from USGS's own world totals for both years (the earlier one as the same release revises it). */
+  changeSentence: (estimated: boolean, pct: string, more: boolean, prev: number, excludes: string | null) =>
+    `${estimated ? 'Estimated output' : 'Output'} was ${pct} ${more ? 'higher' : 'lower'} than in ${prev}, using revised ${prev} figures${excludes ? `; both years exclude ${excludes} output` : ''}.`,
   changeIn: (pct: string, more: boolean, prev: number) => `${pct} ${more ? 'more' : 'less'} than in ${prev}`,
   top: (parts: string[], together: string | null) => `${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}${together ? `; together they mined ${together}` : ''}.`,
   topPart: (name: string, value: string, unit: string, share: string, first: boolean) => `${name} ${first ? 'mined ' : ''}${value} ${unit} (${share})`,
-  follow: (names: string[], shares: string[], past?: number) => (past
-    ? `${names.join(' and ')} followed with ${shares.join(' and ')} in ${past}.`
-    : `${names.join(' and ')} follow${names.length === 1 ? 's' : ''} with ${shares.join(' and ')}.`),
   withheldSentence: (names: string, mineral: string, many: boolean, past?: number) => `${names} ${past ? `also mined ${mineral} in ${past}` : `also mine${many ? '' : 's'} ${mineral}`}, but USGS withholds the figure${many ? 's' : ''} to protect company data, so ${many ? 'they are' : 'it is'} not in the world total.`,
   scope: (mineral: string) => `These figures say where ${mineral} ${are(mineral)} mined; refining and trade are not covered here.`,
   bloc: (bloc: string, share: string, mineral: string, year: number, estimated = false) => `${todaysMembers(bloc, { start: true })} mined ${share} of the world’s ${mineral} in ${year}${estimated ? ', according to USGS estimates' : ''}.`,
@@ -154,17 +175,17 @@ export const PRIMARY_VIEW: typeof MINERALS_VIEW = {
   legendTitle: (year: number) => `Share of world primary production, ${year}`,
   measure: 'of world primary production',
   shareLabel: 'Share of world primary production',
-  caveat: 'USGS counts primary (low-purity) output, recovered mostly from bauxite and zinc processing; refining to high purity and trade are not covered.',
+  caveat: 'Primary gallium is low-purity gallium recovered during ore processing, mostly from bauxite and zinc processing; it is not mined. Refining to high purity and trade are not covered.',
   mapLabel: (mineral: string, year: number, top: string) => `World map: share of world primary ${mineral} production, ${year}. ${top}. The same figures are in the table below.`,
   tableLabel: (mineral: string) => `${mineral} primary production by country`,
   caption: (unit: string, basis: string | null, est: boolean, world: string, revisions: string | null) =>
-    V.caption(unit, basis, est, world, revisions).replace(' of mine production,', ' of primary production,'),
+    V.caption(unit, basis, est, world, revisions).replace('mine production', 'primary production'),
   total: (world: string, unit: string, mineral: string, basis: string | null, year: number, change: string | null, estimated: boolean) =>
     V.total(world, unit, `primary ${mineral}`, basis, year, change, estimated).replace('The world mined', 'The world produced'),
   topPart: (name: string, value: string, unit: string, share: string, first: boolean) => `${name} ${first ? 'produced ' : ''}${value} ${unit} (${share})`,
   top: (parts: string[], together: string | null) => V.top(parts, null).replace(/\.$/, together ? `; together they produced ${together}.` : '.'),
   withheldSentence: (names: string, mineral: string, many: boolean, past?: number) => `${names} ${past ? `also produced ${mineral} in ${past}` : `also produce${many ? '' : 's'} ${mineral}`}, but USGS withholds the figure${many ? 's' : ''} to protect company data, so ${many ? 'they are' : 'it is'} not in the world total.`,
-  scope: (mineral: string) => `These figures say where primary ${mineral} ${are(mineral)} produced; refining to high purity and trade are not covered here.`,
+  scope: (mineral: string) => `These figures say where primary ${mineral} ${are(mineral)} produced (${PRIMARY_GALLIUM.charAt(0).toLowerCase()}${PRIMARY_GALLIUM.slice(1)}); refining to high purity and trade are not covered here.`,
   bloc: (bloc: string, share: string, mineral: string, year: number, estimated = false) => `${todaysMembers(bloc, { start: true })} produced ${share} of the world’s primary ${mineral} in ${year}${estimated ? ', according to USGS estimates' : ''}.`,
   blocNone: (bloc: string, mineral: string, year: number) => `None of ${todaysMembers(bloc)} is listed as producing primary ${mineral} in ${year}.`,
   citation: (edition: number, mineral: string, years: string, url: string, version: string) =>
@@ -179,7 +200,7 @@ export const PANEL_TEXT = {
   rankListed: 'Rank among producers listed',
   rankOf: 'of {of}',
   status: 'Status',
-  production: (measure: 'mine' | 'primary') => (measure === 'primary' ? 'Primary production' : 'Mine production'),
+  production: (measure: 'mine' | 'primary') => (measure === 'primary' ? 'Primary gallium production' : 'Mine production'),
   shareTrend: (measure: 'mine' | 'primary') => `Share of world ${measure === 'primary' ? 'primary' : 'mine'} production, {from}–{to}`,
   trendCaption: '{first} in {from}; {last} in {to}.',
   producers: 'Producers listed, {year}',
@@ -196,6 +217,31 @@ export const PANEL_TEXT = {
   partnersCaption: 'Refugees, asylum seekers and others in need of international protection, as UNHCR counts them',
   ofTotal: (share: string) => `${share} of the total`,
   morePartners: (n: number) => `and ${n} more`,
+};
+
+/** The table's unit and what it counts: "Kilograms of palladium contained in mine production" for a content basis,
+ *  "Tonnes of mine production, in rare-earth oxide equivalent" for another, plain "Tonnes of mine production". */
+const basisedUnit = (unit: string, basis: string | null) => {
+  const content = basis ? /^(.+) content$/i.exec(basis) : null;
+  return content ? `${unit} of ${content[1]} contained in mine production` : `${unit} of mine production${basis ? `, in ${basis}` : ''}`;
+};
+
+/** What "primary gallium" is: USGS counts low-purity gallium recovered while ore is processed, not mined output. */
+export const PRIMARY_GALLIUM = 'Low-purity gallium recovered during ore processing';
+
+/** How the set is described: not every critical mineral is here. */
+export const MINERAL_SET = 'Eight selected minerals and mineral groups from the EU and US critical lists';
+
+/** What a mineral's figures leave out, said in its summary: graphite is natural graphite only. */
+export const MINERAL_SCOPE_NOTES: Record<string, string> = {
+  graphite: 'Natural graphite, mined. Synthetic graphite, made from petroleum coke, is not included.',
+};
+
+/** Short notes that go beside a mineral's headline, world total, concentration and legend. */
+export const MINERAL_TEXT_NOTES = {
+  excludes: (who: string) => `USGS excludes ${who} output`,
+  /** A country page's line for a mineral USGS lists the place as producing but withholds. */
+  withheldCountry: (mineral: string) => `${mineral} output withheld by USGS to protect company data`,
 };
 
 export const mineralText = (measure: 'mine' | 'primary') => (measure === 'primary' ? PRIMARY_VIEW : MINERALS_VIEW);

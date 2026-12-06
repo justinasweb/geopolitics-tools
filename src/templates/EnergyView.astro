@@ -21,7 +21,7 @@ import { MAP_TEXT } from '../i18n/map.en';
 import { INDICATOR_TEXT } from '../i18n/en';
 import { ENERGY_TEXT as E } from '../i18n/energy.en';
 import { DEP_TEXT } from '../i18n/pages.en';
-import { ENERGY_LAYERS, FUELS, amount, amountShort, balanceOf, energyKey, energyPage, energyPages, fuelPages, gasLeftOutLines, gasNotShown, isPreliminary, lede, mirrorNames, overNote, pageMirror, pageUs, viaEia, prices, shareOf, shownFlows, summary, unitWords, valueText, worldChange } from '../lib/energy';
+import { ENERGY_LAYERS, FUELS, layerText, shareHead, amount, amountShort, balanceOf, energyKey, energyPage, energyPages, fuelPages, gasLeftOutLines, gasNotShown, isPreliminary, lede, mirrorNames, overNote, pageMirror, pageUs, viaEia, prices, shareOf, shownFlows, summary, unitWords, valueText, worldChange } from '../lib/energy';
 import type { EnergyRow } from '../lib/energy';
 import { refreshed } from '../lib/data';
 import { place } from '../lib/places';
@@ -35,7 +35,7 @@ import { formatDate, formatShare } from '../lib/format';
 interface Props { id: string }
 const p = energyPage(Astro.props.id)!;
 const T = p.text;
-const L = E.layer[p.layer];
+const L = layerText(p);
 const trade = p.layer === 'trade';
 const path = route(energyKey(p))!.path;
 const url = new URL(path, Astro.site).href;
@@ -112,7 +112,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{title} <span class="gt-mvhead__sub">{sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, yr))} hidden={!answer}>{answer}</p>
-    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} />
+    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={E.fetched} />
   </div>
 
   <MapControls pickerLabel={E.fuelLabel} picker={picker} picker2={picker2} years={p.years} year={p.year} />
@@ -162,7 +162,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
         <Notice>
           <p>{E.caveats(p.fuel, p.layer, p.flowYear, pageMirror(p), p.flowPartial, pageUs(p)).join(' ')}</p>
           {notShown && <p>{notShown}</p>}
-          <SourceLine source={source} parts={[yearsText]} updated={updated} />
+          <SourceLine source={source} parts={[yearsText]} updated={updated} updatedLabel={E.fetched} />
         </Notice>
       </div>
     </div>
@@ -172,7 +172,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
     <div class="gt-mvbelow__main">
       <h2 class="gt-h2" id="mv-sum">{E.summary}</h2>
       <div class="gt-prose" data-by-year={byYear(p.years, (yr) => summary(p, yr))}>{summary(p).map((s) => <p>{s}</p>)}</div>
-      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} />
+      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={E.fetched} />
       <h2 class="gt-h2" id="table">{E.all}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={E.tableLabel(title)}>
         <table class="gt-table" data-gt-sort>
@@ -189,7 +189,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
             ) : (
               <>
                 <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{p.year}</button></th>
-                <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{E.share}</button></th>
+                <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{shareHead(p)}</button></th>
                 {reserves ? (
                   <th scope="col" class="n" data-key="r" data-type="num"><button type="button">{E.reserveYears}</button></th>
                 ) : prev && (
@@ -242,7 +242,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
           )}
         </table>
       </div>
-      <SourceLine source={source} parts={[prev && !reserves ? `${prev.year} and ${p.year}` : String(p.year)]} updated={updated} status={pre} />
+      <SourceLine source={source} parts={[prev && !reserves ? `${prev.year} and ${p.year}` : String(p.year)]} updated={updated} updatedLabel={E.fetched} status={pre} />
       {y.notYet.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{E.notYet}</h3>
@@ -254,24 +254,25 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
           <h2 class="gt-h2" id={`flows-${i + 1}`}>{s.label}</h2>
           <div class="gt-tablewrap" style="--gt-table-h:none" tabindex="0" role="region" aria-label={s.label}>
             <table class="gt-table" data-gt-sort>
-              <caption class="gt-caption">{E.flowsCaption(s.items.length, p.flowYear!, s.what, mirrorNames(s.items), s.items.some(viaEia))}</caption>
+              <caption class="gt-caption">{E.flowsCaption(s.items.length, p.flowYear!, s.what, mirrorNames(s.items), s.items.some(viaEia) && (p.fuel === 'gas' ? 'gas' : true))}</caption>
               <thead><tr>
                 <th scope="col" data-key="f"><button type="button">{E.from}</button></th>
                 <th scope="col" data-key="t"><button type="button">{E.to}</button></th>
                 <th scope="col" class="n" data-key="a" data-type="num" aria-sort="descending"><button type="button">{E.amount}</button></th>
               </tr></thead>
               <tbody>
-                {s.items.map((f) => (
+                {s.items.map((f, i) => (
                   <tr>
                     <td>{nameOf(f.from)}</td>
-                    <td>{nameOf(f.to)}{'mirror' in f && f.mirror && <span class="gt-caption gt-flowmark">{DEP_TEXT.flowMark}</span>}{viaEia(f) && <span class="gt-caption gt-flowmark">{E.usMark}</span>}{overNote(p, f) && <span class="gt-caption gt-flowmark">{overNote(p, f)}</span>}</td>
+                    <td>{nameOf(f.to)}{'mirror' in f && f.mirror && <span class="gt-caption gt-flowmark">{DEP_TEXT.flowMark}</span>}{viaEia(f) ? <span class="gt-caption gt-flowmark">{E.usMark}</span> : p.fuel === 'oil' && <span class="gt-caption gt-flowmark">{E.convertedMark}</span>}{overNote(p, f, i) && (overNote(p, f, i)!.full ? <span class="gt-caption gt-flowmark">{overNote(p, f, i)!.full}</span> : <span class="gt-flowmark" title={E.overTag.text}>{E.overTag.mark}<span class="gt-vh"> {E.overTag.text}</span></span>)}</td>
                     <td class="n" data-v={f.amount}>{amount(p.fuel, 'production', f.amount)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <SourceLine source={flowSource} parts={[String(p.flowYear)]} updated={flowsUpdated} />
+          {s.items.some((f, i) => overNote(p, f, i) && !overNote(p, f, i)!.full) && <p class="gt-caption">{E.overShared}</p>}
+          <SourceLine source={flowSource} parts={[String(p.flowYear)]} updated={flowsUpdated} updatedLabel={E.fetched} />
         </>
       ))}
       {pr && pr.brent.length > 0 && p.layer === 'production' && (
@@ -287,7 +288,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
               <tbody>{lastMonths.map((m) => <tr><th scope="row">{monthName(m.date)}</th><td class="n">{usd(m.brent)}</td><td class="n">{usd(m.wti)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={E.sourcePrices} parts={[monthName(pr.brent.at(-1)!.date)]} updated={updated} />
+          <SourceLine source={E.sourcePrices} parts={[monthName(pr.brent.at(-1)!.date)]} updated={updated} updatedLabel={E.fetched} />
         </>
       )}
     </div>

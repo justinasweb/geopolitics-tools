@@ -11,7 +11,7 @@ import { UNCONFIRMED, todaysMembers } from '../../i18n/members.en.ts';
 import { HISTORY_BLOCS, STATUS_CLASS, historyPage, spanText, statusIn } from '../history.ts';
 import { PLACES, NOTES, ownNotes } from '../places.ts';
 import { countryHref, live } from '../routes.ts';
-import { amount, listed, mineralPages, shareClass, withheld, nameOf, type MineralPage } from '../minerals.ts';
+import { amount, excludesNote, listed, mineralPages, shareClass, shareLabel, withheld, nameOf, type MineralPage } from '../minerals.ts';
 import { list, inSentence } from '../../i18n/pages.en.ts';
 import { EXCHANGE_TEXT, ICT_TEXT, OUTAGE_TEXT, PARTS_TEXT as PX, VIEW_TEXT, VIEWS_TEXT } from '../../i18n/views.en.ts';
 import { classFor, creditOf, familyPages, legendOf, partsOf, yearNote, placeNote, shareOf, unreportedIn, unreportedText, valueText, viewPages, type ViewPage } from '../views.ts';
@@ -22,7 +22,7 @@ import { DISASTERS_TEXT, KIND_TEXT } from '../../i18n/disasters.en.ts';
 import { formatDate, formatPartialDate, formatValue, formatShare } from '../format.ts';
 import { TOP_FLOWS, balanceOf, estimated as foodEstimated, classFor as foodClass, foodPages, mt, netText, placeNotes, shareOf as foodShare, sourceOf, valueText as foodValue, type FoodPage } from '../food.ts';
 import { FOOD_TEXT } from '../../i18n/food.en.ts';
-import { TOP_FLOWS as ENERGY_TOP, amount as energyAmount, balanceOf as energyBalance, balanceYear, classFor as energyClass, energyPages, isPreliminary, pageUs, shareOf as energyShare, viaEia, valueText as energyValue, type EnergyPage } from '../energy.ts';
+import { TOP_FLOWS as ENERGY_TOP, amount as energyAmount, balanceOf as energyBalance, balanceYear, classFor as energyClass, energyPages, isPreliminary, layerText, pageUs, shareHead, shareOf as energyShare, viaEia, valueText as energyValue, type EnergyPage } from '../energy.ts';
 import { ENERGY_TEXT } from '../../i18n/energy.en.ts';
 import { arcXY, toMap } from './projection.ts';
 import { sitesIn, spaceAsOf, workingBy } from '../space.ts';
@@ -124,7 +124,7 @@ function mineralLayer(p: MineralPage): LayerFile {
     l.forEach((x, i) => {
       if (!x.place) return;
       // A place listed twice (two source rows mapping to one id) keeps its first, larger row.
-      v[x.place] ??= [shareClass(x.share!), formatShare(x.share!), `${amount(x.value!)} ${p.unit}`, x.estimated ? 'estimate' : 0, i + 1];
+      v[x.place] ??= [shareClass(x.share!), shareLabel(x), `${amount(x.value!)} ${p.unit}`, x.estimated ? 'estimate' : 0, i + 1];
     });
     for (const x of withheld(y)) if (x.place) v[x.place] ??= [0, MV.withheld, '', 0, 0];
     const bl: Record<string, string> = {};
@@ -136,7 +136,7 @@ function mineralLayer(p: MineralPage): LayerFile {
       bl[id] = [inBloc.length ? MV.bloc(name, formatShare(share), p.name, year, Boolean(y.estimated || inBloc.some((x) => x.estimated))) : MV.blocNone(name, p.name, year),
         w.length ? MV.blocWithheld(list(w.map((x, i) => inSentence(nameOf(x), i === 0)))) : ''].filter(Boolean).join(' ');
     }
-    return { year, status: y.estimated ? 'estimate' : undefined, legend: MV.legendTitle(year), v, order: l.map((x) => x.place!).filter(Boolean), blocs: bl };
+    return { year, status: y.estimated ? 'estimate' : undefined, legend: MV.legendTitle(year), ...(excludesNote(y) ? { legendNote: excludesNote(y)! } : {}), v, order: l.map((x) => x.place!).filter(Boolean), blocs: bl };
   });
   return {
     id: `minerals-${p.id}`, name: p.title, scale: 'seq', years: p.years, year: p.years.at(-1)!, ticks: MV.ticks,
@@ -173,7 +173,7 @@ function otherMinerals(p: MineralPage): Record<string, PanelBlock[]> {
     const rows = others.flatMap((m) => {
       const l = listed(m.latest);
       const i = l.findIndex((x) => x.place === id);
-      return i < 0 ? [] : [{ share: l[i].share!, row: { name: m.title, value: formatShare(l[i].share!), href: live(`view:minerals:${m.id}`)?.path, note: `${PT.rankNote(i + 1, l.length)}, ${m.latest.year}` } }];
+      return i < 0 ? [] : [{ share: l[i].share!, row: { name: m.title, value: shareLabel(l[i]), href: live(`view:minerals:${m.id}`)?.path, note: `${PT.rankNote(i + 1, l.length)}, ${m.latest.year}` } }];
     }).sort((a, b) => b.share - a.share).map((x) => x.row);
     if (rows.length) out[id] = [{ label: PT.otherMinerals, caption: PT.otherMineralsCaption, rows }];
   }
@@ -181,16 +181,21 @@ function otherMinerals(p: MineralPage): Record<string, PanelBlock[]> {
 }
 
 /**
- * The place notes plus USGS's own note on a place's figure, when it says the same in every year the place is listed
- * (the layer's notes are not per year; a note on one year only is in the table under the map).
+ * The place notes plus USGS's own notes on a place's figure. A note USGS gives in every year the place is listed reads
+ * as it is; one it gives in some years only says which ("2024: Production quota; …"), so it still shows when China is
+ * selected or hovered, though the layer's notes are not per year.
  */
 function withSourceNotes(notes: Record<string, string>, p: MineralPage): Record<string, string> {
   const out = { ...notes };
-  const byPlace = new Map<string, (string | null)[]>();
-  for (const year of p.years) for (const x of p.byYear[year].producers) if (x.place) byPlace.set(x.place, [...(byPlace.get(x.place) ?? []), x.note]);
-  for (const [place, said] of byPlace) {
-    const n = said[0];
-    if (n && said.every((x) => x === n)) out[place] = out[place] ? `${out[place]} ${n}` : n;
+  const byPlace = new Map<string, Map<number, string | null>>();
+  for (const year of p.years) for (const x of p.byYear[year].producers) if (x.place) (byPlace.get(x.place) ?? byPlace.set(x.place, new Map()).get(x.place)!).set(year, x.note);
+  for (const [place, years] of byPlace) {
+    const distinct = [...new Set([...years.values()].filter((n): n is string => !!n))];
+    const said = distinct.map((n) => {
+      const ys = [...years].filter(([, v]) => v === n).map(([y]) => y);
+      return ys.length === years.size ? n : `${ys.join(', ')}: ${n}`;
+    }).join(' ');
+    if (said) out[place] = out[place] ? `${out[place]} ${said}` : said;
   }
   return out;
 }
@@ -348,7 +353,7 @@ function withMix(more: Record<string, PanelBlock[]>, p: ViewPage): Record<string
     out[id] = [...(out[id] ?? []), {
       label: P.mix(p.year), caption: P.mixCaption,
       rows: [
-        ...groupsOf(m).map((g) => ({ name: P.group[g.group], value: formatValue(g.share, { kind: 'share' }), note: twh(g.twh) })),
+        ...groupsOf(m).map((g) => ({ name: g.label ?? P.group[g.group], value: formatValue(g.share, { kind: 'share' }), note: twh(g.twh) })),
         { name: P.total, value: twh(m.total) },
       ],
     }];
@@ -908,9 +913,9 @@ function energyLayer(p: EnergyPage): LayerFile {
       const sum = inBloc.reduce((t, r) => t + r.value, 0);
       bl[id] = !inBloc.length ? E.blocNone(name, year)
         : trade ? E.bloc.trade(name, a(Math.abs(sum)), sum >= 0, T.name, year)
-        : E.bloc[p.layer as 'production' | 'consumption' | 'reserves'](name, energyShare(sum, y.world) ?? '', T.name, year);
+        : E.bloc[p.layer as 'production' | 'consumption' | 'reserves'](name, energyShare(sum, y.world) ?? '', T.name, year, y.worldOwn);
     }
-    return { year, ...(pre ? { status: pre } : {}), legend: trade ? E.layer.trade.legend(year, E.tradeUnit[p.fuel]) : L.legend(year), v, order: y.rows.map((r) => r.id), blocs: bl };
+    return { year, ...(pre ? { status: pre } : {}), legend: trade ? E.layer.trade.legend(year, E.tradeUnit[p.fuel]) : layerText(p, year).legend(year), v, order: y.rows.map((r) => r.id), blocs: bl };
   });
   const overlays: Overlay[] = [];
   if (p.flows.length && p.flowYear) {
@@ -930,7 +935,7 @@ function energyLayer(p: EnergyPage): LayerFile {
     source: overlays.length ? `${E.source}; ${E.sourceFlows(p.fuel, pageUs(p))}` : E.source,
     text: {
       ...(c.words as LayerFile['text']),
-      kicker: `${L.title(T.pick)} · {year}`, measure: L.measure, shareLabel: trade ? L.figure : E.share, none: E.notListed(0).replace('0', '{year}'),
+      kicker: `${L.title(T.pick)} · {year}`, measure: layerText(p).measure, shareLabel: trade ? L.figure : shareHead(p), none: E.notListed(0).replace('0', '{year}'),
       withheld: MAP_TEXT.withheldBy, withheldWhy: '', prev: '{year}: {value}', rank: VIEWS_TEXT.rank(0, 1).replace('0', '{rank}').replace('1', '{of}'),
       detailLabel: trade ? undefined : L.figure, rankLabel: E.rank, rankOf: E.rankOf, statusLabel: E.status,
       trend: E.trend(L.figure), trendCaption: E.trendCaption, ranking: E.ranking,

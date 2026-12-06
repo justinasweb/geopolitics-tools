@@ -6,7 +6,7 @@
     "RUS",
     "IRN"
   ],
-  "generated": "src/lib/ai/dossier-facts.ts from snapshot 2026-11-10T1329Z",
+  "generated": "src/lib/ai/dossier-facts.ts from snapshot 2026-11-30T1328Z",
   "facts": [
     {
       "id": "gdp",
@@ -23,7 +23,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "gdp-rank",
@@ -36,7 +36,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "gdp-of",
@@ -52,7 +52,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "population",
@@ -69,7 +69,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "population-rank",
@@ -82,7 +82,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "population-of",
@@ -98,7 +98,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "gdppc",
@@ -115,7 +115,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "gdppc-rank",
@@ -128,7 +128,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "gdppc-of",
@@ -144,7 +144,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "milpct",
@@ -157,7 +157,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "milpct-rank",
@@ -170,7 +170,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "milpct-of",
@@ -186,49 +186,49 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "co2pc",
       "statement": "CO2 per person of Russia.",
-      "value": 12.295,
+      "value": 12.269,
       "unit": "t",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2pc-rank",
       "statement": "Russia’s place on CO2 per person, largest first.",
-      "value": 19,
+      "value": 17,
       "unit": "rank",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2pc-of",
       "statement": "Places ranked on CO2 per person.",
-      "value": 213,
+      "value": 218,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "growth",
@@ -241,7 +241,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "growth-rank",
@@ -254,7 +254,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "growth-of",
@@ -270,7 +270,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "inflation",
@@ -283,7 +283,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "inflation-rank",
@@ -296,7 +296,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "inflation-of",
@@ -312,7 +312,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "unemployment",
@@ -325,7 +325,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "unemployment-rank",
@@ -338,7 +338,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "unemployment-of",
@@ -354,7 +354,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "reserves",
@@ -371,7 +371,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "reserves-rank",
@@ -384,7 +384,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "reserves-of",
@@ -400,7 +400,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "trade",
@@ -413,7 +413,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "trade-rank",
@@ -426,7 +426,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "trade-of",
@@ -442,7 +442,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "fdi",
@@ -459,7 +459,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "fdi-rank",
@@ -472,7 +472,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "fdi-of",
@@ -488,7 +488,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/ru",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "tfr",
@@ -575,6 +575,90 @@
       "date": "2026-10-28"
     },
     {
+      "id": "satellites",
+      "statement": "Satellites in orbit of Russia (counted to the date of the source’s newest entry, not to the end of the year).",
+      "value": 1729,
+      "unit": "satellites",
+      "period": "2026",
+      "places": [
+        "RUS"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "satellites-rank",
+      "statement": "Russia’s place on satellites in orbit, largest first.",
+      "value": 3,
+      "unit": "rank",
+      "period": "2026",
+      "places": [
+        "RUS"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "satellites-of",
+      "statement": "Places ranked on satellites in orbit.",
+      "value": 81,
+      "unit": "places",
+      "unitAliases": [
+        "countries"
+      ],
+      "period": "2026",
+      "places": [
+        "RUS"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "launches",
+      "statement": "Orbital launches of Russia.",
+      "value": 16,
+      "unit": "launches",
+      "period": "2026",
+      "places": [
+        "RUS"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "launches-rank",
+      "statement": "Russia’s place on orbital launches, largest first.",
+      "value": 4,
+      "unit": "rank",
+      "period": "2026",
+      "places": [
+        "RUS"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "launches-of",
+      "statement": "Places ranked on orbital launches.",
+      "value": 9,
+      "unit": "places",
+      "unitAliases": [
+        "countries"
+      ],
+      "period": "2026",
+      "places": [
+        "RUS"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-11-29"
+    },
+    {
       "id": "aicompute",
       "statement": "Share of documented AI supercomputer power of Russia.",
       "value": 0.115781,
@@ -586,7 +670,7 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "aicompute-rank",
@@ -599,7 +683,7 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "aicompute-of",
@@ -615,91 +699,91 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     },
     {
       "id": "co2",
       "statement": "CO2 emissions of Russia.",
-      "value": 1780.52,
+      "value": 1766.67,
       "unit": "Mt",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2-rank",
       "statement": "Russia’s place on CO2 emissions, largest first.",
       "value": 4,
       "unit": "rank",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2-of",
       "statement": "Places ranked on CO2 emissions.",
-      "value": 214,
+      "value": 219,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2cum",
       "statement": "CO2 emitted since 1750 of Russia.",
-      "value": 122808,
+      "value": 123574,
       "unit": "Mt",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2cum-rank",
       "statement": "Russia’s place on CO2 emitted since 1750, largest first.",
       "value": 3,
       "unit": "rank",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "co2cum-of",
       "statement": "Places ranked on CO2 emitted since 1750.",
-      "value": 214,
+      "value": 219,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/rus",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "waterstress",
@@ -745,8 +829,8 @@
     },
     {
       "id": "exports-oil",
-      "statement": "Russia’s net exports of oil as a share of its production.",
-      "value": 63.9061,
+      "statement": "Russia’s net exports of oil as a share of its production (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 64.7275,
       "unit": "%",
       "share": true,
       "unitAliases": [
@@ -755,18 +839,19 @@
         "of its oil",
         "oil exports"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "U.S. Energy Information Administration",
       "link": "https://www.eia.gov/international/data/world",
-      "date": "2026-11-09"
+      "date": "2026-11-24",
+      "status": "preliminary"
     },
     {
       "id": "exports-gas",
-      "statement": "Russia’s net exports of gas as a share of its production (preliminary).",
-      "value": 22.1518,
+      "statement": "Russia’s net exports of gas as a share of its production (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 22.8671,
       "unit": "%",
       "share": true,
       "unitAliases": [
@@ -775,13 +860,13 @@
         "of its gas",
         "gas exports"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "RUS"
       ],
       "source": "U.S. Energy Information Administration",
       "link": "https://www.eia.gov/international/data/world",
-      "date": "2026-11-09",
+      "date": "2026-11-24",
       "status": "preliminary"
     },
     {
@@ -802,7 +887,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "exports-maize",
@@ -822,7 +907,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "imports-rice",
@@ -842,7 +927,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24",
+      "date": "2026-11-23",
       "status": "estimated"
     },
     {
@@ -863,7 +948,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "exports-potash",
@@ -883,7 +968,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24",
+      "date": "2026-11-23",
       "status": "estimated"
     },
     {
@@ -904,7 +989,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24",
+      "date": "2026-11-23",
       "status": "estimated"
     },
     {
@@ -929,7 +1014,7 @@
     {
       "id": "mineral-palladium",
       "statement": "Russia’s share of world mine production of palladium (estimated).",
-      "value": 43.2767,
+      "value": 44.2105,
       "unit": "%",
       "share": true,
       "unitAliases": [
@@ -960,48 +1045,48 @@
     {
       "id": "refout",
       "statement": "Refugees from the country of Russia (Refugees, asylum seekers and others in need of protection abroad).",
-      "value": 187670,
+      "value": 185860,
       "unit": "people",
       "unitAliases": [
         "residents",
         "inhabitants"
       ],
-      "period": "2025",
+      "period": "2026",
       "places": [
         "RUS"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "refout-rank",
       "statement": "Russia’s place on refugees from the country, largest first.",
       "value": 29,
       "unit": "rank",
-      "period": "2025",
+      "period": "2026",
       "places": [
         "RUS"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "refout-of",
       "statement": "Places ranked on refugees from the country.",
-      "value": 206,
+      "value": 204,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2025",
+      "period": "2026",
       "places": [
         "RUS"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-11-23"
     },
     {
       "id": "nuclear-warheads",
@@ -1045,7 +1130,7 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-07"
+      "date": "2026-11-28"
     }
   ]
 }

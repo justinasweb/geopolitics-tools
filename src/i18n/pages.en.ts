@@ -56,6 +56,18 @@ export const RESOURCE_TEXT: Record<string, { label: string; noun: string; import
   arms: { label: 'Arms', noun: 'major arms' }, chips: { label: 'Chips', noun: 'chips' },
 };
 
+/** What oil's dependence share is measured on: EIA's all-liquids output against EIA's all-oil use, not a customs figure.
+ *  Written beside the share wherever it is shown; the other resources' shares are on their own source's figures. */
+export const BASIS: Record<string, { imports: string; exports: string; short: { imports: string; exports: string } }> = {
+  // `short`: where EIA is already named beside it (a source line, a tooltip), so the basis does not name it twice.
+  oil: { imports: 'net: EIA use minus output', exports: 'net: EIA output minus use', short: { imports: 'net of its own output', exports: 'net of its own use' } },
+  // Dry gas: storage changes are left out.
+  gas: { imports: 'net: EIA use minus output', exports: 'net: EIA output minus use', short: { imports: 'net of its own output', exports: 'net of its own use' } },
+};
+const basisOf = (noun: string, side: 'imports' | 'exports') => (BASIS[noun] ? ` (${BASIS[noun][side]})` : '');
+/** The basis inside a source line's brackets: "(net: EIA use minus output; EIA, 2025)". */
+const withBasis = (noun: string, src: string) => (BASIS[noun] ? `${BASIS[noun].short.imports}; ${src}` : src);
+
 export const DEP_TEXT = {
   heading: 'Dependencies at a glance',
   tags: { most: 'Imports most', some: 'Imports some', self: 'Low net trade', exp: 'Exporter' } as Record<string, string>,
@@ -66,10 +78,12 @@ export const DEP_TEXT = {
   concentrationTitle: 'Supplier concentration only; share of use not measured',
   /** `old`: the year of a balance marked "No recent data", written in the past tense with it, so it never reads as
    *  current ("Imported 41% of the wheat it used in 2013"). */
-  imports: (share: string, noun: string, old?: number) => (old ? `Imported ${share} of ${ofUse(noun, true)} in ${old}` : `Imports ${share} of ${ofUse(noun)}`),
-  importsAll: (noun: string, old?: number) => (old ? `Imported all of ${ofUse(noun, true)} in ${old}` : `Imports all of ${ofUse(noun)}`),
-  exports: (share: string, old?: number) => (old ? `Exported ${share} of what it produced in ${old}` : `Exports ${share} of what it produces`),
+  imports: (share: string, noun: string, old?: number) => (old ? `Imported ${share} of ${ofUse(noun, true)} in ${old}` : `Imports ${share} of ${ofUse(noun)}`) + basisOf(noun, 'imports'),
+  importsAll: (noun: string, old?: number) => (old ? `Imported all of ${ofUse(noun, true)} in ${old}` : `Imports all of ${ofUse(noun)}`) + basisOf(noun, 'imports'),
+  exports: (share: string, old?: number, noun = '') => (old ? `Exported ${share} of what it produced in ${old}` : `Exports ${share} of what it produces`) + basisOf(noun, 'exports'),
   noUse: (noun: string, old?: number) => (old ? `Used no ${noun} in ${old}, by this source` : `Uses no ${noun}, by this source`),
+  /** A crop FAOSTAT has trade for but no production row for: production counts as 0, beside the figure. */
+  noProduction: 'FAOSTAT lists no production',
   /** Net imports more than 10% above recorded use, or exports more than 10% above production plus imports: no share. */
   exceedsUse: 'Imports exceed recorded use',
   exceedsSupply: 'Exports exceed recorded supply',
@@ -108,6 +122,27 @@ export const DEP_TEXT = {
    *  "as importers report them, except United States → Mexico and Spain → Morocco, as the exporter reports them". */
   asImporters: (them: 'it' | 'them', flows: string[] = [], to = '') =>
     `as importers report ${them}${to}${flows.length ? `, except ${DEP_TEXT.flowList(flows)}, as the exporter reports ${flows.length === 1 ? 'it' : 'them'}` : ''}`,
+  /** Oil and gas supplier (or buyer) lists against the net imports (net exports) the reported flows cover, by band
+   *  (COVER in src/lib/dependencies/model.ts). `k`: the coverage in per cent. */
+  cover: {
+    flows: 'of the flows covered',
+    /** What the coverage is of: gas, the net imports (EIA use minus output); oil, the crude imports, as its flows are crude. */
+    what: (resource: string, buyers = false) => (resource === 'oil' ? `crude-oil ${buyers ? 'exports' : 'imports'}` : `net ${buyers ? 'exports' : 'imports'}`),
+    /** "Australia supplies 28% of its gas imports in the flows covered, which are 63% of its net imports". */
+    supplies: (name: string, share: string, resource: string, k: number | null, buyers = false) =>
+      `${name} ${buyers ? 'buys' : 'supplies'} ${share} of its ${resource === 'oil' ? `crude-oil ${buyers ? 'exports' : 'imports'}` : `${resource} ${buyers ? 'exports' : 'imports'}`} in the flows covered${k === null ? '' : `, which are ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}`}`,
+    /** The list's line on a country page, for the partial band. */
+    partial: (k: number, resource: string, buyers = false) => `The reported flows cover ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}.`,
+    thin: (k: number, resource: string, buyers = false) => `${buyers ? 'Buyer' : 'Supplier'} data incomplete: the reported flows cover ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}`,
+    missing: (routes: string[]) => `known missing: ${list(routes)}`,
+    /** An importer that gives UN Comtrade no imports of its own: every flow is a supplier's report. */
+    silent: (country: string, resource: string) => `Supplier data incomplete: ${country} reports no ${resource === 'oil' ? 'crude-oil' : resource} imports to UN Comtrade; the flows shown are its suppliers’ own reports, and some suppliers report none.`,
+  },
+  /** The whole method of a UN Comtrade flow, in one sentence; `us`: oil, whose flows into the United States are EIA's. */
+  method: (us: boolean | 'gas' = false) =>
+    `Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”)${us === 'gas' ? '; flows into and out of the United States from EIA' : us ? '; flows into the United States from EIA' : ''}.`,
+  /** The flows that are the exporter's report, by name, after the method line; empty when there are none. */
+  exporterFlows: (flows: string[]) => (flows.length ? ` Exporter’s report: ${DEP_TEXT.flowList(flows)}.` : ''),
   flow: (from: string, to: string) => `${from} → ${to}`,
   /** After a year that is shown because UN Comtrade's latest one is not yet complete. */
   mostReported: 'the latest year most countries have reported',
@@ -159,11 +194,13 @@ export const COUNTRY_TEXT = {
   jumpTo: 'Jump to',
   backToTop: 'Back to top',
   /** The minerals section: every mineral where its share of world production is at least `pct`%. */
-  mineralsHeading: (pct: number) => `Where it supplies ${pct}% or more of the world`,
+  mineralsHeading: (pct: number) => `Where it accounts for at least ${pct}% of world production`,
   mineralsMenu: 'Minerals',
   mineralsBars: (c: string, year: number) => `${possessive(c)} share of world production, ${year}`,
   /** After a mineral counted as primary production, not mine production (gallium). */
-  primary: ' (primary production)',
+  primary: ' (primary gallium)',
+  /** Under the country page's mineral bars when one is primary gallium. */
+  primaryNote: 'Primary gallium: low-purity gallium recovered during ore processing, not mined.',
   mineralsLink: 'Critical minerals map',
   moreHeading: 'More figures',
   moreMenu: 'More figures',
@@ -198,12 +235,12 @@ export const SUMMARY = {
   estimated: 'estimated',
   people: (c: string, pop: string, popSrc: string, gdp: string | null, gdpSrc: string) =>
     gdp ? `${c} has ${pop} people (${popSrc}) and an economy of ${gdp} a year (${gdpSrc}).` : `${c} has ${pop} people (${popSrc}).`,
-  imports: (c: string, share: string, noun: string, src: string) => `${c} imports ${share} of ${ofUse(noun)} (${src}).`,
-  importsAll: (c: string, noun: string, src: string) => `${c} imports all of ${ofUse(noun)} (${src}).`,
+  imports: (c: string, share: string, noun: string, src: string) => `${c} imports ${share} of ${ofUse(noun)} (${withBasis(noun, src)}).`,
+  importsAll: (c: string, noun: string, src: string) => `${c} imports all of ${ofUse(noun)} (${withBasis(noun, src)}).`,
   /** Several imports in one sentence, each with its own source: "It imports all of the rice it uses (FAOSTAT, 2024) and
    *  95% of the gas it uses (EIA, 2024)." */
   importsMany: (c: string, parts: string[]) => `${c} imports ${list(parts)}.`,
-  importPart: (share: string | null, noun: string, src: string) => `${share === null ? 'all' : share} of ${ofUse(noun)} (${src})`,
+  importPart: (share: string | null, noun: string, src: string) => `${share === null ? 'all' : share} of ${ofUse(noun)} (${withBasis(noun, src)})`,
   hosts: (n: string, src: string) => `It hosts ${n} refugees and others in need of protection (${src}).`,
   fled: (n: string, src: string) => `${n} people from it are refugees or others in need of protection abroad (${src}).`,
   none: (c: string) => `Few of this site’s sources report figures for ${c}.`,
@@ -297,7 +334,7 @@ export const COMPARE_TEXT = {
   overTime: 'Over time',
   sameScale: 'Both on the same scale.',
   minerals: 'Share of world production',
-  mineralsFind: (year: number) => `Share of world mine production (primary production for gallium) in ${year}, for minerals where either has at least 1%.`,
+  mineralsFind: (year: number) => `Share of world mine output and primary gallium production in ${year}, for minerals where either has at least 1%.`,
   /** The mineral pairs' "–": USGS names the largest producers only, so a country it does not list is not a zero. */
   notListed: 'Not listed by USGS',
   notListedNote: '– Not listed by USGS. USGS names the largest producers of each mineral, so a country it does not list has no published share, which is not the same as zero.',
@@ -372,7 +409,7 @@ export const INDICATOR_PAGE = {
   captionLatest: (n: number, y: number) => `${n} rows use a year before ${y}; rankings in this view mix years.`,
   tableLabel: (label: string) => `Countries ranked by ${lc(label)}`,
   showAll: (n: number) => `Show all ${n}`,
-  coverage: (n: number, of: number, y: number) => `${n} of ${of} countries and territories reported for ${y}.`,
+  coverage: (n: number, of: number, y: number) => `${n} of ${of} have a figure for ${y} on this site.`,
   /** For a source that records events rather than collecting reports (UCDP), with the places above 0. */
   coverageEvents: (source: string, n: number, k: number, y: number) => `${source} covers ${n} countries and territories; ${k} had at least one recorded death in ${y}.`,
   coverageRest: 'The rest have no figure for that year yet; “Latest available” includes their most recent year, up to two years earlier.',
@@ -429,7 +466,7 @@ export const ANSWER: Record<string, { verb: string; caveats?: string[]; sentence
   idps: { verb: 'had the most people displaced inside the country' },
   wheatprod: { verb: 'produced the most wheat' }, wheatimp: { verb: 'imported the most wheat' },
   maizeprod: { verb: 'produced the most maize' }, maizeimp: { verb: 'imported the most maize' },
-  riceprod: { verb: 'produced the most rice', caveats: ['Paddy rice is converted to milled rice at 67%.'] }, riceimp: { verb: 'imported the most rice' },
+  riceprod: { verb: 'produced the most rice', caveats: ['The paddy harvest is converted to milled rice at a fixed 67%.'] }, riceimp: { verb: 'imported the most rice' },
   soyprod: { verb: 'produced the most soybeans' }, soyimp: { verb: 'imported the most soybeans' },
   fertpotash: { verb: 'used the most potash fertiliser' }, fertphosphate: { verb: 'used the most phosphate fertiliser' },
   co2: { verb: 'emitted the most CO2 from fossil fuels and cement', caveats: ['Fossil fuels and cement only; land use and other greenhouse gases are not included.'] },
@@ -628,8 +665,8 @@ export const DEFINITION: Record<string, string> = {
   wheatimp: 'Wheat imported in the year, in million tonnes.',
   maizeprod: 'Maize harvested in the year, in million tonnes.',
   maizeimp: 'Maize imported in the year, in million tonnes.',
-  riceprod: 'Rice harvested in the year, in million tonnes of milled rice.',
-  riceimp: 'Rice imported in the year, in million tonnes of milled rice.',
+  riceprod: 'Rice harvested in the year: the paddy harvest converted to milled rice at a fixed 67%, in million tonnes of milled rice.',
+  riceimp: 'Rice imported in the year, in million tonnes of milled rice (FAOSTAT item 30, rice in milled equivalent).',
   soyprod: 'Soybeans harvested in the year, in million tonnes.',
   soyimp: 'Soybeans imported in the year, in million tonnes.',
   fertpotash: 'Potash fertiliser used in agriculture, in million tonnes of potassium oxide (K2O).',

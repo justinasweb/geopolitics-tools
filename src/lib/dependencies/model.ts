@@ -13,6 +13,12 @@ export const SPOF = { reliance: 0.5, supplier: 0.5 };
 export const SPOF_SHOWN = 8;
 /** On a phone, the first four. */
 export const SPOF_PHONE = 4;
+/** Oil and gas: the share of a country's net imports (net exports, for an exporter) that the reported flows cover.
+ *  From `full` up the supplier shares are shown as they are, labelled "of the flows covered"; from `partial` up they
+ *  carry the coverage beside them; below that no main supplier is named. */
+export const COVER = { full: 0.8, partial: 0.5 };
+export type CoverBand = 'full' | 'partial' | 'thin';
+export const coverBand = (share: number): CoverBand => (share >= COVER.full ? 'full' : share >= COVER.partial ? 'partial' : 'thin');
 /** Import reliance written as "Imports all", as on the country pages: 100% and the shares above it up to 110%. */
 export const ALL = 0.995;
 
@@ -30,6 +36,12 @@ export interface Cell {
   y?: string;
   /** The main supplier's year, when it comes from a trade source with another year ("2025"). */
   ty?: string;
+  /** Oil and gas: the reported flows' coverage of net imports, in whole per cent (CoverBand); `m`: for the thin band, the
+   *  routes known to be missing, by name. */
+  k?: number;
+  m?: string;
+  /** 1 for an importer that gives UN Comtrade no imports of its own (src/lib/dependence.ts, `silent`): no supplier is named. */
+  q?: 1;
   /** 1 when the main supplier's figure is the exporter's report (mirror data). */
   tm?: 1;
   /** Why there is no figure: p no data yet, n not reported, u not used, i no imports, e imports exceed recorded use,
@@ -42,6 +54,8 @@ export interface Cell {
   /** 1 when the balance is more than OLD_YEARS (src/lib/dependence.ts) before its resource's latest year: shown with
    *  its year and "no recent data", out of the sort, the phone ranking and reliance on one supplier. */
   o?: 1;
+  /** 1 when FAOSTAT lists trade but no production for the crop: production counts as 0 ("FAOSTAT lists no production"). */
+  np?: 1;
   /** 1 when a potash balance uses USGS's production, FAOSTAT's estimate being far from it. */
   pu?: 1;
 }
@@ -156,7 +170,7 @@ export function rowsOf(s: State, grid: Grid) {
   }).map((x) => x.row);
 }
 
-export interface Spof { id: string; r: ResourceId; v: number; t: [string, number] }
+export interface Spof { id: string; r: ResourceId; v: number; t: [string, number]; k?: number }
 
 /** Reliance on one supplier among these rows: largest share from one supplier first. */
 export function spofs(rows: Grid['rows']): Spof[] {
@@ -164,8 +178,9 @@ export function spofs(rows: Grid['rows']): Spof[] {
   for (const row of rows) {
     RESOURCE_IDS.forEach((r, i) => {
       const c = row.cells[i];
-      if (CONCENTRATION.includes(r) || c.v === undefined || !c.t || c.o) return;
-      if (c.v >= SPOF.reliance && c.t[1] >= SPOF.supplier) out.push({ id: row.id, r, v: c.v, t: c.t });
+      // Oil and gas: only where the flows cover enough of the net imports to say the supplier has half of them.
+      if (CONCENTRATION.includes(r) || c.v === undefined || !c.t || c.o || (c.k !== undefined && coverBand(c.k / 100) !== 'full')) return;
+      if (c.v >= SPOF.reliance && c.t[1] >= SPOF.supplier) out.push({ id: row.id, r, v: c.v, t: c.t, ...(c.k !== undefined ? { k: c.k } : {}) });
     });
   }
   return out.sort((a, b) => b.t[1] - a.t[1] || b.v - a.v);

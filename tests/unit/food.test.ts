@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rawDir } from '../../src/adapters/core.ts';
-import { food } from '../../src/adapters/faostat.ts';
+import { food, parseFaoCrops } from '../../src/adapters/faostat.ts';
 import { FOOD_TEXT } from '../../src/i18n/food.en.ts';
 import { INDICATORS, registry, statusAt } from '../../src/data/indicators.ts';
 import { formatValue } from '../../src/lib/format.ts';
@@ -147,5 +147,35 @@ describe('food view descriptions', () => {
     expect(FOOD_TEXT.description('trade', 'potash fertiliser', 2023, false)).toMatch(/Sources: FAOSTAT; UN Comtrade for flows\.$/);
     expect(FOOD_TEXT.description('use', 'wheat', 2023)).toMatch(/worked out from production and trade.*Source: FAOSTAT\.$/);
     expect(FOOD_TEXT.description('trade', 'wheat', 2023)).toMatch(/Source: FAOSTAT\.$/);
+  });
+});
+
+describe('FAOSTAT crops: no production, and estimates from partners', () => {
+  const t = (iso: string, item: number, el: number, year: number, value: number, flag = 'A', note?: string) => ({ 'Domain Code': 'TCL', 'Area Code (ISO3)': iso, Area: iso, 'Element Code': el, 'Item Code': item, Year: year, Unit: 't', Value: value, Flag: flag, ...(note ? { Note: note } : {}) });
+  const q = (iso: string, item: number, year: number, value: number) => ({ 'Domain Code': 'QCL', 'Area Code (ISO3)': iso, Area: iso, 'Element Code': 5510, 'Item Code': item, Year: year, Unit: 't', Value: value, Flag: 'A' });
+  const tcl = { data: [t('IDN', 15, 5610, 2024, 12_145_353), t('IDN', 15, 5910, 2024, 0.04), t('PLW', 15, 5610, 2024, 1000), t('FRA', 15, 5610, 2024, 1e6), t('RUS', 15, 5910, 2024, 3e7, 'X', 'Estimated data using trading partners database'), t('BLR', 15, 5610, 2024, 5e5, 'X', 'Figure from Eurostat')] };
+  const qcl = { data: [q('FRA', 15, 2024, 3e7), q('RUS', 15, 2024, 8e7), q('IDN', 56, 2024, 1e7)], covered: ['FRA', 'RUS', 'IDN'] };
+  it('counts production as 0 for a crop FAOSTAT has trade for but no production row, in a country its production data covers', () => {
+    const w = parseFaoCrops(qcl, tcl).wheat;
+    expect(w.noProduction?.IDN?.[2024]).toBe(1);
+    expect(w.use.IDN[2024]).toBeCloseTo(12.145353, 5);
+    expect(w.noProduction?.FRA).toBeUndefined();
+    // Palau: not covered at all, so its missing production is unknown, not 0.
+    expect(w.noProduction?.PLW).toBeUndefined();
+  });
+  it('marks as an estimate the X figures noted as estimated from the trading partners, and no other X', () => {
+    const w = parseFaoCrops(qcl, tcl).wheat;
+    expect(w.estimated.exports.RUS?.[2024]).toBe(1);
+    expect(w.partner?.exports.RUS?.[2024]).toBe(1);
+    expect(w.estimated.imports.BLR?.[2024]).toBeUndefined();
+  });
+});
+
+describe('FAOSTAT source lines', () => {
+  it('say Fetched and name the domain each table reads', () => {
+    expect(FOOD_TEXT.fetched).toBe('Fetched');
+    expect(FOOD_TEXT.domainOf(true, 'production')).toBe('FAOSTAT domain QCL (production)');
+    expect(FOOD_TEXT.domainOf(true, 'trade')).toBe('FAOSTAT domain TCL (trade)');
+    expect(FOOD_TEXT.domainOf(false, 'production')).toBe('FAOSTAT domain RFN (fertilizers by nutrient)');
   });
 });

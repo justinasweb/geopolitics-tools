@@ -11,7 +11,8 @@ import { shared } from './data.ts';
 import { place } from './places.ts';
 import { DEP_TEXT, RESOURCE_TEXT, SOURCE_SHORT, inSentence, onSupply } from '../i18n/pages.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
-import { amount as energyAmount, gasLeftOutLines } from './energy.ts';
+import { amount as energyAmount, gasLeftOutLines, gasMissing, overFull } from './energy.ts';
+import { coverBand, type CoverBand } from './dependencies/model.ts';
 
 export const RESOURCES = ['oil', 'gas', 'wheat', 'maize', 'rice', 'soy', 'potash', 'phosphate', 'arms', 'chips'] as const;
 export type Resource = (typeof RESOURCES)[number];
@@ -56,10 +57,18 @@ export interface DepRow {
   /** Net imports exceed use by more than THRESHOLDS.excess, or exports exceed production plus imports at all: no share, so
    *  out of rankings by share and lead imports. 'imports' has no tag; 'exports' is tagged an exporter, with buyers. */
   excess?: 'imports' | 'exports';
+  /** Crops: FAOSTAT lists trade but no production for the place, so production counts as 0 ("FAOSTAT lists no production"). */
+  noProduction?: true;
   /** The source flags a figure the row uses as its estimate or imputation (FAOSTAT flags E and I): the Estimate label. */
   estimated?: true;
   /** Oil and gas: the row's year is EIA's latest, which EIA marks preliminary: the Preliminary label. */
   preliminary?: true;
+  /** Oil and gas: how much of the net imports (net exports, for buyers) the flows reported for the place cover, and what
+   *  that makes of the supplier list: shown (full), shown with the coverage (partial), or not named (thin: `top` and
+   *  `partners` are then empty, and `missing` names the routes known to be left out). */
+  coverage?: { share: number | null; band: CoverBand; missing: string[]; silent?: true };
+  /** The place this row is for (set by dependencies()). */
+  place?: string;
   /** Where the partners and the main supplier come from, when it is a trade source with its own period; `mirror`:
    *  the flows shown whose amount is the exporter's report (mirror data), named ("United States → Mexico"). */
   partnersFrom?: { source: string; period: string; mirror?: string[]; over?: string[]; leftOut?: string[]; via?: string[] };
@@ -97,7 +106,7 @@ export function rowSource(r: DepRow): string | null {
   const f = r.partnersFrom;
   const line = DEP_TEXT.dated(short(r.source), String(r.year), f && short(f.source), f?.period, r.buyers, onSupply(r.resource) ? 'supply' : 'use', RESOURCE_TEXT[r.resource]?.importsOf);
   const reported = f?.mirror?.length ? `${line}, ${DEP_TEXT.asReported(f.mirror)}` : line;
-  const out0 = f?.via?.length ? `${reported}; ${ENERGY_TEXT.usRow(f.via)}` : reported;
+  const out0 = f?.via?.length ? `${reported}; ${ENERGY_TEXT.usRow(f.via, r.resource === 'gas' ? 'gas' : 'oil')}` : reported;
   const out = r.usgsProduction ? `${out0}. ${DEP_TEXT.usgsProduction}` : out0;
   const notes = [...(f?.over ?? []), ...(f?.leftOut ?? [])];
   return notes.length ? `${out}. ${notes.join(' ')}` : out;
@@ -114,14 +123,18 @@ const flows = (key: string) => {
 /** The latest year with production, imports and exports all reported for this place. `supply`: use is production
  *  plus imports minus exports, not the source's own use figure (fertilisers). */
 function balanceRow(b: Balance, id: string, supply = false) {
-  const ys = Object.keys(b.production[id] ?? {}).map(Number).filter((y) => b.imports[id]?.[y] !== undefined && b.exports[id]?.[y] !== undefined).sort((a, b) => b - a);
+  // A crop FAOSTAT has trade for but no production row (no wheat grown in Indonesia): production counts as 0, and the
+  // row says so (`noProduction`). A year with no exports row counts as no exports, as the use figure does.
+  const none = (y: number) => Boolean(b.noProduction?.[id]?.[y]);
+  const crop = b.noProduction !== undefined;
+  const ys = Object.keys(b.imports[id] ?? {}).map(Number).filter((y) => (b.production[id]?.[y] !== undefined || none(y)) && (crop || b.exports[id]?.[y] !== undefined)).sort((a, c) => c - a);
   const y = ys[0];
   if (y === undefined) return null;
-  const p = b.production[id][y];
+  const p = none(y) ? 0 : b.production[id][y];
   const i = b.imports[id][y];
-  const e = b.exports[id][y];
+  const e = b.exports[id]?.[y] ?? 0;
   const est = (['production', 'imports', 'exports', ...(supply ? [] : ['use'] as const)] as const).some((k) => b.estimated[k][id]?.[y]);
-  return { year: y, production: p, imports: i, exports: e, use: (supply ? undefined : b.use[id]?.[y]) ?? Math.max(0, p + i - e), est };
+  return { year: y, production: p, imports: i, exports: e, use: (supply ? undefined : b.use[id]?.[y]) ?? Math.max(0, p + i - e), est, noProduction: none(y) };
 }
 
 export function fromBalance(resource: Resource, b: Balance | undefined, id: string, flowKey?: string, supply = false): DepRow {
@@ -129,7 +142,7 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
   const r = b && balanceRow(b, id, supply);
   if (!r) return { ...base, state: 'none' };
   const net = r.imports - r.exports;
-  const row: DepRow = { ...base, state: 'ok', year: r.year, ...(r.est ? { estimated: true as const } : {}) };
+  const row: DepRow = { ...base, state: 'ok', year: r.year, ...(r.est ? { estimated: true as const } : {}), ...(r.noProduction ? { noProduction: true as const } : {}) };
   if (r.exports > r.production + r.imports) {
     // Morocco's phosphate: exports 1.7 times production plus imports (stock or re-exports the source does not split);
     // Ukraine's maize, 2024: 29.6 Mt shipped from 26.9 Mt grown and imported, from an earlier harvest. A net exporter
@@ -154,6 +167,25 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
     row.partners = f.pairs.filter((p) => (buyers ? p.from === id : p.to === id)).slice(0, 3).map((p) => (buyers ? p.to : p.from));
     const t = !buyers && ((row.reliance ?? 0) > 0 || row.excess === 'imports') ? topSupplier(f, id) : null;
     if (t) row.top = { id: t.from, share: t.share };
+    // Oil and gas: the supplier list is only as good as the flows reported against the net imports (or net exports).
+    if ((resource === 'oil' || resource === 'gas') && net !== 0 && (buyers || row.top)) {
+      // Gas: the flows against the net imports (EIA use minus output). Oil: crude flows against the country's own crude
+      // imports from all partners, by value (crudeCover), as the flows are crude only (EIA's crude imports by country
+      // stop in 2018 to 2020).
+      const total = f.pairs.filter((p) => (buyers ? p.from === id : p.to === id)).reduce((s, p) => s + p.amount, 0);
+      const share = resource === 'oil' ? f.cover?.[buyers ? 'out' : 'in'][id] : total / Math.abs(net);
+      const band = share === undefined ? null : coverBand(share);
+      if (share !== undefined && band) {
+        row.coverage = { share, band, missing: band === 'thin' && resource === 'gas' ? gasMissing(Number(f.period), id, buyers).slice(0, 3) : [] };
+        if (band === 'thin') { delete row.top; row.partners = []; }
+      } else if (!buyers && f.pairs.filter((p) => p.to === id).every((p) => p.mirror)) {
+        // No measure of what the flows cover (oil: the country gives UN Comtrade no total), and no flow is its own report:
+        // an importer that reports nothing, so every flow is a supplier's, and some suppliers report none (Türkiye, Mexico).
+        row.coverage = { share: null, band: 'thin', missing: [], silent: true };
+        delete row.top;
+        row.partners = [];
+      }
+    }
     // The partners shown whose flow is the exporter's report: named in the row's source line.
     const shown = (p: { from: string; to: string }) => (buyers ? p.from === id && row.partners.includes(p.to) : p.to === id && (row.partners.includes(p.from) || row.top?.id === p.from));
     const mirror = f.pairs.filter((p) => p.mirror && shown(p)).map((p) => DEP_TEXT.flow(place(p.from)?.name ?? p.from, place(p.to)?.name ?? p.to));
@@ -164,8 +196,12 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
     // Oil and gas: a shown flow larger than its exporter's own output that year gets its note.
     if (resource === 'oil' || resource === 'gas') {
       const name = (x: string) => inSentence(place(x)?.name ?? x);
-      const over = f.pairs.filter((p) => p.output !== undefined && shown(p))
-        .map((p) => ENERGY_TEXT.overOutput(resource, name(p.from), name(p.to), Number(f.period), energyAmount(resource, 'production', p.output!), p.mirror === true));
+      const ranked = f.pairs.map((p, rank) => ({ p, rank })).filter(({ p }) => p.output !== undefined && shown(p));
+      const full = ranked.filter(({ p, rank }) => overFull(resource, p.amount, p.output!, rank));
+      const over = full.map(({ p }) => ENERGY_TEXT.overOutput(resource, name(p.from), name(p.to), Number(f.period), energyAmount(resource, 'production', p.output!), p.mirror === true));
+      // The others are named together, with the note a table's tag stands for.
+      const short = ranked.filter((x) => !full.includes(x));
+      if (short.length) over.push(ENERGY_TEXT.overShort(short.map(({ p }) => DEP_TEXT.flow(place(p.from)?.name ?? p.from, place(p.to)?.name ?? p.to))));
       if (over.length) row.partnersFrom.over = over;
     }
     // Gas rows left out by name (Colombia's LNG recorded as from Tanzania) are named on the importer's row.
@@ -253,7 +289,7 @@ export const depCite = (r: DepRow) => {
 
 /** The ten rows for a place. */
 export function dependencies(id: string): DepRow[] {
-  return rows(id).map(dated).map(preliminaryMarked);
+  return rows(id).map(dated).map(preliminaryMarked).map((r) => ({ ...r, place: id }));
 }
 
 function rows(id: string): DepRow[] {

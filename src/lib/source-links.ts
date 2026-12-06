@@ -11,7 +11,9 @@ export const SOURCE_LINKS: Record<string, [words: string, href: string][]> = {
   CelesTrak: [['CelesTrak', 'https://celestrak.org']],
   PeeringDB: [['PeeringDB', 'https://www.peeringdb.com/']],
   'IMF World Economic Outlook': [['IMF World Economic Outlook', 'https://www.imf.org/en/Publications/SPROLLs/world-economic-outlook-databases']],
+  'USGS Mineral Commodity Summaries': [['USGS Mineral Commodity Summaries', 'https://www.usgs.gov/centers/national-minerals-information-center/mineral-commodity-summaries']],
   'IMF PortWatch': [['IMF PortWatch', 'https://portwatch.imf.org/']],
+  'Ember, Yearly Electricity Data': [['Ember, Yearly Electricity Data', 'https://ember-energy.org/data/yearly-electricity-data/']],
   'ipcinfo.org': [['ipcinfo.org', 'https://www.ipcinfo.org/'], ['cadreharmonise.org', 'https://www.cadreharmonise.org/'], ['CC BY-NC-SA 3.0 IGO', 'https://creativecommons.org/licenses/by-nc-sa/3.0/igo/']],
 };
 

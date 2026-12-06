@@ -32,12 +32,21 @@ function position(r: DepRow): string {
   const old = r.old ? r.year : undefined;
   if (r.noUse) return DEP_TEXT.noUse(noun, old);
   if (r.excess) return old ? DEP_TEXT.exceeded(r.excess === 'exports', old) : r.excess === 'exports' ? DEP_TEXT.exceedsSupply : DEP_TEXT.exceedsUse;
-  if (r.tag === 'exp' || (r.reliance !== undefined && r.reliance < 0 && r.exportShare !== undefined)) return DEP_TEXT.exports(formatShare(r.exportShare ?? 0), old);
+  if (r.tag === 'exp' || (r.reliance !== undefined && r.reliance < 0 && r.exportShare !== undefined)) return DEP_TEXT.exports(formatShare(r.exportShare ?? 0), old, noun);
   if (r.reliance !== undefined && r.reliance >= 0.995) return DEP_TEXT.importsAll(noun, old);
   return DEP_TEXT.imports(formatShare(Math.max(0, r.reliance ?? 0)), noun, old);
 }
 const crop = (r: DepRow) => ['wheat', 'maize', 'rice', 'soy'].includes(r.resource);
-const caveat = (r: DepRow) => (!r.excess ? null : r.excess === 'exports' && crop(r) ? DEP_TEXT.exportsNote(SOURCE_SHORT[r.source] ?? r.source) : DEP_TEXT.exceedsNote(SOURCE_SHORT[r.source] ?? r.source));
+const caveat = (r: DepRow) => (r.noProduction && !r.excess ? DEP_TEXT.noProduction : !r.excess ? null : r.excess === 'exports' && crop(r) ? DEP_TEXT.exportsNote(SOURCE_SHORT[r.source] ?? r.source) : DEP_TEXT.exceedsNote(SOURCE_SHORT[r.source] ?? r.source));
+/** Oil and gas: what the reported flows cover of the net imports (net exports), where it matters: the thin band says the
+ *  list is incomplete, the partial band says how much it covers. */
+const coverNote = (r: DepRow) => {
+  const c = r.coverage;
+  if (!c || c.band === 'full') return null;
+  if (c.silent) return DEP_TEXT.cover.silent(nameOf(r.place ?? ''), r.resource);
+  const k = Math.round((c.share ?? 0) * 100);
+  return c.band === 'thin' ? `${DEP_TEXT.cover.thin(k, r.resource, r.buyers)}${c.missing.length ? `; ${DEP_TEXT.cover.missing(c.missing)}` : ''}` : DEP_TEXT.cover.partial(k, r.resource, r.buyers);
+};
 const partners = (r: DepRow) => r.partners.map((id) => ({ id, name: nameOf(id), href: countryHref(id) }));
 ---
 <div class="gt-legend__extra gt-depkey" aria-label={DEP_TEXT.keyLabel}>
@@ -62,7 +71,8 @@ const partners = (r: DepRow) => r.partners.map((id) => ({ id, name: nameOf(id), 
           <td>
             {partners(r).length ? (
               <>{partners(r).map((p, i) => <>{i > 0 && ', '}{p.href ? <a href={p.href}>{p.name}</a> : p.name}</>)}{r.buyers && ` ${DEP_TEXT.buyersTag}`}</>
-            ) : r.state === 'ok' ? <span class="gt-muted">{DEP_TEXT.noPartners}</span> : <span class="gt-muted">–</span>}
+            ) : coverNote(r) ? <span class="gt-muted">{coverNote(r)}</span> : r.state === 'ok' ? <span class="gt-muted">{DEP_TEXT.noPartners}</span> : <span class="gt-muted">–</span>}
+            {partners(r).length > 0 && coverNote(r) && <span class="gt-caption gt-deps__src">{coverNote(r)}</span>}
           </td>
         </tr>
       ))}
@@ -79,7 +89,8 @@ const partners = (r: DepRow) => r.partners.map((id) => ({ id, name: nameOf(id), 
       {caveat(r) && <p class="gt-caption">{caveat(r)}</p>}
       {oldNotes(r).map((n) => <p class="gt-caption">{n}</p>)}
       {partners(r).length > 0 ? <p class="gt-caption">{DEP_TEXT.partners}: {partners(r).map((p) => p.name).join(', ')}{r.buyers && ` ${DEP_TEXT.buyersTag}`}</p>
-        : r.state === 'ok' && <p class="gt-caption">{DEP_TEXT.partners}: {DEP_TEXT.noPartners}</p>}
+        : r.state === 'ok' && <p class="gt-caption">{coverNote(r) ?? `${DEP_TEXT.partners}: ${DEP_TEXT.noPartners}`}</p>}
+      {partners(r).length > 0 && coverNote(r) && <p class="gt-caption">{coverNote(r)}</p>}
       {rowSource(r) && <p class="gt-caption">{rowSource(r)}</p>}
     </li>
   ))}

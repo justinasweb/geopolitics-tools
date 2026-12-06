@@ -393,3 +393,29 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
   Exception lists name the three largest flows from the exporter's report and count the rest, marked in the table.
 - **Topic hubs: lead card and intro labels.** Decided 29 Oct 2026: the lead card is the family's main view; approved
   hub intros carry no AI label.
+
+## Oil: World series, release date and Thailand (6 Dec 2026)
+
+- EIA's World row is fetched from the next data run. Until then the oil and gas production and consumption pages say "the countries shown". After the run, check that production's sum equals EIA's World (the outside review found it does for 2024 and 2025) and that consumption's differs by about 0.06 m b/d (104.09 against 104.15).
+- The EIA release date: the stored files carry none, so the source lines say "Fetched {date}" only. Where the API gives one for the price series (25 Nov 2026) has not been found; it needs a look at the route metadata with a key.
+- The Comtrade quantity fallback (kg in the first or second quantity when net weight is blank) also added Mexico's potash imports (USA, Canada, China, Germany, Spain) and Brazil → United States gas (0.0025 bcm).
+
+## Gas and oil supplier coverage (6 Dec 2026)
+
+- Oil coverage today is UN Comtrade's value (crudeCover, `crudeWorld`); 47 places (Türkiye, Mexico, Ukraine, the United States among them, and most exporters) have no figure, as they report no World total, so their shares show as before until the next data run brings EIA's crude imports and exports.
+- US gas flows are EIA's (built 6 Dec 2026). EIA's crude imports and exports by country end in 2018 to 2020, so Türkiye, Mexico and the other places with no World total in UN Comtrade keep no oil coverage figure: another source is needed (or a rule for importers that report nothing).
+- The Colombia / Tanzania LNG note has no link to the UN Comtrade query: no stable address was checked.
+
+## Known source errors (6 Dec 2026)
+
+Places whose figure is wrong at the source and not yet corrected: `src/data/known-errors.ts`. Their table rows keep the figure with a note; they are left out of the "highest" and top-three sentences.
+
+- **Lesotho, electricity (Ember, 2024):** Ember has 0.056 TWh, all solar, hydropower 0, so "99.7% wind and solar". The Muela hydropower station (72 MW, run by the Lesotho Highlands Development Authority) is the country's main source. A World Bank project document (PAD3026, 2020) gives about 862 GWh a year for the system, and an ENEA study 500–530 GWh for Muela, but neither is a dated 2024 figure from the operator, so no operator report is entered (`operator-reports.csv`). To clear: an LHDA annual report or LEC figure for 2024, or Ember's correction. No other place is above 90% wind and solar in 2023 or 2024.
+
+## Food balance sheets for "use" (6 Dec 2026)
+
+"Use" on the food pages is production plus imports minus exports, before changes in stocks. FAOSTAT's food balance sheets (published to 2024 on 23 Nov 2026) split use into food, feed and other uses and count stocks, so they would give a use figure that is a measured quantity, not a residual, and a food, feed and other split. Not switched: to check first how many of the places and years we show they cover, how they treat rice (milled equivalent, as item 30), and how the balance sheets' use differs from the residual for the largest countries (China, India, the United States), and whether they fit the supply chains and dependence shares, which are built on net trade.
+
+## Should we add platinum? (6 Dec 2026)
+
+The eight minerals are selected from the EU and US critical lists. Should we add platinum (USGS has its own table beside palladium's)?

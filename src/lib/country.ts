@@ -5,7 +5,7 @@
 import { aggregate, sanctions as loadSanctions, type PlaceListings } from '../adapters/sanctions.ts';
 import { lending as loadLending } from '../adapters/aiddata.ts';
 import { minerals as loadMinerals, type Mineral } from '../adapters/minerals.ts';
-import { withheld } from './minerals.ts';
+import { excludesNote, shareLabel, withheld } from './minerals.ts';
 import { alertsIn, firstDay, lastDay } from './disasters.ts';
 import { warheadsModel } from './nuclear.ts';
 import { cyberData, since } from './cyber.ts';
@@ -28,14 +28,14 @@ export const DOSSIERS = ['USA', 'CHN', 'RUS'];
 /** Key figures, in order, with the measure that replaces one when the place has no value for it. */
 const KEY_FIGURES: [string, string?][] = [['gdp'], ['population'], ['gdppc'], ['milpct', 'milusd'], ['co2pc', 'co2']];
 
-/** A mineral is listed in the minerals section ("Where it supplies 10% or more of the world") from this share of world
+/** A mineral is listed in the minerals section ("Where it accounts for at least 10% of world production") from this share of world
  *  mine production. */
 export const MINERAL_SHARE = 0.1;
 /** Fewer figures than this, and the profile is built but not indexed (the indexing rule; ThinProfile design). */
 export const THIN_BELOW = 4;
 
 export interface Figure { id: string; value: number; year: number; rank: number; of: number; source: string }
-export interface MineralShare { id: string; label: string; share: number; year: number; estimated: boolean; rank: number; of: number; measure: 'mine' | 'primary' }
+export interface MineralShare { id: string; label: string; share: number; capped: boolean; /** "USGS excludes US output": what the world total leaves out. */ excludes: string | null; year: number; estimated: boolean; rank: number; of: number; measure: 'mine' | 'primary' }
 
 const mineralsData = shared(loadMinerals);
 const sanctionsData = shared((raw) => (raw.has('csl', 'consolidated.json') ? loadSanctions(raw) : aggregate([])));
@@ -67,7 +67,7 @@ export function mineralShares(placeId: string, min = MINERAL_SHARE): MineralShar
     const i = producers.findIndex((p) => p.place === placeId);
     if (i < 0 || (producers[i].share ?? 0) < min) continue;
     const rank = producers.findIndex((p) => p.share === producers[i].share) + 1;
-    out.push({ id: m.id, label: m.label, share: producers[i].share!, year: m.year, estimated: m.estimated, rank, of: producers.length, measure: m.measure });
+    out.push({ id: m.id, label: m.label, share: producers[i].share!, capped: producers[i].capped, excludes: excludesNote(m), year: m.year, estimated: m.estimated, rank, of: producers.length, measure: m.measure });
   }
   return out.sort((a, b) => b.share - a.share);
 }
@@ -184,8 +184,8 @@ function summaryFor(c: Place, figs: Figure[], minerals: MineralShare[], deps: De
     const made = top.filter((m) => m.measure === 'primary');
     // USGS's estimated figures say so in the source, as in the minerals section: "(USGS, 2025, estimated)".
     const usgs = (ms: MineralShare[]) => `${SOURCE_SHORT['usgs-minerals']}, ${ms[0].year}${ms.some((m) => m.estimated) ? `, ${SUMMARY.estimated}` : ''}`;
-    if (mined.length) out.push(SUMMARY.mines(subject, mined.map((m, i) => SUMMARY.minePart(formatShare(m.share), mineralName(m.id, m.label), i === 0)), usgs(mined)));
-    if (made.length) out.push(SUMMARY.produces(out.length ? 'It' : subject, made.map((m, i) => SUMMARY.minePart(formatShare(m.share), `primary ${mineralName(m.id, m.label)}`, i === 0)), usgs(made)));
+    if (mined.length) out.push(SUMMARY.mines(subject, mined.map((m, i) => SUMMARY.minePart(shareLabel(m), mineralName(m.id, m.label), i === 0)), usgs(mined)));
+    if (made.length) out.push(SUMMARY.produces(out.length ? 'It' : subject, made.map((m, i) => SUMMARY.minePart(shareLabel(m), `primary ${mineralName(m.id, m.label)}`, i === 0)), usgs(made)));
   }
   const pop = figs.find((f) => f.id === 'population');
   const gdp = figs.find((f) => f.id === 'gdp');
@@ -220,7 +220,7 @@ function leadFor(c: Place, figs: Figure[], minerals: MineralShare[], deps: DepRo
   if (top) {
     const src = `${SOURCE_SHORT['usgs-minerals']}, ${top.year}${top.estimated ? `, ${SUMMARY.estimated}` : ''}`;
     const name = top.measure === 'primary' ? `primary ${mineralName(top.id, top.label)}` : mineralName(top.id, top.label);
-    return (top.measure === 'primary' ? SUMMARY.produces : SUMMARY.mines)(subject, [SUMMARY.minePart(formatShare(top.share), name, true)], src);
+    return (top.measure === 'primary' ? SUMMARY.produces : SUMMARY.mines)(subject, [SUMMARY.minePart(shareLabel(top), name, true)], src);
   }
   if (most) {
     const src = depCite(most);

@@ -119,7 +119,8 @@ describe('resources and money', () => {
     expect(m.map((x) => x.label.toLowerCase())).toEqual(MINERALS.filter((n) => m.some((x) => x.label.toLowerCase() === n.toLowerCase())).map((n) => n.toLowerCase()));
     const li = m.find((x) => x.id === 'lithium')!;
     const total = li.producers.reduce((s, p) => s + (p.share ?? 0), 0) + (li.other.share ?? 0);
-    expect(total).toBeCloseTo(1);
+    // USGS rounds its world total, so shares add up to a little under or over 100%.
+    expect(Math.abs(total - 1)).toBeLessThan(0.05);
     expect(li.producers[0].place).toBe('AUS');
     expect(li.years.length).toBeGreaterThan(1);
     expect(matchReports()).toEqual(['usgs-minerals: every name matched']);

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { arc, equalEarth, fromMap, mapLatOfY, toMap, WORLD_BOUNDS, X_MAX } from '../../src/lib/map/projection.ts';
 import { parseMinerals } from '../../src/adapters/minerals.ts';
-import { concentration, shareClass } from '../../src/lib/minerals.ts';
+import { concentration, excludesNote, shareClass, shareLabel } from '../../src/lib/minerals.ts';
 import { formatShare } from '../../src/lib/format.ts';
 import { nearestYear, readState, writeState, type StateContext } from '../../src/scripts/map/state.ts';
 import { countryPanelHtml, previousHtml, tooltipHtml } from '../../src/scripts/map/panel.ts';
@@ -178,16 +178,120 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(by('rare-earths').byYear[2024].world).toBe(380000);
   });
 
-  it('counts "Other countries" as USGS reports it, and shares of whichever is larger, the parts or the rounded total', () => {
+  it('shares everything of USGS’s rounded world total, and keeps its "Other countries" row apart', () => {
     expect(by('cobalt').byYear[2025].other.value).toBe(9100);
-    // 230,000 of 314,600 (the countries plus 9,100 other), not of the rounded 310,000.
-    expect(p('cobalt', 'COD')!.share).toBeCloseTo(230000 / 314600, 6);
-    // Palladium's parts (194,100) pass the rounded world total (190,000).
-    expect(p('palladium', 'RUS')!.share).toBeCloseTo(84000 / 194100, 6);
+    expect(by('cobalt').byYear[2025].shareBasis).toBe('world');
+    // 230,000 of the rounded 310,000, not of the parts added up (314,600).
+    expect(p('cobalt', 'COD')!.share).toBeCloseTo(230000 / 310000, 6);
+    // Palladium 2025: Russia's 84,000 kg of the rounded 190,000 is 44%, not 43% (of the parts, 194,100).
+    expect(p('palladium', 'RUS')!.share).toBeCloseTo(84000 / 190000, 6);
+    expect(Math.round(p('palladium', 'RUS')!.share! * 100)).toBe(44);
+    // Shares can pass 100% in total, because the world total is rounded; no single share is a country's all.
+    // No "Other countries" row of USGS's for graphite: nothing is filled in for it.
+    expect(by('graphite').byYear[2025].other.value).toBeNull();
+    // Lithium's and gallium's are 0.
+    expect(by('lithium').byYear[2025].other.value).toBe(0);
+    expect(by('gallium').byYear[2025].other.value).toBe(0);
+    expect(by('gallium').byYear[2025].other.note).toMatch(/production capacity/);
+  });
+
+  it('words the year-on-year change from USGS’s two world totals, with one rounding rule everywhere', async () => {
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.changeSentence(true, formatShare(0.306), true, 2024, 'US')).toBe('Estimated output was 31% higher than in 2024, using revised 2024 figures; both years exclude US output.');
+    expect(MINERALS_VIEW.changeSentence(false, formatShare(0.026), false, 2024, null)).toBe('Output was 2.6% lower than in 2024, using revised 2024 figures.');
+    // The panel and the table both use the site's share formatter: whole from 10%, one decimal under.
+    expect([0.026, 0.03, 0.306].map((x) => formatShare(x))).toEqual(['2.6%', '3%', '31%']);
+  });
+
+  it('works the concentration index on the listed producers only, and words its bands as adapted', async () => {
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
     for (const m of ms) for (const y of m.years) {
-      const sum = m.byYear[y].producers.reduce((s, x) => s + (x.share ?? 0), 0);
-      expect(sum).toBeLessThanOrEqual(1 + 1e-9);
+      const Y = m.byYear[y];
+      expect(Y.hhi).toBe(Math.round(Y.producers.reduce((s, x) => s + (x.share ? (x.share * 100) ** 2 : 0), 0)));
     }
+    expect(MINERALS_VIEW.concentration).toBe('How much output comes from a few countries');
+    expect(MINERALS_VIEW.concNote('1,000')).toContain('bands adapted from the US merger guidelines');
+    expect(MINERALS_VIEW.concNote('1,000')).not.toContain('2023');
+    expect(MINERALS_VIEW.concLeftOut).toBe('Withheld figures and USGS’s “Other countries” group are not counted, so the index may slightly understate or overstate concentration.');
+  });
+
+  it('calls gallium primary, low-purity gallium recovered during ore processing, not mined', async () => {
+    const { PRIMARY_GALLIUM, PRIMARY_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(PRIMARY_GALLIUM).toBe('Low-purity gallium recovered during ore processing');
+    expect(PRIMARY_VIEW.scope('gallium')).toContain(PRIMARY_GALLIUM.toLowerCase());
+    expect(PRIMARY_VIEW.caveat).toContain('not mined');
+    expect(by('gallium').measure).toBe('primary');
+    const { HUB_TEXT } = await import('../../src/i18n/hubs.en.ts');
+    expect(HUB_TEXT.mineralsSub(2025)).toBe('Share of world mine output and primary gallium production, 2025');
+  });
+
+  it('links each mineral to its USGS chapter and its edition’s data release', async () => {
+    const { chapterUrl, dataReleaseUrl } = await import('../../src/lib/minerals.ts');
+    expect(chapterUrl('lithium', 2026)).toBe('https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf');
+    expect(chapterUrl('palladium', 2026)).toBe('https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf');
+    expect(chapterUrl('rare-earths', 2026)).toBe('https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-rare-earths.pdf');
+    expect(dataReleaseUrl(2026)).toBe('https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release');
+  });
+
+  it('matches every producer row of the latest year to a place (Zimbabwe’s lithium included), or lists it as no country', () => {
+    const NOT_COUNTRIES: string[] = [];
+    for (const m of ms) for (const x of m.byYear[m.year].producers) expect(x.place ?? (NOT_COUNTRIES.includes(x.label) ? 'listed' : null), `${m.id}: ${x.label}`).not.toBeNull();
+    expect(p('lithium', 'ZWE')!.value).toBeGreaterThan(0);
+  });
+
+  it('words the country page’s minerals heading as a share of world production, not as supply', async () => {
+    const { COUNTRY_TEXT } = await import('../../src/i18n/pages.en.ts');
+    expect(COUNTRY_TEXT.mineralsHeading(10)).toBe('Where it accounts for at least 10% of world production');
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.caveat).toBe('USGS reports where minerals are mined, not who refines or buys them.');
+    expect(Object.keys(MINERALS_VIEW)).not.toContain('follow');
+  });
+
+  it('reads USGS’s "—" as 0, not a gap: tungsten’s Kazakhstan was 0 in 2024 and is a new producer in 2025; graphite is natural graphite only', async () => {
+    const kaz = p('tungsten', 'KAZ')!;
+    expect(kaz.value).toBe(2400);
+    expect(kaz.prevValue).toBe(0);
+    const { MINERALS_VIEW, MINERAL_SCOPE_NOTES } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.newProducer).toBe('new producer');
+    expect(MINERAL_SCOPE_NOTES.graphite).toBe('Natural graphite, mined. Synthetic graphite, made from petroleum coke, is not included.');
+  });
+
+  it('names the minerals page’s share column by the data year, and the set as selected minerals', async () => {
+    const { MINERALS_VIEW, MINERAL_SET } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.shareOfYear(2025)).toBe('2025 share');
+    expect(MINERAL_SET).toBe('Eight selected minerals and mineral groups from the EU and US critical lists');
+    const { HUB_TEXT } = await import('../../src/i18n/hubs.en.ts');
+    expect(HUB_TEXT.mineralsExplorer).toBe('Compare other measures in Explorer');
+    expect(HUB_TEXT.mineralsReliance).toBe('See import reliance for covered products');
+  });
+
+  it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
+    expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
+    expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);
+    expect(p('graphite', 'RUS', 2024)!.estimated).toBe(true);
+    expect(p('nickel', 'CHN', 2024)!.estimated).toBe(true);
+    expect(p('nickel', 'IDN', 2024)!.estimated).toBe(false);
+    // The year's own flag is the world row's: 2024 is not an estimate for these, 2025 is.
+    expect(by('nickel').byYear[2024].estimated).toBe(false);
+    expect(by('nickel').byYear[2025].estimated).toBe(true);
+  });
+
+  it('says what the world total leaves out from USGS’s own note, for any mineral that has one', () => {
+    expect(excludesNote(by('lithium').byYear[2025])).toBe('USGS excludes US output');
+    expect(excludesNote(by('cobalt').byYear[2025])).toBeNull();
+    expect(excludesNote({ ...by('cobalt').byYear[2025], worldNote: 'Excludes Canadian production.' })).toBe('USGS excludes Canadian output');
+    expect(by('lithium').byYear[2025].producers.some((x) => x.withheld && x.place === 'USA')).toBe(true);
+  });
+
+  it('never shows a producer as all of the output while others produce: gallium China 2025 is ">99%"', () => {
+    const chn = p('gallium', 'CHN')!;
+    expect(chn.share! * 100).toBeGreaterThanOrEqual(99.5);
+    expect(chn.capped).toBe(true);
+    expect(shareLabel(chn)).toBe('>99%');
+    expect(shareLabel({ share: 0.6, capped: false })).toBe('60%');
+    // Every other producer keeps its figure; nobody else is capped, and "Other countries" is no producer.
+    for (const m of ms) for (const y of m.years) for (const x of m.byYear[y].producers) if (x.capped) expect(x.share!).toBeGreaterThanOrEqual(0.995);
+    expect(ms.every((m) => m.byYear[m.year].producers.every((x) => x.label !== 'Other countries'))).toBe(true);
   });
 
   it('leaves out countries USGS lists with zero production (—)', () => {
@@ -202,11 +306,19 @@ describe('USGS minerals, real format (MCS 2026)', () => {
   it('says what is measured and what the tonnage counts', () => {
     expect(ms.filter((m) => m.measure === 'primary').map((m) => m.id)).toEqual(['gallium']);
     expect(Object.fromEntries(ms.map((m) => [m.id, m.basis]))).toEqual({
-      lithium: 'lithium content', cobalt: 'cobalt content', 'rare-earths': 'rare-earth-oxide equivalent', gallium: 'gallium content',
-      graphite: null, nickel: 'nickel content', palladium: 'platinum-group-metal content', tungsten: 'tungsten content',
+      lithium: 'lithium content', cobalt: 'cobalt content', 'rare-earths': 'rare-earth oxide equivalent', gallium: 'gallium content',
+      graphite: null, nickel: 'nickel content', palladium: 'palladium content', tungsten: 'tungsten content',
     });
     expect(by('nickel').revisions).toBe('Production in 2024 for Canada was revised significantly based on a Government report.');
     expect(by('gallium').revisions).toBeNull();
+  });
+
+  it('writes the table’s units with what they count, and keeps China’s rare-earth quota note with China', async () => {
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.caption('Kilograms', 'palladium content', false, '', null)).toBe('Kilograms of palladium contained in mine production, as USGS reports it.');
+    expect(MINERALS_VIEW.caption('Tonnes', 'rare-earth oxide equivalent', false, '', null)).toBe('Tonnes of mine production, in rare-earth oxide equivalent, as USGS reports it.');
+    expect(MINERALS_VIEW.caption('Tonnes', null, false, '', null)).toBe('Tonnes of mine production, as USGS reports it.');
+    expect(p('rare-earths', 'CHN', 2024)!.note).toBe('Production quota; does not include undocumented production.');
   });
 
   it('keeps the notes on single figures, without the estimate marker', () => {
@@ -274,7 +386,8 @@ describe('layer files', () => {
     const tagged = Object.keys(L.data[i].v).find((id) => L.data[i].v[id][3]) ?? 'AUS';
     const html = previousHtml(L, i, tagged, 'Lithium', '12% of world mine production, 2025', 'On the layer you had before');
     expect(html).toContain('<b>Lithium:</b> 12% of world mine production, 2025');
-    expect(html).toContain(`<p class="gt-source"><span>${L.source}</span></p>`);
+    // The credit's name links to USGS's page (src/lib/source-links.ts), the edition after it.
+    expect(html).toContain('<p class="gt-source"><span><a href="https://www.usgs.gov/centers/national-minerals-information-center/mineral-commodity-summaries" rel="noopener">USGS Mineral Commodity Summaries</a> 2026</span></p>');
     if (L.data[i].v[tagged][3]) expect(html).toContain(L.tags[L.data[i].v[tagged][3] as keyof typeof L.tags]);
   });
 
@@ -319,7 +432,6 @@ describe('per-year answers', () => {
     expect(MINERALS_VIEW.lede('Australia', '32%', 'lithium', '72%')).toBe('Australia mines 32% of the world’s lithium; the top three countries mine 72%.');
     expect(MINERALS_VIEW.lede('Australia', '37%', 'lithium', '78%', 2024)).toBe('Australia mined 37% of the world’s lithium in 2024; the top three countries mined 78%.');
     expect(PRIMARY_VIEW.lede('China', '98%', 'gallium', undefined, 2024)).toBe('China produced 98% of the world’s primary gallium in 2024.');
-    expect(MINERALS_VIEW.follow(['Argentina', 'Zimbabwe'], ['9%', '8%'], 2024)).toBe('Argentina and Zimbabwe followed with 9% and 8% in 2024.');
     expect(MINERALS_VIEW.withheldSentence('the United States', 'lithium', false, 2024)).toMatch(/^the United States also mined lithium in 2024, but USGS withholds/);
     const { inSentence } = await import('../../src/i18n/pages.en.ts');
     expect(inSentence('Soviet Union', true)).toBe('The Soviet Union');

@@ -88,6 +88,7 @@ const approved = longApproved(`hub:${id}`);
                 {c.chips.map((x) => <li><a href={x.href}>{x.label}</a></li>)}
               </ul>
             )}
+            {c.links.length > 0 && <ul class="gt-hublinks">{c.links.map((x) => <li><a href={x.href}>{x.label}</a></li>)}</ul>}
             <a class="gt-sechead__link" href={c.href}>{c.open} <span aria-hidden="true">→</span></a>
           </div>
         </li>

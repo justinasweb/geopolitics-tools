@@ -21,6 +21,8 @@ export interface TradeRow {
   year: number; reporter: string; partner: string; flow: 'M' | 'X'; cmd: string; kg: number | null; usd: number | null;
   /** Its quantity was dropped as not in kg (dropNonMass). */
   dropped?: true;
+  /** The kg is the reporter's quantity, not a net weight (the net weight was blank). */
+  kgQty?: true;
   /** The net weight is Comtrade's estimate, not the reporter's. */
   kgEst?: true;
   /** The reporter's own volume, in cubic metres (gas), and that volume per kg of the net weight before any drop. */
@@ -81,8 +83,9 @@ export function parseComtrade(files: { data?: Row[] }[]): TradeRow[] {
       const reporter = id(r.reporterCode, r.reporterISO);
       const partner = id(r.partnerCode, r.partnerISO);
       if (!reporter || !partner || reporter === partner) continue;
-      const row: TradeRow = { year: Number(r.period), reporter, partner, flow, cmd: String(r.cmdCode), kg: num(r.netWgt), usd: num(r.primaryValue) };
+      const row: TradeRow = { year: Number(r.period), reporter, partner, flow, cmd: String(r.cmdCode), kg: num(r.netWgt) || massQty(r), usd: num(r.primaryValue) };
       if (r.isNetWgtEstimated === true) row.kgEst = true;
+      if (row.kg !== null && num(r.netWgt) !== row.kg) row.kgQty = true;
       if (String(r.partnerCode) === '490') row.asiaNes = true;
       if (LEFT_OUT.some((x) => x.year === row.year && x.reporter === reporter && x.partner === partner && x.cmd === row.cmd && flow === 'M')) row.leftOut = true;
       const m3 = volume(r);
@@ -95,6 +98,17 @@ export function parseComtrade(files: { data?: Row[] }[]): TradeRow[] {
   }
   dropNonMass(out);
   return out;
+}
+
+/** A reporter's own quantity in kg (unit code 8), the first or the second and not estimated, for a row whose net weight
+ *  is blank or 0 (Thailand's 2025 crude from the United States: no net weight, 6,675,000,000 kg). dropNonMass still
+ *  checks the price per kg. */
+function massQty(r: Row): number | null {
+  for (const [unit, qty, est] of [[r.qtyUnitCode, r.qty, r.isQtyEstimated], [r.altQtyUnitCode, r.altQty, r.isAltQtyEstimated]]) {
+    const v = num(qty);
+    if (String(unit) === '8' && est !== true && v !== null && v > 0) return v;
+  }
+  return null;
 }
 
 /** The reporter's own volume in m³: the first quantity, else the second, in a volume unit and not estimated. */
@@ -125,7 +139,9 @@ function dropNonMass(rows: TradeRow[]) {
     if (g.length < 3) continue;
     const prices = g.map((r) => r.usd! / r.kg!).sort((a, b) => a - b);
     const median = prices[Math.floor(prices.length / 2)];
-    for (const r of g) if (r.usd! / r.kg! < median / 10) { r.kg = null; r.dropped = true; }
+    // A quantity standing in for a blank net weight is also dropped when it is dear per kg: Nigeria's 2025 phosphate
+    // from Morocco gives 126,916 "kg" (unit code 8) for $88 m, which is tonnes. Net weights keep their small shipments.
+    for (const r of g) if (r.usd! / r.kg! < median / 10 || (r.kgQty && r.usd! / r.kg! > median * 10)) { r.kg = null; r.dropped = true; }
   }
 }
 
@@ -136,6 +152,47 @@ export function comtrade(raw: Raw): TradeRow[] {
   const files = filesOf(raw);
   if (!files.length) throw new Error('comtrade/ is not in the snapshot');
   return parseComtrade(files);
+}
+
+/** Each reporter's own total for HS 2709 from or to all partners ("World", partner code 0), in US dollars, by year and
+ *  flow: the rows parseComtrade leaves out. Keyed "year|M|IDN" (imports) or "year|X|IDN" (exports). */
+export function crudeWorld(raw: Raw): Map<string, number> {
+  const byCode = matcher('comtrade', 'm49');
+  const byIso = matcher('comtrade', 'iso3');
+  const out = new Map<string, number>();
+  for (const f of filesOf(raw)) {
+    for (const r of f.data ?? []) {
+      if (String(r.cmdCode) !== '2709' || (r.flowCode !== 'M' && r.flowCode !== 'X') || !(String(r.partnerCode) === '0' || String(r.partnerISO) === 'W00')) continue;
+      const id = r.reporterCode !== undefined && r.reporterCode !== null && r.reporterCode !== '' ? byCode.match(String(r.reporterCode)) : byIso.match(String(r.reporterISO ?? ''));
+      const v = num(r.primaryValue);
+      if (id && v !== null && v > 0) out.set(`${r.period}|${r.flowCode}|${id}`, v);
+    }
+  }
+  return out;
+}
+
+/**
+ * How much of each country's crude trade the flows shown cover, by value (so rows with no usable quantity still count
+ * in the total): the value of the flows into a country over its own imports from all partners, and of the flows out of
+ * it over its exports to all partners. A flow's value is the importer's row, else the exporter's. Without a "World"
+ * row the reporter's partner rows are summed. Whole shares, 1 = every dollar.
+ */
+export function crudeCover(rows: TradeRow[], world: Map<string, number>, year: number, flows: { from: string; to: string }[]): { in: Record<string, number>; out: Record<string, number> } {
+  const crude = rows.filter((r) => r.year === year && r.cmd === '2709' && !r.leftOut);
+  const m = new Map(crude.filter((r) => r.flow === 'M').map((r) => [`${r.reporter}<${r.partner}`, r.usd ?? 0]));
+  const x = new Map(crude.filter((r) => r.flow === 'X').map((r) => [`${r.reporter}>${r.partner}`, r.usd ?? 0]));
+  const sum = (flow: 'M' | 'X', id: string) => crude.filter((r) => r.flow === flow && r.reporter === id).reduce((t, r) => t + (r.usd ?? 0), 0);
+  const covered = { in: new Map<string, number>(), out: new Map<string, number>() };
+  for (const f of flows) {
+    const v = m.get(`${f.to}<${f.from}`) || x.get(`${f.from}>${f.to}`) || 0;
+    covered.in.set(f.to, (covered.in.get(f.to) ?? 0) + v);
+    covered.out.set(f.from, (covered.out.get(f.from) ?? 0) + v);
+  }
+  const share = (side: 'in' | 'out') => Object.fromEntries([...covered[side]].flatMap(([id, v]) => {
+    const total = world.get(`${year}|${side === 'in' ? 'M' : 'X'}|${id}`) ?? sum(side === 'in' ? 'M' : 'X', id);
+    return total > 0 ? [[id, v / total]] : [];
+  }));
+  return { in: share('in'), out: share('out') };
 }
 
 const imports = (rows: TradeRow[], c: Commodity) => {
@@ -210,6 +267,16 @@ const mt = (r: TradeRow) => (r.kg === null ? null : r.kg / 1e9);
 export function withUsImports(flows: Flow[], us: Flow[]): Flow[] {
   const years = new Set(us.map((f) => f.year));
   return [...flows.filter((f) => f.to !== 'USA' || !years.has(f.year)), ...us].sort((a, b) => b.amount - a.amount);
+}
+
+/**
+ * Every gas flow into or out of the United States from EIA's by-country series (`us`, bcm), in each year EIA has:
+ * Comtrade's US rows are volumes in m³ the weights of which are estimates (US → Canada pipeline 22.8 bcm against EIA's
+ * 29.3). Other years, and every other flow, stay UN Comtrade's.
+ */
+export function withUsGas(flows: GasFlow[], us: GasFlow[]): GasFlow[] {
+  const years = new Set(us.map((f) => f.year));
+  return [...flows.filter((f) => (f.to !== 'USA' && f.from !== 'USA') || !years.has(f.year)), ...us].sort((a, b) => b.amount - a.amount);
 }
 
 export const crudeFlows = (rows: TradeRow[]) => flowsOf(rows, 'crude', (r) => (r.kg === null ? null : ((r.kg / 1000) * BARRELS_PER_TONNE) / 365 / 1000), true);

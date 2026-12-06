@@ -2,7 +2,7 @@
 // trade of wheat, maize, rice, soybeans, potash and phosphate. Same rules as pages.en.ts: templates take figures
 // already formatted and return plain sentences, plain verbs, no adjectives that judge, and a sentence whose figure is
 // missing is left out. Another language is another file with the same keys.
-import { DEP_TEXT, list } from './pages.en.ts';
+import { DEP_TEXT, list, possessive } from './pages.en.ts';
 import { todaysMembers } from './members.en.ts';
 
 export interface CommodityText {
@@ -53,10 +53,13 @@ export const FOOD_TEXT = {
   /** The answer under the title. */
   lede: {
     production: (top: string, share: string, name: string, year: number, top3: string | null) => `${top} produced ${share} of the world’s ${name} in ${year}${top3 ? `; the top three countries produced ${top3}` : ''}.`,
-    use: (top: string, share: string, name: string, year: number, top3: string | null) => `${top} used ${share} of the world’s ${name} in ${year}${top3 ? `; the top three countries used ${top3}` : ''}.`,
+    use: (top: string, share: string, name: string, year: number, top3: string | null) => `${top} used ${share} of the world’s ${name} in ${year} (production plus net imports, before changes in stocks)${top3 ? `; the top three countries used ${top3}` : ''}.`,
   },
   tradeLede: (top: string, exp: string, imp: string, impV: string, name: string, year: number) =>
     `${top} was the largest net exporter of ${name} in ${year}, selling ${exp} more than it bought; ${imp} was the largest net importer, buying ${impV} more than it sold.`,
+  /** The lede when the largest net exporter's trade is FAOSTAT's estimate from its partners' records (Russia's wheat). */
+  tradeLedeEstimated: (top: string, exp: string, imp: string, impV: string, name: string, year: number) =>
+    `FAOSTAT estimates ${possessive(top)} net ${name} exports at ${exp} in ${year}, from its trading partners’ records, the most of any country; ${imp} was the largest net importer, buying ${impV} more than it sold.`,
   net: (v: string, exports: boolean) => `${v} net ${exports ? 'exports' : 'imports'}`,
   tick: (lo: number, hi: number | null) => (hi === null ? `${num(lo)} Mt+` : `${num(lo)}–${num(hi)} Mt`),
   balanced: (e: number) => `±${num(e)} Mt`,
@@ -89,13 +92,13 @@ export const FOOD_TEXT = {
     const out: string[] = [];
     const fert = c === 'potash' || c === 'phosphate';
     if (fert) out.push('Fertilisers are counted in tonnes of nutrient: potassium oxide (K2O) for potash, phosphorus pentoxide (P2O5) for phosphate. Most fertiliser figures are FAOSTAT’s own estimates, marked e in the table.');
-    if (c === 'rice') out.push('Rice is counted as milled rice: FAOSTAT’s paddy production times 0.67, and trade in milled equivalent.');
-    if (layer === 'use' && !fert) out.push('Use is production plus imports minus exports. It covers food, animal feed, industrial uses, seed and waste, and leaves out changes in stocks; FAOSTAT’s food balance sheets, which split these, come two years or more later.');
+    if (c === 'rice') out.push('Rice is counted as milled rice: the paddy harvest (FAOSTAT item 27) is converted to milled rice at a fixed 67%, and trade is FAOSTAT’s item 30, “Rice, paddy (rice milled equivalent)”, already in tonnes of milled rice.');
+    if (layer === 'use' && !fert) out.push('Use is production plus imports minus exports, before changes in stocks. It covers food, animal feed, industrial uses, seed and waste; FAOSTAT’s food balance sheets split use into food, feed and other uses.');
     if (layer === 'use' && fert) out.push('Use is FAOSTAT’s agricultural use: what farmers apply, as countries report it.');
-    if (layer === 'trade') out.push(`Net trade is exports minus imports, as each country reports them to FAOSTAT; one country’s exports and its partners’ imports often differ.${flowYear ? ` Flows on the map are the largest in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}, ${DEP_TEXT.asImporters('them', mirror)}.` : ''}`);
+    if (layer === 'trade') out.push(`Net trade is exports minus imports, as each country reports them to FAOSTAT; one country’s exports and its partners’ imports often differ.${flowYear && !fert ? ` Flows on the map are the largest in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}, ${DEP_TEXT.asImporters('them', mirror)}.` : ''}`);
     if (layer === 'trade' && fert) out.push(flowYear
-      ? `FAOSTAT does not publish who trades fertilisers with whom, so the flows come from UN Comtrade, ${DEP_TEXT.asImporters('them', mirror)}, and are in tonnes of product, not of nutrient: potash as HS 3104 (mostly potassium chloride, about 60% K2O); phosphate as HS 3103 and the phosphates DAP and MAP (HS 310530, 310540, about 46–52% P2O5).`
-      : 'FAOSTAT does not publish who trades fertilisers with whom, so this map has no flows.');
+      ? `This site takes fertiliser flows from UN Comtrade, not from FAOSTAT’s own bilateral fertiliser matrix, and they are in tonnes of product, not of nutrient: potash as HS 3104 (mostly potassium chloride, about 60% K2O); phosphate as HS 3103 and the phosphates DAP and MAP (HS 310530, 310540, about 46–52% P2O5). ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)}`
+      : 'This site takes fertiliser flows from UN Comtrade, not from FAOSTAT’s own bilateral fertiliser matrix, and this map has none.');
     return out;
   },
   caveat: (c: string, layer: Layer) => FOOD_TEXT.caveats(c, layer, null).join(' '),
@@ -105,7 +108,7 @@ export const FOOD_TEXT = {
   netImporters: 'Largest net importers',
   flowsMark: FLOWS_MARK,
   flowsLabel: (year: number) => `${FLOWS_MARK}, ${year}`,
-  flowsCaption: (n: number, year: number, product = false, mirror: string[] = []) => `The ${n} largest flows in ${year}, exporter to importer, ${DEP_TEXT.asImporters('them', mirror, product ? ' to UN Comtrade' : '')}${product ? ', in tonnes of product' : ''}.`,
+  flowsCaption: (n: number, year: number, product = false, mirror: string[] = []) => `The ${n} largest flows in ${year}, exporter to importer, ${product ? `in tonnes of product. ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)}` : `${DEP_TEXT.asImporters('them', mirror)}.`}`,
   flowTip: (from: string, to: string, v: string, year: number) => `${from} → ${to}: ${v} (${year})`,
   from: 'From',
   to: 'To',
@@ -156,6 +159,8 @@ export const FOOD_TEXT = {
   change: 'Change',
   netCol: 'Net',
   worldRow: 'World',
+  /** The world total of potash production where it takes USGS's figure for a place. */
+  worldRowUsgs: (names: string[]) => `World (FAOSTAT, with USGS’s figure for ${list(names)})`,
   totalRow: 'Total, reporting countries',
   related: 'Related',
   sameCommodity: 'Same commodity, another measure',
@@ -167,11 +172,27 @@ export const FOOD_TEXT = {
   estTitle: 'FAOSTAT estimate',
   estTitleUsgs: 'USGS estimate',
   /** A potash output that is USGS's, not FAOSTAT's (usgsPotash in src/adapters/faostat.ts); `world` on the production map. */
+  /** On a use row of a place FAOSTAT lists no production for: its use is its net imports. */
+  noProduction: 'FAOSTAT lists no production; use is net imports.',
+  /** A place whose exports were above its production plus imports: no use figure, not a share (Ukraine's maize, 2024). */
+  useExceeded: 'Exports exceeded production plus imports this year (stocks from earlier harvests)',
   usgsNote: (years: number[], world: boolean) =>
     `Production in ${list(years.map(String))}: USGS, as FAOSTAT’s figure is an estimate far from it${world ? '; the world total uses USGS’s figure' : ''}.`,
   /** The share image's source when a bar's figure is USGS's. */
   usgsSource: (names: string[]) => `${list(names)}: USGS`,
   mapLabel: (title: string, year: number, top: string) => `World map: ${title.toLowerCase()} by country, ${year}. ${top}. The same figures are in the table below.`,
+  /** The total with USGS's figure for a place, FAOSTAT's own beside it. */
+  totalWithUsgs: (v: string, name: string, y: number, ch: string | null, names: string[], faostat: string | null) =>
+    `The world produced ${v} of ${name} in ${y} (FAOSTAT, with USGS’s figure for ${list(names)})${ch ? `, ${ch}` : ''}${faostat ? `; FAOSTAT’s own world figure is ${faostat}` : ''}.`,
+  /** The source line and citation of a page showing USGS's figure for some places. */
+  sourceWithUsgs: (base: string, names: string[]) => `${base}; USGS Mineral Commodity Summaries (mine production for ${list(names)})`,
+  citationUsgs: (names: string[]) => `Production for ${list(names)}: U.S. Geological Survey, Mineral Commodity Summaries (public domain).`,
+  /** Before the date on the source lines: when the site fetched the file. */
+  fetched: 'Fetched',
+  /** The FAOSTAT domain a page's table reads: crops from QCL (production) and TCL (trade), fertilisers from RFN. */
+  domainOf: (crop: boolean, layer: string) => (!crop ? 'FAOSTAT domain RFN (fertilizers by nutrient)'
+    : layer === 'production' ? 'FAOSTAT domain QCL (production)' : layer === 'trade' ? 'FAOSTAT domain TCL (trade)' : 'FAOSTAT domains QCL (production) and TCL (trade)'),
+  domainMatrix: 'FAOSTAT domain TM (detailed trade matrix)',
   sourceCrops: 'FAOSTAT (FAO)',
   sourceFertilisers: 'FAOSTAT (FAO), fertilisers by nutrient',
   sourceFertFlows: 'UN Comtrade, imports by partner (HS 3103, 3104, 310530, 310540)',
@@ -182,13 +203,14 @@ export const FOOD_TEXT = {
   ogCaption: (title: string, year: number) => `${title}, ${year}`,
 };
 
-const RUSSIA = 'Russia’s customs service stopped publishing detailed trade figures in 2022, so FAOSTAT’s trade figures for Russia since then may be estimates or incomplete.';
+const RUSSIA = 'Russia’s customs service stopped publishing foreign trade statistics in 2022. It resumed some aggregate figures in 2023, but not by commodity and partner, so FAOSTAT’s trade figures for Russia since then are estimates from its trading partners’ records.';
 
 /** Notes on single places, by page id (commodity-layer): where a figure surprises or the source says less than it seems. */
 export const FOOD_NOTES: Record<string, Record<string, string>> = {
   'wheat-trade': { RUS: RUSSIA },
   'wheat-use': { RUS: RUSSIA },
   'maize-trade': { RUS: RUSSIA },
+  'soy-trade': { RUS: RUSSIA },
   'potash-trade': { RUS: RUSSIA, BLR: 'FAOSTAT estimates Belarus’s potash trade. Its exports fell in 2022, when Lithuania stopped Belarusian potash passing through its port of Klaipėda.' },
   'phosphate-trade': { RUS: RUSSIA, MAR: 'FAOSTAT’s 2024 export figure for Morocco is more than twice its 2023 figure and above Morocco’s own reported production that year; it may be revised.' },
 };

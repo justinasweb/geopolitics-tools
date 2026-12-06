@@ -2,7 +2,7 @@
 // at a glance" (src/lib/dependence.ts): every country with at least one share of use, its ten cells, the places
 // its suppliers need for their ISO codes, the blocs, and what each source allows in the download.
 import { FLOWS } from '../data/flows.ts';
-import { RESOURCE_TEXT } from '../i18n/pages.en.ts';
+import { DEP_TEXT, RESOURCE_TEXT } from '../i18n/pages.en.ts';
 import { BLOC_TEXT } from '../i18n/map.en.ts';
 import { blocs } from './blocs.ts';
 import { creditName, licenceOf, refreshed } from './data.ts';
@@ -29,10 +29,17 @@ function cellOf(r: DepRow): Cell {
   if (r.preliminary) c.pre = 1;
   if (r.old) c.o = 1;
   if (r.usgsProduction) c.pu = 1;
+  if (r.noProduction) c.np = 1;
   if (r.reliance !== undefined && !r.main) c.v = share(r.reliance);
   if (r.exportShare !== undefined) c.x = share(r.exportShare);
   const t = r.main ?? r.top;
   if (t) c.t = [t.id, share(t.share)];
+  // Oil and gas importers: what the reported flows cover of the net imports; the thin band has no supplier above.
+  if (r.coverage?.silent) c.q = 1;
+  else if (r.coverage && !r.buyers && r.coverage.share !== null) {
+    c.k = Math.round(r.coverage.share * 100);
+    if (r.coverage.missing.length) c.m = DEP_TEXT.cover.missing(r.coverage.missing);
+  }
   const y = r.period ?? (r.year !== undefined ? String(r.year) : undefined);
   if (y) c.y = y;
   if (r.top && r.partnersFrom && r.partnersFrom.period !== y) c.ty = r.partnersFrom.period;

@@ -44,9 +44,19 @@ export function chainTitle(key: string, label: string): { title: string; sub: st
 }
 
 /** What each source's flows cover, under the diagram; UN Comtrade's names the flows that are the exporter's report. */
-export const COVERAGE: Record<string, (mirror: string[]) => string> = {
+/** Gas: the column of the table, and a row's pipeline gas and LNG apart ("(pipeline 19.3, LNG 2.2)"), the part that is
+ *  the exporter's report said so where the other is the importer's. */
+export const GAS_SPLIT = {
+  head: 'Pipeline gas and LNG, bcm of gas',
+  row: (pipe: string | null, lng: string | null, pipeMirror: boolean, lngMirror: boolean, mixed: boolean) => {
+    const part = (label: string, v: string, m: boolean) => `${label} ${v}${mixed && m ? ' (exporter’s report)' : ''}`;
+    return [pipe !== null ? part('pipeline', pipe, pipeMirror) : null, lng !== null ? part('LNG', lng, lngMirror) : null].filter(Boolean).join(', ');
+  },
+};
+
+export const COVERAGE: Record<string, (mirror: string[], us?: boolean | 'gas') => string> = {
   faostat: () => 'FAOSTAT’s detailed trade matrix, as importers report it, cut to each importer’s main suppliers, so the totals are of the flows shown, not of all trade.',
-  comtrade: (mirror) => `UN Comtrade, ${DEP_TEXT.asImporters('it', mirror)}: the main flows only, so the totals are of the flows shown, not of all trade. Potash and phosphate are in tonnes of product, not of nutrient.`,
+  comtrade: (mirror, us) => `${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)} The main flows only, so the totals are of the flows shown, not of all trade. Potash and phosphate are in tonnes of product, not of nutrient.`,
   sipri: () => `SIPRI five-year totals of major arms delivered, in trend-indicator values (TIV): ${TIV_NOTE}.`,
   unhcr: () => 'Refugees, asylum seekers and others in need of international protection, by country of origin and country of asylum, as UNHCR counts them. Smaller pairs are not listed.',
 };
@@ -74,7 +84,9 @@ export const CHAINS_TEXT = {
   latestYear: (period: string) => `${period}, latest available`,
   latestReported: (period: string) => `${period}, ${DEP_TEXT.mostReported}`,
   /** FAOSTAT's trade matrix lags its production and trade totals (2023 against 2024): the label says which it is. */
-  latestMatrix: (period: string) => `Trade between countries: ${period}, the latest FAOSTAT has published`,
+  /** Rice: the item and unit of the flows (FAOSTAT's matrix item 30, already milled equivalent: no conversion). */
+  riceBasis: 'Rice flows are FAOSTAT’s item 30, “Rice, paddy (rice milled equivalent)”, in tonnes of milled rice; no conversion is applied.',
+  latestMatrix: (period: string) => `Trade between countries: ${period}, the latest year most importers have reported`,
   latestPeriod: (period: string) => `${period}, latest five years available`,
   focus: 'Focus a country',
   focusHint: 'Type a country',

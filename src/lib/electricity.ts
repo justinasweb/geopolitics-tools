@@ -1,11 +1,12 @@
 // The extras on the electricity views, from Ember (../adapters/ember.ts): each country's power mix in seven groups,
 // and the world mix, Ember's own World figure where the snapshot has it, else the countries listed added up.
-import { ember, GROUPS, partOf, type Group, type Measure, type Mix } from '../adapters/ember.ts';
+import { ember, GROUPS, groupShares, partOf, type Group, type Measure, type Mix } from '../adapters/ember.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseCsv } from '../../pipeline/lib/csv.ts';
 import { POWER_TEXT } from '../i18n/electricity.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
+import { knownError } from '../data/known-errors.ts';
 import { shared } from './data.ts';
 import { formatShare } from './format.ts';
 import { place } from './places.ts';
@@ -43,8 +44,22 @@ export function worldShare(indicator: string, year: number): { value: number; ow
 }
 
 /** A mix's seven groups, largest first, with their shares; groups that generated nothing are left out. */
-export const groupsOf = (m: Mix) => GROUPS.map((g) => ({ group: g, twh: m.groups[g], share: m.total ? m.groups[g] / m.total : 0 }))
-  .filter((x) => x.twh > 0).sort((a, b) => b.twh - a.twh);
+export const groupsOf = (m: Mix) => {
+  const sh = groupShares(m);
+  const list = GROUPS.map((g) => ({ group: g, twh: m.groups[g], share: sh[g], label: undefined as string | undefined })).filter((x) => x.share > 0);
+  // Where other fossil (oil, manufactured gases, waste) is over a quarter of generation (Saudi Arabia, Kuwait, Maldives),
+  // "Gas and other fossil" is split in two.
+  const other = m.pct ? m.pct['Other fossil'] ?? 0 : m.total ? (m.series['Other fossil'] ?? 0) / m.total : 0;
+  if (other > OTHER_FOSSIL_SPLIT) {
+    const i = list.findIndex((x) => x.group === 'gas');
+    const otherTwh = m.series['Other fossil'] ?? 0;
+    const g = list[i];
+    list.splice(i, 1, { ...g, twh: g.twh - otherTwh, share: g.share - other, label: POWER_TEXT.splitGas }, { group: 'gas', twh: otherTwh, share: other, label: POWER_TEXT.splitOther });
+  }
+  return list.filter((x) => x.share > 0.00005).sort((a, b) => b.share - a.share);
+};
+/** Other fossil above this share of generation is shown apart from natural gas. */
+export const OTHER_FOSSIL_SPLIT = 0.25;
 
 /** A grid operator's own report for a country and year, where Ember's figures leave out most of a kind of plant
  *  (src/data/operator-reports.csv): the operator, the plants, its total and their generation, and where it says so. */
@@ -83,4 +98,40 @@ export function noteFrom(r: OperatorReport, m: Mix | null, name: string): string
   // The operator's own share, to one decimal as it reports it (10.59% → 10.6%).
   const theirs = `${((100 * r.plantsGwh) / r.total).toFixed(1)}%`;
   return POWER_TEXT.operatorNote(possessive(inSentence(name, true)), r.operator, theirs, r.year, r.plants, ember < 0.01 ? 'almost none' : formatShare(ember));
+}
+
+/** The note when a year is kept with a missing series counted as 0 (the UK 2020 on: Ember gives no "other renewables"
+ *  row after 0.01 TWh in 2018–19); null otherwise. */
+export const zeroNote = (id: string, year: number): string | null => {
+  const z = mixOf(id, year)?.zeroed;
+  return z?.length ? POWER_TEXT.zeroed(z, year) : null;
+};
+
+/** Notes beside a place's figures for a year: a grid operator's own figure, a series counted as 0, and a known source error. */
+export const powerNote = (id: string, year: number): string | null => [operatorNote(id, year), zeroNote(id, year), knownError('power', id)?.note].filter(Boolean).join(' ') || null;
+
+/** Places Ember holds with no figure for a year, and why, in the tables: its fuel breakdown is incomplete that year (the
+ *  year is left out), or it has no annual data after an earlier year (Ukraine after 2022, which Ember holds back). */
+export function powerGaps(year: number): { id: string; label: string }[] {
+  const d = powerData();
+  if (!d) return [];
+  return Object.entries(d.gaps).flatMap(([id, g]) => {
+    if (d.mix[id]?.[year] || !place(id)) return [];
+    if (g.incomplete.includes(year)) return [{ id, label: POWER_TEXT.gapIncomplete }];
+    if (year > g.last) return [{ id, label: POWER_TEXT.gapEnded(g.last) }];
+    return [];
+  }).sort((a, b) => place(a.id)!.name.localeCompare(place(b.id)!.name, 'en'));
+}
+
+/** Ember's World figure for the latest year after `after` (2025 beside the 2024 maps), with the countries it rests on: its
+ *  own line, never mixed into the common year. Null when Ember has no later World year for the measure. */
+export function worldLater(indicator: string, after: number): string | null {
+  const d = powerData();
+  const m = MEASURE_OF[indicator];
+  if (!d || !m) return null;
+  const year = Math.max(0, ...Object.keys(d.world).map(Number));
+  const w = d.world[year];
+  if (year <= after || !w?.total) return null;
+  const countries = Object.values(d.mix).filter((ys) => ys[year]).length;
+  return POWER_TEXT.worldLater(year, `${(partOf(w, m) * 100).toFixed(1)}%`, POWER_TEXT.worldWhat[indicator] ?? '', countries);
 }

@@ -1,12 +1,13 @@
 // The Supply chains tool's flows, worked out at build time from the flows module (src/data/flows.ts): one flow per
 // page, for the latest year its source reports (SIPRI: the latest five-year total), never mixing years. A flow is
 // live once its source is in the snapshot with at least one pair; the rest stay hidden.
+import { dependencies } from './dependence.ts';
 import { FLOWS, loadFlows } from '../data/flows.ts';
 import { FLOW_TEXT } from '../i18n/en.ts';
 import { DEP_TEXT, SOURCE_SHORT, inSentence } from '../i18n/pages.en.ts';
-import { CHAIN_TEXT, chainTitle } from '../i18n/supply-chains.en.ts';
+import { CHAIN_TEXT, CHAINS_TEXT, GAS_SPLIT, chainTitle } from '../i18n/supply-chains.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
-import { amount as energyAmount, gasLeftOutLines, gasNotShown } from './energy.ts';
+import { amount as energyAmount, gasLeftOutLines, gasNotShown, overFull } from './energy.ts';
 import { licenceOf, refreshed, shared, sourceName } from './data.ts';
 import { place } from './places.ts';
 import { countryHref, paths } from './routes.ts';
@@ -73,9 +74,31 @@ export function chainOf(key: string): Chain {
   const via = f.pairs.filter((p) => p.via === 'eia').map((p) => DEP_TEXT.flow(places[p.from].n, places[p.to].n));
   const full = fullOf(key, Number(f.period), Object.keys(places));
   const fuel = key === 'oil' || key === 'gas' ? key : null;
-  const over = Object.fromEntries(fuel ? f.pairs.filter((p) => p.output !== undefined).map((p) => [`${p.from}>${p.to}`,
-    ENERGY_TEXT.overOutput(fuel, inSentence(places[p.from].n), inSentence(places[p.to].n), Number(f.period), energyAmount(fuel, 'production', p.output!), p.mirror === true)]) : []);
+  // Flows over their exporter's own output: the sentence on the largest, '' (a tag) on the rest.
+  const over = Object.fromEntries(fuel ? f.pairs.flatMap((p, rank) => (p.output === undefined ? [] : [[`${p.from}>${p.to}`,
+    overFull(fuel, p.amount, p.output, rank) ? ENERGY_TEXT.overOutput(fuel, inSentence(places[p.from].n), inSentence(places[p.to].n), Number(f.period), energyAmount(fuel, 'production', p.output), p.mirror === true) : '']])) : []);
   const notShown = key === 'gas' ? [ENERGY_TEXT.notShown(...Object.values(gasNotShown(Number(f.period))) as [string[], string[]]), ...gasLeftOutLines(Number(f.period))].filter(Boolean).join(' ') || null : null;
+  // Gas: each pair's pipeline gas and LNG apart; the part that is the exporter's report is named where the other is not.
+  const fmt = (v: number) => new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
+  const split = key === 'gas' ? Object.fromEntries(f.pairs.filter((p) => p.parts).map((p) => {
+    const q = p.parts!;
+    const m = (k: 'pipe' | 'lng') => Boolean(q.mirror?.includes(k));
+    const both = q.pipe !== undefined && q.lng !== undefined;
+    return [`${p.from}>${p.to}`, GAS_SPLIT.row(q.pipe === undefined ? null : fmt(q.pipe), q.lng === undefined ? null : fmt(q.lng), m('pipe'), m('lng'), both && m('pipe') !== m('lng'))];
+  })) : null;
+  const cover: NonNullable<Chain['cover']> = { in: {}, out: {}, miss: {} };
+  if (fuel) {
+    for (const id of Object.keys(places)) {
+      const row = dependencies(id).find((d) => d.resource === fuel);
+      const c = row?.coverage;
+      if (!row || !c) continue;
+      // An importer that reports nothing to UN Comtrade: no supplier named, whatever the coverage.
+      if (c.silent) { (cover.silent ??= []).push(id); continue; }
+      const side = row.buyers ? 'out' : 'in';
+      cover[side][id] = Math.round((c.share ?? 0) * 100);
+      if (c.missing.length) cover.miss[`${side}:${id}`] = DEP_TEXT.cover.missing(c.missing);
+    }
+  }
   const chain: Chain = {
     key, label: FLOW_TEXT[key].label, kind: CHAIN_TEXT[key].kind, period: f.period, ...(f.partial ? { partial: true as const } : {}),
     pairs: f.pairs.map((p) => [p.from, p.to, Number(p.amount.toPrecision(6))]),
@@ -83,10 +106,14 @@ export function chainOf(key: string): Chain {
     ...(mirror.length ? { mirrored: DEP_TEXT.asReported(mirror, true), mirror } : {}),
     ...(Object.keys(over).length ? { over } : {}),
     ...(full ? { full } : {}),
+    ...(fuel ? { cover } : {}),
+    ...(split && Object.keys(split).length ? { split } : {}),
     ...(key === 'gas' && notShown ? { notShown } : {}),
     ...(via.length ? { via } : {}),
+    ...(key === 'rice' ? { notes: CHAINS_TEXT.riceBasis } : {}),
+    ...(key === 'gas' ? { notes: [...(via.length ? [ENERGY_TEXT.usGas] : []), ENERGY_TEXT.gasConversion(), ENERGY_TEXT.gasVolumes, ENERGY_TEXT.customsRoutes].join(' ') } : {}),
     ...(key === 'oil' ? { notes: [...(via.length ? [ENERGY_TEXT.usImports] : []), ENERGY_TEXT.crudeTonnes].join(' ') } : {}),
-    src: f.source, source: via.length ? `${sourceName(f.source)}; ${sourceName('eia')} (${ENERGY_TEXT.usSource})` : sourceName(f.source), credit: SOURCE_SHORT[f.source] ?? sourceName(f.source),
+    src: f.source, source: via.length ? `${sourceName(f.source)}; ${sourceName('eia')} (${ENERGY_TEXT.usSource(key === 'gas' ? 'gas' : 'oil')})` : sourceName(f.source), credit: SOURCE_SHORT[f.source] ?? sourceName(f.source),
     updated, retrieved: (updated ?? '').slice(0, 10), csv: licenceOf(f.source)?.downloads === 'yes',
     method: `${paths.page('methodology')}#supply-chains`,
   };

@@ -7,7 +7,7 @@ import { formatShare } from '../format.ts';
 import { esc } from '../explorer/render.ts';
 import { tagHtml } from '../tags.ts';
 import {
-  ALL, CONCENTRATION, RESOURCE_IDS, SPOF_PHONE, SPOF_SHOWN, bandOf, foundRow, resIndex, rowsOf, spofs, sortValue,
+  ALL, CONCENTRATION, RESOURCE_IDS, SPOF_PHONE, SPOF_SHOWN, bandOf, coverBand, foundRow, resIndex, rowsOf, spofs, sortValue,
   type Cell, type Grid, type ResourceId, type State,
 } from './model.ts';
 
@@ -36,6 +36,14 @@ export function cellText(grid: Grid, r: ResourceId, c: Cell): [string, string] {
   if (b === 5 || b === 6) return [T.exports, c.x !== undefined ? T.ofOutput(formatShare(c.x)) : ''];
   if (c.v < 0) return [pct(c.v), T.netExporter];
   // Supplier shares of narrower imports than the reliance say so (oil: "RUS 60% of crude").
+  // Oil and gas importers: the supplier's share is of the flows covered, with the coverage beside it when partial; with
+  // under half of the net imports covered, no supplier is named.
+  if (c.q) return [pct(c.v), T.incompleteSilent];
+  if (c.k !== undefined) {
+    const band = coverBand(c.k / 100);
+    if (band === 'thin') return [pct(c.v), T.incomplete(c.k)];
+    return [pct(c.v), c.t ? (band === 'partial' ? T.supplierPartial(iso(grid, c.t[0]), formatShare(c.t[1]), c.k) : `${iso(grid, c.t[0])} ${formatShare(c.t[1])} ${DEP_TEXT.cover.flows.replace('the ', '')}`) : ''];
+  }
   const of = T.scope[r] ? ` ${T.scope[r].short}` : '';
   return [pct(c.v), c.t ? `${iso(grid, c.t[0])} ${formatShare(c.t[1])}${of}` : ''];
 }
@@ -48,11 +56,11 @@ function oldSentence(grid: Grid, r: ResourceId, c: Cell): string {
   if (c.why === 'e' || c.why === 'x') return DEP_TEXT.exceeded(c.why === 'x', y);
   if (c.why === 'u' || c.v === undefined) return DEP_TEXT.noUse(noun, y);
   const b = bandOf(r, c);
-  if (b === 5 || b === 6 || c.v < 0) return c.x !== undefined ? DEP_TEXT.exports(formatShare(c.x), y) : T.netExporterIn(y);
+  if (b === 5 || b === 6 || c.v < 0) return c.x !== undefined ? DEP_TEXT.exports(formatShare(c.x), y, noun) : T.netExporterIn(y);
   return c.v >= ALL ? DEP_TEXT.importsAll(noun, y) : DEP_TEXT.imports(formatShare(c.v), noun, y);
 }
 
-function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td'): string {
+function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td', id = ''): string {
   const [v, s] = cellText(grid, r, c);
   // "Not reported" is most of the empty cells: a dash, with the words for screen readers and on hover.
   const quiet = v === '–' && (c.why ?? 'n') === 'n';
@@ -64,10 +72,24 @@ function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td')
   const said0 = noted && c.tm ? `${noted}; ${DEP_TEXT.supplierAsReported}` : noted;
   // An old balance says so, and that its partners are from a much later year.
   const gap = c.y && c.ty ? Number(c.ty) - Number(c.y) : 0;
-  const said1 = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
-  const said2 = said1 && meta?.importsOf && c.t && c.v !== undefined && c.v >= 0 && !c.o ? `${said1}; ${T.supplierOf(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), meta.importsOf)}` : said1;
+  const said1a = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
+  const said1 = said1a && c.np ? `${said1a}; ${DEP_TEXT.noProduction}` : said1a;
+  // Oil and gas: who supplies how much of the flows covered, or why no supplier is named.
+  const covered = c.q && c.v !== undefined && c.v >= 0 && !c.o ? DEP_TEXT.cover.silent(grid.places[id]?.n ?? id, r)
+    : c.k !== undefined && c.v !== undefined && c.v >= 0 && !c.o ? (() => {
+    const band = coverBand(c.k! / 100);
+    if (band === 'thin') return `${DEP_TEXT.cover.thin(c.k!, r)}${c.m ? `; ${c.m}` : ''}`;
+    return c.t ? DEP_TEXT.cover.supplies(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), r, band === 'partial' ? c.k! : null) : '';
+  })() : '';
+  // A cell with no coverage figure keeps the older words: oil's supplier share is of its crude-oil imports.
+  const older = !covered && c.k === undefined && meta?.importsOf && c.t && c.v !== undefined && c.v >= 0 && !c.o ? T.supplierOf(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), meta.importsOf) : '';
+  const said2 = said1 && (covered || older) ? `${said1}; ${covered || older}` : said1;
   const said = said2 && c.o ? `${oldSentence(grid, r, c)}. ${said1}; ${DEP_TEXT.noRecent(Number(c.y))}${gap > 10 ? `; ${DEP_TEXT.partnersLater(Number(c.ty), gap)}` : ''}` : said2;
-  const title = said ? ` title="${esc(said)}"` : quiet ? ` title="${esc(s)}"` : '';
+  // What the share is of: net exports over use in the low-net-trade band (the exporter bands show output), and oil's basis.
+  const exporter = c.v !== undefined && c.v < 0 && !c.o && !c.why;
+  const band = c.v === undefined ? 0 : bandOf(r, c);
+  const of = c.v === undefined || c.o || c.why ? '' : [exporter && typeof band === 'number' && band < 5 ? T.netExports(formatShare(-c.v), c.x !== undefined ? formatShare(c.x) : undefined, onSupply(r)) : '', T.basis(r, exporter)].filter(Boolean).join('; ');
+  const title = said || of ? ` title="${esc([said, of].filter(Boolean).join('; '))}"` : quiet ? ` title="${esc(s)}"` : '';
   const sub = !s ? '' : quiet ? `<span class="gt-vh">${esc(s)}</span>` : `<span class="gt-dg__s">${esc(s)}</span>`;
   const est = c.est ? tagHtml('estimate') : c.pre ? tagHtml('preliminary') : '';
   return `<${tag} class="gt-dg gt-dg--${bandOf(r, c)}"${title}><span class="gt-dg__v"${quiet ? ' aria-hidden="true"' : ''}>${esc(v)}</span>${sub}${est}</${tag}>`;
@@ -87,7 +109,7 @@ export function spofHtml(s: State, grid: Grid): string {
     const r = grid.resources[resIndex(x.r)];
     const supplier = grid.places[x.t[0]]?.n ?? x.t[0];
     return `<li><div class="gt-spof__h"><b>${nameHtml(grid, x.id)}</b><span class="gt-deptag gt-deptag--most">${ICON.most}${esc(r.label)}</span></div>`
-      + `<p>${esc(T.spofItem(x.v >= ALL ? null : formatShare(x.v), r.noun, supplier, formatShare(x.t[1]), r.importsOf))}</p></li>`;
+      + `<p>${esc(T.spofItem(x.v >= ALL ? null : formatShare(x.v), r.noun, supplier, formatShare(x.t[1]), r.importsOf, x.k !== undefined))}</p></li>`;
   }).join('');
   const more = all.length > SPOF_PHONE
     ? `<button class="gt-btn gt-btn--quiet" type="button" data-d-all aria-expanded="${s.all}">${esc(s.all ? T.showFewer : T.showAll(all.length))}</button>` : '';
@@ -135,7 +157,7 @@ export function tableHtml(s: State, grid: Grid): string {
   const head = `<th scope="col"${sortAttr('country')}><button type="button" data-d-sort="country">${esc(T.country)}${ICON.sort}</button></th>`
     + grid.resources.map((r) => `<th scope="col"${sortAttr(r.id)}><button type="button" data-d-sort="${r.id}">${esc(r.label)}${ICON.sort}</button>${T.scope[r.id] ? `<small class="gt-dgtbl__sub">${esc(T.scope[r.id].head)}</small>` : ''}</th>`).join('');
   const body = rows.map((row) => `<tr data-id="${row.id}"${row.id === found ? ' class="is-found"' : ''}><th scope="row">${nameHtml(grid, row.id)}</th>`
-    + RESOURCE_IDS.map((r, i) => cellHtml(grid, r, row.cells[i])).join('') + '</tr>').join('');
+    + RESOURCE_IDS.map((r, i) => cellHtml(grid, r, row.cells[i], 'td', row.id)).join('') + '</tr>').join('');
   const caption = T.caption(grid.years, s.sort === 'country' ? T.country.toLowerCase() : label(grid, s.sort).toLowerCase(), s.dir === 'asc' && s.sort !== 'country');
   return `<div class="gt-tablewrap gt-dgwrap" style="--gt-table-h:720px" tabindex="0" role="region" aria-label="${esc(T.tableLabel)}">`
     + `<table class="gt-table gt-dgtbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="gt-caption">${esc([caption, scopeNotes(grid)].filter(Boolean).join(' '))}</p>`;
@@ -159,7 +181,7 @@ export function phoneHtml(s: State, grid: Grid): string {
     const row = rows.find((r) => r.id === id)!;
     const p = grid.places[id];
     const pick = select('dp-c', T.country, 'c', byName.map((r): [string, string] => [r.id, grid.places[r.id]?.n ?? r.id]), id, true);
-    const list = RESOURCE_IDS.map((r, i) => `<li class="gt-dgcard__r"><span class="gt-dgcard__c">${esc(grid.resources[i].label)}</span>${cellHtml(grid, r, row.cells[i], 'span')}</li>`).join('');
+    const list = RESOURCE_IDS.map((r, i) => `<li class="gt-dgcard__r"><span class="gt-dgcard__c">${esc(grid.resources[i].label)}</span>${cellHtml(grid, r, row.cells[i], 'span', row.id)}</li>`).join('');
     const link = p?.h ? `<a class="gt-cpsec__link" href="${esc(p.h)}">${esc(T.countryPage(p.n))} <span aria-hidden="true">→</span></a>` : '';
     const note = scopeNotes(grid) ? `<p class="gt-caption">${esc(scopeNotes(grid))}</p>` : '';
     return `${seg}${bloc}${pick}<article class="gt-dgcard"><h3 class="gt-h3">${esc(p?.n ?? id)}</h3><ul>${list}</ul>${note}${link}</article>`;
@@ -168,7 +190,7 @@ export function phoneHtml(s: State, grid: Grid): string {
   const i = resIndex(r);
   const pick = select('dp-r', T.commodity, 'sort', resOpts(grid), r, true);
   const ranked = rowsOf({ ...s, sort: r }, grid).filter((row) => sortValue(r, row.cells[i]) !== undefined);
-  const items = ranked.map((row, n) => `<li><span class="gt-dgrank__n">${n + 1}</span><span class="gt-dgrank__c">${nameHtml(grid, row.id)}</span>${cellHtml(grid, r, row.cells[i], 'span')}</li>`).join('');
+  const items = ranked.map((row, n) => `<li><span class="gt-dgrank__n">${n + 1}</span><span class="gt-dgrank__c">${nameHtml(grid, row.id)}</span>${cellHtml(grid, r, row.cells[i], 'span', row.id)}</li>`).join('');
   const note = scopeNotes(grid, r) ? `<p class="gt-caption">${esc(scopeNotes(grid, r))}</p>` : '';
   return `${seg}${bloc}${pick}${note}<ol class="gt-dgrank" aria-label="${esc(T.rankLabel(label(grid, r).toLowerCase()))}">${items}</ol>`;
 }
@@ -193,6 +215,7 @@ export function gridCsv(s: State, grid: Grid): { csv: string; note: string } {
     if (r.csvTop) {
       cols.push({ head: T.csvTop(r.label) + tag(r.flowCredit), i, get: (c) => (c.t ? iso(grid, c.t[0]) : '') });
       cols.push({ head: T.csvTopShare(r.label, r.importsOf) + tag(r.flowCredit), i, get: (c) => share(c.t?.[1]) });
+      if (r.id === 'oil' || r.id === 'gas') cols.push({ head: T.csvCover(r.label) + tag(r.flowCredit), i, get: (c) => (c.k === undefined ? '' : share(c.k / 100)) });
       if (conc) cols.push({ head: T.csvYear(r.label), i, get: (c) => c.y ?? '' });
     } else left.push(conc ? `${r.label.toLowerCase()} (${r.flowCredit})` : T.csvTopOf(r.label.toLowerCase(), r.flowCredit));
   });

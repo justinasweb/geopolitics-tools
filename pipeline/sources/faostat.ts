@@ -97,10 +97,26 @@ export async function readArea(path: string, name: string, d: Domain) {
     out.push({
       'Domain Code': name, 'Area Code (ISO3)': area, Area: r[at.Area], 'Element Code': el, Element: r[at.Element], 'Item Code': item, Item: r[at.Item],
       'Year Code': year, Year: year, Unit: r[at.Unit], Value: Number(r[at.Value]), Flag: at.Flag === undefined ? '' : r[at.Flag] ?? '',
+      // Flag X is "value from external organization"; its note says which: "Estimated data using trading partners database".
+      ...(at.Note !== undefined && r[at.Flag] === 'X' && r[at.Note] ? { Note: r[at.Note] } : {}),
     });
   }
   check(checked, `${name}: no rows for the wanted items`);
   return out;
+}
+
+/** The countries FAOSTAT's production data covers at all: any item with a production figure from this year on. A crop
+ *  such a country has trade for but no production row of (no wheat grown in Indonesia) has none; a country this leaves
+ *  out (Nauru, Palau) is not covered, so its missing production is unknown, not 0. */
+const COVERED_FROM = 2015;
+export async function readCovered(path: string) {
+  const out = new Set<string>();
+  for await (const { at, r } of rows(path, (l) => l.includes('5510'))) {
+    if (Number(r[at['Element Code']]) !== 5510 || Number(r[at.Year]) < COVERED_FROM || (r[at.Value] ?? '') === '') continue;
+    const id = iso(r[at['Area Code (M49)']] ?? '');
+    if (id) out.add(id);
+  }
+  return [...out].sort();
 }
 
 /** The latest year whose reporters number at least 80% of the year before's (the newest year is usually thin). */
@@ -203,6 +219,8 @@ const source: Source = {
       for (const [name, d] of Object.entries(DOMAINS)) {
         const path = await download(ctx, dir, d.zip);
         const { rows: data, year } = d.matrix ? await readMatrix(path, d, ctx.log) : { rows: await readArea(path, name, d), year: undefined };
+        const covered = name === 'QCL' ? await readCovered(path) : undefined;
+        if (covered) check(covered.length >= Number(ctx.env.FAO_MIN_COUNTRIES ?? 60), `QCL: production covers only ${covered.length} countries`);
         rmSync(path);
         const key = d.matrix ? 'Reporter Country Code (ISO3)' : 'Area Code (ISO3)';
         const countries = new Set(data.map((r) => r[key]).filter(Boolean)).size;
@@ -212,7 +230,7 @@ const source: Source = {
         const years = data.map((r) => Number(r.Year));
         const seen = [...new Map(data.map((r) => [r['Item Code'], r.Item])).entries()].map(([c, n]) => `${c} ${n}`).join('; ');
         ctx.log(`${name}: ${data.length} rows, ${countries} countries, ${Math.min(...years)}–${Math.max(...years)}; items ${seen}`);
-        files.push(json(d.save, { source: `FAOSTAT ${name} — ${d.title}${year ? `, ${year}` : ''} (bulk download, filtered)`, retrieved, data }));
+        files.push(json(d.save, { source: `FAOSTAT ${name} — ${d.title}${year ? `, ${year}` : ''} (bulk download, filtered)`, retrieved, data, ...(covered ? { covered } : {}) }));
         total += data.length;
         if (name === 'QCL') newest = Math.max(...years);
       }

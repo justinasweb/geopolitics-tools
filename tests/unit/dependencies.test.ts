@@ -67,7 +67,7 @@ describe('Dependencies model', () => {
   it('finds reliance on one supplier: half of use imported, half of that from one supplier', () => {
     expect(spofs(grid.rows).map((x) => `${x.id} ${x.r}`)).toEqual(['HUN oil', 'EGY wheat']);
     const html = spofHtml(DEFAULTS, grid);
-    expect(html).toContain('Imports 84% of the oil it uses; Russia supplies 86% of its crude-oil imports.');
+    expect(html).toContain('Imports 84% of the oil it uses (net: EIA use minus output); Russia supplies 86% of its crude-oil imports.');
     expect(html).toContain('2 found in this table.');
   });
 
@@ -81,7 +81,7 @@ describe('Dependencies model', () => {
     expect(phoneHtml({ ...DEFAULTS, show: 'commodity', sort: 'oil' }, g)).not.toContain('United Arab Emirates');
     const html = tableHtml(DEFAULTS, g);
     expect(html).toContain('No recent data: the latest balance is from 2008; Main partners are from 2023, 15 years after the balance');
-    expect(html).toContain('title="Imported all of the oil it used in 2008. ');
+    expect(html).toContain('title="Imported all of the oil it used in 2008 (net: EIA use minus output). ');
     const { leadImports, oldNotes } = await import('../../src/lib/dependence.ts');
     const row = { resource: 'wheat', state: 'ok', source: 'faostat', year: 2008, reliance: 1, tag: 'most', partners: ['RUS'], partnersFrom: { source: 'faostat', period: '2023' }, old: true } as const;
     expect(oldNotes({ ...row, partners: [...row.partners] })).toEqual(['No recent data: the latest balance is from 2008', 'Main partners are from 2023, 15 years after the balance']);
@@ -89,10 +89,14 @@ describe('Dependencies model', () => {
   });
 
   it('writes an old balance in the past tense with its year, never as current', async () => {
-    const { DEP_TEXT } = await import('../../src/i18n/pages.en.ts');
+    const { DEP_TEXT, SUMMARY } = await import('../../src/i18n/pages.en.ts');
     expect(DEP_TEXT.imports('41%', 'wheat', 2013)).toBe('Imported 41% of the wheat it used in 2013');
     expect(DEP_TEXT.imports('41%', 'wheat')).toBe('Imports 41% of the wheat it uses');
-    expect(DEP_TEXT.importsAll('oil', 2010)).toBe('Imported all of the oil it used in 2010');
+    expect(DEP_TEXT.importsAll('oil', 2010)).toBe('Imported all of the oil it used in 2010 (net: EIA use minus output)')
+    expect(SUMMARY.imports('It', '68%', 'oil', 'EIA, 2025, preliminary')).toBe('It imports 68% of the oil it uses (net of its own output; EIA, 2025, preliminary).');
+    expect(DEP_TEXT.imports('68%', 'oil')).toBe('Imports 68% of the oil it uses (net: EIA use minus output)')
+    expect(DEP_TEXT.exports('67%', undefined, 'oil')).toBe('Exports 67% of what it produces (net: EIA output minus use)')
+    expect(DEP_TEXT.exports('30%', undefined, 'wheat')).toBe('Exports 30% of what it produces');
     expect(DEP_TEXT.imports('60%', 'potash', 2012)).toBe('Imported 60% of its potash supply in 2012');
     expect(DEP_TEXT.exports('30%', 2011)).toBe('Exported 30% of what it produced in 2011');
     expect(DEP_TEXT.noUse('rice', 2009)).toBe('Used no rice in 2009, by this source');
@@ -106,6 +110,39 @@ describe('Dependencies model', () => {
     expect(phoneHtml({ ...DEFAULTS, show: 'country', c: 'ARE' }, g)).toContain('Imported 41% of the wheat it used in 2013.');
   });
 
+  it('names an oil or gas supplier by how much of the net imports the flows cover: all, with the coverage, or none', async () => {
+    const { coverBand, COVER } = await import('../../src/lib/dependencies/model.ts');
+    expect([0.8, 0.79, 0.5, 0.49, 1.22].map(coverBand)).toEqual(['full', 'partial', 'partial', 'thin', 'full']);
+    expect(COVER).toEqual({ full: 0.8, partial: 0.5 });
+    const cell = (k: number, t = true) => ({ v: 0.36, ...(t ? { t: ['AUS', 0.28] as [string, number] } : {}), k });
+    expect(cellText(grid, 'gas', cell(100))).toEqual(['36%', 'AUS 28% of flows covered']);
+    expect(cellText(grid, 'gas', cell(63))).toEqual(['36%', 'AUS 28% of flows (63% covered)']);
+    expect(cellText(grid, 'gas', cell(38, false))).toEqual(['36%', 'supplier data incomplete (38%)']);
+    const row = { v: 0.8, t: ['RUS', 0.73] as [string, number], y: '2024' };
+    const g: Grid = { ...grid, rows: [{ id: 'HUN', cells: [{ ...row, k: 63 }, { ...row, k: 90 }, ...cells({}, {}, {}).slice(2)] }], places: { ...grid.places, HUN: { n: 'Hungary', c: 'HUN' }, RUS: { n: 'Russia', c: 'RUS' } } };
+    // Only the well-covered pair counts as reliance on one supplier.
+    expect(spofs(g.rows).map((x) => x.r)).toEqual(['gas']);
+    expect(tableHtml(DEFAULTS, g)).toContain('Russia supplies 73% of its crude-oil imports in the flows covered, which are 63% of its crude-oil imports');
+  });
+
+  it('names no supplier for an importer that reports nothing to UN Comtrade, and says why', async () => {
+    const { DEP_TEXT } = await import('../../src/i18n/pages.en.ts');
+    expect(DEP_TEXT.cover.silent('Türkiye', 'oil')).toBe('Supplier data incomplete: Türkiye reports no crude-oil imports to UN Comtrade; the flows shown are its suppliers’ own reports, and some suppliers report none.');
+    expect(DEP_TEXT.cover.silent('Türkiye', 'gas')).toContain('reports no gas imports');
+    expect(cellText(grid, 'oil', { v: 0.88, q: 1 })).toEqual(['88%', 'supplier data incomplete']);
+    const g: Grid = { ...grid, rows: [{ id: 'TUR', cells: [{ v: 0.88, q: 1, y: '2025' }, ...cells({}, {}, {}).slice(1)] }], places: { ...grid.places, TUR: { n: 'Türkiye', c: 'TUR' } } };
+    expect(tableHtml(DEFAULTS, g)).toContain('Supplier data incomplete: Türkiye reports no crude-oil imports to UN Comtrade');
+    expect(spofs(g.rows)).toEqual([]);
+  });
+
+  it('names both denominators for a net exporter in the low-net-trade band, for every resource (India rice, potash)', () => {
+    const exporter = { v: -0.14, x: 0.12, y: '2024' };
+    const g: Grid = { ...grid, rows: [{ id: 'IND', cells: [{}, {}, exporter, {}, {}, {}, exporter, {}, {}, {}] }], places: { ...grid.places, IND: { n: 'India', c: 'IND' } } };
+    const html = tableHtml(DEFAULTS, g);
+    expect(html).toContain('Net exports: 14% of use, 12% of output');
+    expect(html).toContain('Net exports: 14% of supply, 12% of output');
+  });
+
   it('marks the found row and the sorted column', () => {
     const html = tableHtml({ ...DEFAULTS, find: 'nor' }, grid);
     expect(html).toContain('<tr data-id="NOR" class="is-found">');
@@ -117,8 +154,8 @@ describe('Dependencies model', () => {
     expect(cellText(grid, 'wheat', { v: 0.6, t: ['RUS', 0.7] })).toEqual(['60%', 'RUS 70%']);
     const html = tableHtml(DEFAULTS, grid);
     expect(html).toContain('<small class="gt-dgtbl__sub">suppliers: crude oil</small>');
-    expect(html).toContain('For oil, reliance counts all oil liquids (EIA); suppliers are shares of crude-oil imports.');
-    expect(html).toMatch(/title="[^"]*Russia supplies 86% of its crude-oil imports"/);
+    expect(html).toContain('For oil, reliance is EIA’s net imports of all oil liquids (net of its own output; exporters: net of its own use); suppliers are shares of crude-oil imports.');
+    expect(html).toMatch(/title="[^"]*Russia supplies 86% of its crude-oil imports; net of its own output"/);
     expect(spofHtml(DEFAULTS, grid)).toContain('Russia supplies 86% of its crude-oil imports.');
     expect(phoneHtml({ ...DEFAULTS, show: 'country', c: 'HUN' }, grid)).toContain('suppliers are shares of crude-oil imports');
     const g = { ...grid, resources: grid.resources.map((r) => (r.id === 'oil' ? { ...r, csvTop: true } : r)) };
