@@ -37,7 +37,7 @@ export interface Chain {
   /** Oil and gas: how much of each place's net imports (`in`) or net exports (`out`, for a net exporter) the flows cover,
    *  in whole per cent, with the known missing routes (`miss`, keyed "in:ID" or "out:ID"): below half no supplier or
    *  buyer is named, below 80% the coverage is said beside the shares (src/lib/dependencies/model.ts, COVER). */
-  cover?: { in: Record<string, number>; out: Record<string, number>; miss: Record<string, string> };
+  cover?: { in: Record<string, number>; out: Record<string, number>; miss: Record<string, string>; silent?: string[] };
   /** Oil: the flows whose amount is EIA's US crude imports, not UN Comtrade's ("Canada → United States"), for the
    *  table's marks, and how the flows became barrels, as a sentence under the diagram. */
   via?: string[];

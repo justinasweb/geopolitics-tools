@@ -43,7 +43,8 @@ const caveat = (r: DepRow) => (!r.excess ? null : r.excess === 'exports' && crop
 const coverNote = (r: DepRow) => {
   const c = r.coverage;
   if (!c || c.band === 'full') return null;
-  const k = Math.round(c.share * 100);
+  if (c.silent) return DEP_TEXT.cover.silent(nameOf(r.place ?? ''), r.resource);
+  const k = Math.round((c.share ?? 0) * 100);
   return c.band === 'thin' ? `${DEP_TEXT.cover.thin(k, r.resource, r.buyers)}${c.missing.length ? `; ${DEP_TEXT.cover.missing(c.missing)}` : ''}` : DEP_TEXT.cover.partial(k, r.resource, r.buyers);
 };
 const partners = (r: DepRow) => r.partners.map((id) => ({ id, name: nameOf(id), href: countryHref(id) }));

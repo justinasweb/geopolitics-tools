@@ -133,6 +133,8 @@ export const DEP_TEXT = {
     partial: (k: number, resource: string, buyers = false) => `The reported flows cover ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}.`,
     thin: (k: number, resource: string, buyers = false) => `${buyers ? 'Buyer' : 'Supplier'} data incomplete: the reported flows cover ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}`,
     missing: (routes: string[]) => `known missing: ${list(routes)}`,
+    /** An importer that gives UN Comtrade no imports of its own: every flow is a supplier's report. */
+    silent: (country: string, resource: string) => `Supplier data incomplete: ${country} reports no ${resource === 'oil' ? 'crude-oil' : resource} imports to UN Comtrade; the flows shown are its suppliers’ own reports, and some suppliers report none.`,
   },
   /** The whole method of a UN Comtrade flow, in one sentence; `us`: oil, whose flows into the United States are EIA's. */
   method: (us: boolean | 'gas' = false) =>

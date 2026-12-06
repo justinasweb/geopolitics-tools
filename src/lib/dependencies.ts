@@ -34,7 +34,8 @@ function cellOf(r: DepRow): Cell {
   const t = r.main ?? r.top;
   if (t) c.t = [t.id, share(t.share)];
   // Oil and gas importers: what the reported flows cover of the net imports; the thin band has no supplier above.
-  if (r.coverage && !r.buyers) {
+  if (r.coverage?.silent) c.q = 1;
+  else if (r.coverage && !r.buyers && r.coverage.share !== null) {
     c.k = Math.round(r.coverage.share * 100);
     if (r.coverage.missing.length) c.m = DEP_TEXT.cover.missing(r.coverage.missing);
   }

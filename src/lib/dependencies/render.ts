@@ -38,6 +38,7 @@ export function cellText(grid: Grid, r: ResourceId, c: Cell): [string, string] {
   // Supplier shares of narrower imports than the reliance say so (oil: "RUS 60% of crude").
   // Oil and gas importers: the supplier's share is of the flows covered, with the coverage beside it when partial; with
   // under half of the net imports covered, no supplier is named.
+  if (c.q) return [pct(c.v), T.incompleteSilent];
   if (c.k !== undefined) {
     const band = coverBand(c.k / 100);
     if (band === 'thin') return [pct(c.v), T.incomplete(c.k)];
@@ -59,7 +60,7 @@ function oldSentence(grid: Grid, r: ResourceId, c: Cell): string {
   return c.v >= ALL ? DEP_TEXT.importsAll(noun, y) : DEP_TEXT.imports(formatShare(c.v), noun, y);
 }
 
-function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td'): string {
+function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td', id = ''): string {
   const [v, s] = cellText(grid, r, c);
   // "Not reported" is most of the empty cells: a dash, with the words for screen readers and on hover.
   const quiet = v === '–' && (c.why ?? 'n') === 'n';
@@ -73,7 +74,8 @@ function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td')
   const gap = c.y && c.ty ? Number(c.ty) - Number(c.y) : 0;
   const said1 = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
   // Oil and gas: who supplies how much of the flows covered, or why no supplier is named.
-  const covered = c.k !== undefined && c.v !== undefined && c.v >= 0 && !c.o ? (() => {
+  const covered = c.q && c.v !== undefined && c.v >= 0 && !c.o ? DEP_TEXT.cover.silent(grid.places[id]?.n ?? id, r)
+    : c.k !== undefined && c.v !== undefined && c.v >= 0 && !c.o ? (() => {
     const band = coverBand(c.k! / 100);
     if (band === 'thin') return `${DEP_TEXT.cover.thin(c.k!, r)}${c.m ? `; ${c.m}` : ''}`;
     return c.t ? DEP_TEXT.cover.supplies(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), r, band === 'partial' ? c.k! : null) : '';
@@ -154,7 +156,7 @@ export function tableHtml(s: State, grid: Grid): string {
   const head = `<th scope="col"${sortAttr('country')}><button type="button" data-d-sort="country">${esc(T.country)}${ICON.sort}</button></th>`
     + grid.resources.map((r) => `<th scope="col"${sortAttr(r.id)}><button type="button" data-d-sort="${r.id}">${esc(r.label)}${ICON.sort}</button>${T.scope[r.id] ? `<small class="gt-dgtbl__sub">${esc(T.scope[r.id].head)}</small>` : ''}</th>`).join('');
   const body = rows.map((row) => `<tr data-id="${row.id}"${row.id === found ? ' class="is-found"' : ''}><th scope="row">${nameHtml(grid, row.id)}</th>`
-    + RESOURCE_IDS.map((r, i) => cellHtml(grid, r, row.cells[i])).join('') + '</tr>').join('');
+    + RESOURCE_IDS.map((r, i) => cellHtml(grid, r, row.cells[i], 'td', row.id)).join('') + '</tr>').join('');
   const caption = T.caption(grid.years, s.sort === 'country' ? T.country.toLowerCase() : label(grid, s.sort).toLowerCase(), s.dir === 'asc' && s.sort !== 'country');
   return `<div class="gt-tablewrap gt-dgwrap" style="--gt-table-h:720px" tabindex="0" role="region" aria-label="${esc(T.tableLabel)}">`
     + `<table class="gt-table gt-dgtbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="gt-caption">${esc([caption, scopeNotes(grid)].filter(Boolean).join(' '))}</p>`;
@@ -178,7 +180,7 @@ export function phoneHtml(s: State, grid: Grid): string {
     const row = rows.find((r) => r.id === id)!;
     const p = grid.places[id];
     const pick = select('dp-c', T.country, 'c', byName.map((r): [string, string] => [r.id, grid.places[r.id]?.n ?? r.id]), id, true);
-    const list = RESOURCE_IDS.map((r, i) => `<li class="gt-dgcard__r"><span class="gt-dgcard__c">${esc(grid.resources[i].label)}</span>${cellHtml(grid, r, row.cells[i], 'span')}</li>`).join('');
+    const list = RESOURCE_IDS.map((r, i) => `<li class="gt-dgcard__r"><span class="gt-dgcard__c">${esc(grid.resources[i].label)}</span>${cellHtml(grid, r, row.cells[i], 'span', row.id)}</li>`).join('');
     const link = p?.h ? `<a class="gt-cpsec__link" href="${esc(p.h)}">${esc(T.countryPage(p.n))} <span aria-hidden="true">→</span></a>` : '';
     const note = scopeNotes(grid) ? `<p class="gt-caption">${esc(scopeNotes(grid))}</p>` : '';
     return `${seg}${bloc}${pick}<article class="gt-dgcard"><h3 class="gt-h3">${esc(p?.n ?? id)}</h3><ul>${list}</ul>${note}${link}</article>`;
@@ -187,7 +189,7 @@ export function phoneHtml(s: State, grid: Grid): string {
   const i = resIndex(r);
   const pick = select('dp-r', T.commodity, 'sort', resOpts(grid), r, true);
   const ranked = rowsOf({ ...s, sort: r }, grid).filter((row) => sortValue(r, row.cells[i]) !== undefined);
-  const items = ranked.map((row, n) => `<li><span class="gt-dgrank__n">${n + 1}</span><span class="gt-dgrank__c">${nameHtml(grid, row.id)}</span>${cellHtml(grid, r, row.cells[i], 'span')}</li>`).join('');
+  const items = ranked.map((row, n) => `<li><span class="gt-dgrank__n">${n + 1}</span><span class="gt-dgrank__c">${nameHtml(grid, row.id)}</span>${cellHtml(grid, r, row.cells[i], 'span', row.id)}</li>`).join('');
   const note = scopeNotes(grid, r) ? `<p class="gt-caption">${esc(scopeNotes(grid, r))}</p>` : '';
   return `${seg}${bloc}${pick}${note}<ol class="gt-dgrank" aria-label="${esc(T.rankLabel(label(grid, r).toLowerCase()))}">${items}</ol>`;
 }

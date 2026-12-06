@@ -64,7 +64,9 @@ export interface DepRow {
   /** Oil and gas: how much of the net imports (net exports, for buyers) the flows reported for the place cover, and what
    *  that makes of the supplier list: shown (full), shown with the coverage (partial), or not named (thin: `top` and
    *  `partners` are then empty, and `missing` names the routes known to be left out). */
-  coverage?: { share: number; band: CoverBand; missing: string[] };
+  coverage?: { share: number | null; band: CoverBand; missing: string[]; silent?: true };
+  /** The place this row is for (set by dependencies()). */
+  place?: string;
   /** Where the partners and the main supplier come from, when it is a trade source with its own period; `mirror`:
    *  the flows shown whose amount is the exporter's report (mirror data), named ("United States → Mexico"). */
   partnersFrom?: { source: string; period: string; mirror?: string[]; over?: string[]; leftOut?: string[]; via?: string[] };
@@ -170,6 +172,12 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
       if (share !== undefined && band) {
         row.coverage = { share, band, missing: band === 'thin' && resource === 'gas' ? gasMissing(Number(f.period), id, buyers).slice(0, 3) : [] };
         if (band === 'thin') { delete row.top; row.partners = []; }
+      } else if (!buyers && f.pairs.filter((p) => p.to === id).every((p) => p.mirror)) {
+        // No measure of what the flows cover (oil: the country gives UN Comtrade no total), and no flow is its own report:
+        // an importer that reports nothing, so every flow is a supplier's, and some suppliers report none (Türkiye, Mexico).
+        row.coverage = { share: null, band: 'thin', missing: [], silent: true };
+        delete row.top;
+        row.partners = [];
       }
     }
     // The partners shown whose flow is the exporter's report: named in the row's source line.
@@ -275,7 +283,7 @@ export const depCite = (r: DepRow) => {
 
 /** The ten rows for a place. */
 export function dependencies(id: string): DepRow[] {
-  return rows(id).map(dated).map(preliminaryMarked);
+  return rows(id).map(dated).map(preliminaryMarked).map((r) => ({ ...r, place: id }));
 }
 
 function rows(id: string): DepRow[] {

@@ -106,7 +106,7 @@ export function dossierFacts(id: string, buildYear = Number(data().snapshot.crea
     const main = r.main ?? r.top;
     if (main && place(main.id)) {
       countries.add(main.id);
-      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the main supplier of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}${r.coverage ? `, as a share of the flows covered${r.coverage.band === 'partial' ? `, which are ${Math.round(r.coverage.share * 100)}% of its net imports` : ''}` : ''}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
+      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the main supplier of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}${r.coverage ? `, as a share of the flows covered${r.coverage.band === 'partial' ? `, which are ${Math.round((r.coverage.share ?? 0) * 100)}% of its net imports` : ''}` : ''}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
     }
   }
   for (const x of m.minerals) {

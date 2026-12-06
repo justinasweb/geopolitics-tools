@@ -40,6 +40,8 @@ export interface Cell {
    *  routes known to be missing, by name. */
   k?: number;
   m?: string;
+  /** 1 for an importer that gives UN Comtrade no imports of its own (src/lib/dependence.ts, `silent`): no supplier is named. */
+  q?: 1;
   /** 1 when the main supplier's figure is the exporter's report (mirror data). */
   tm?: 1;
   /** Why there is no figure: p no data yet, n not reported, u not used, i no imports, e imports exceed recorded use,

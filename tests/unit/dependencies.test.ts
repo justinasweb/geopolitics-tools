@@ -125,6 +125,16 @@ describe('Dependencies model', () => {
     expect(tableHtml(DEFAULTS, g)).toContain('Russia supplies 73% of its crude-oil imports in the flows covered, which are 63% of its crude-oil imports');
   });
 
+  it('names no supplier for an importer that reports nothing to UN Comtrade, and says why', async () => {
+    const { DEP_TEXT } = await import('../../src/i18n/pages.en.ts');
+    expect(DEP_TEXT.cover.silent('Türkiye', 'oil')).toBe('Supplier data incomplete: Türkiye reports no crude-oil imports to UN Comtrade; the flows shown are its suppliers’ own reports, and some suppliers report none.');
+    expect(DEP_TEXT.cover.silent('Türkiye', 'gas')).toContain('reports no gas imports');
+    expect(cellText(grid, 'oil', { v: 0.88, q: 1 })).toEqual(['88%', 'supplier data incomplete']);
+    const g: Grid = { ...grid, rows: [{ id: 'TUR', cells: [{ v: 0.88, q: 1, y: '2025' }, ...cells({}, {}, {}).slice(1)] }], places: { ...grid.places, TUR: { n: 'Türkiye', c: 'TUR' } } };
+    expect(tableHtml(DEFAULTS, g)).toContain('Supplier data incomplete: Türkiye reports no crude-oil imports to UN Comtrade');
+    expect(spofs(g.rows)).toEqual([]);
+  });
+
   it('marks the found row and the sorted column', () => {
     const html = tableHtml({ ...DEFAULTS, find: 'nor' }, grid);
     expect(html).toContain('<tr data-id="NOR" class="is-found">');

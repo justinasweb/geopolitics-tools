@@ -92,8 +92,10 @@ export function chainOf(key: string): Chain {
       const row = dependencies(id).find((d) => d.resource === fuel);
       const c = row?.coverage;
       if (!row || !c) continue;
+      // An importer that reports nothing to UN Comtrade: no supplier named, whatever the coverage.
+      if (c.silent) { (cover.silent ??= []).push(id); continue; }
       const side = row.buyers ? 'out' : 'in';
-      cover[side][id] = Math.round(c.share * 100);
+      cover[side][id] = Math.round((c.share ?? 0) * 100);
       if (c.missing.length) cover.miss[`${side}:${id}`] = DEP_TEXT.cover.missing(c.missing);
     }
   }

@@ -167,7 +167,7 @@ export function panelHtml(c: Chain, s: State): string {
     const m = c.cover!.miss[`${side}:${id}`];
     return { thin: band === 'thin', note: band === 'thin' ? `${DEP_TEXT.cover.thin(k, c.key, side === 'out')}${m ? `; ${m}` : ''}` : DEP_TEXT.cover.partial(k, c.key, side === 'out') };
   };
-  const cin = covered(kin, 'in'), cout = covered(kout, 'out');
+  const cin = c.cover?.silent?.includes(id) ? { thin: true, note: DEP_TEXT.cover.silent(nameOf(c, id), c.key) } : covered(kin, 'in'), cout = covered(kout, 'out');
   const note = (n: string) => (n ? `<p class="gt-caption">${esc(n)}</p>` : '');
   if (ins.length) {
     const t = sum(ins);

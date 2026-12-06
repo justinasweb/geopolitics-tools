@@ -68,6 +68,7 @@ export const DEPS_TEXT = {
   /** Oil and gas cells: the supplier named with the coverage beside it, or no supplier. */
   supplierPartial: (iso: string, share: string, k: number) => `${iso} ${share} of flows (${k}% covered)`,
   incomplete: (k: number) => `supplier data incomplete (${k}%)`,
+  incompleteSilent: 'supplier data incomplete',
   noData: 'no data yet',
   noRow: 'not reported',
   noUse: 'not used',
