@@ -21,6 +21,8 @@ export interface TradeRow {
   year: number; reporter: string; partner: string; flow: 'M' | 'X'; cmd: string; kg: number | null; usd: number | null;
   /** Its quantity was dropped as not in kg (dropNonMass). */
   dropped?: true;
+  /** The kg is the reporter's quantity, not a net weight (the net weight was blank). */
+  kgQty?: true;
   /** The net weight is Comtrade's estimate, not the reporter's. */
   kgEst?: true;
   /** The reporter's own volume, in cubic metres (gas), and that volume per kg of the net weight before any drop. */
@@ -81,8 +83,9 @@ export function parseComtrade(files: { data?: Row[] }[]): TradeRow[] {
       const reporter = id(r.reporterCode, r.reporterISO);
       const partner = id(r.partnerCode, r.partnerISO);
       if (!reporter || !partner || reporter === partner) continue;
-      const row: TradeRow = { year: Number(r.period), reporter, partner, flow, cmd: String(r.cmdCode), kg: num(r.netWgt), usd: num(r.primaryValue) };
+      const row: TradeRow = { year: Number(r.period), reporter, partner, flow, cmd: String(r.cmdCode), kg: num(r.netWgt) || massQty(r), usd: num(r.primaryValue) };
       if (r.isNetWgtEstimated === true) row.kgEst = true;
+      if (row.kg !== null && num(r.netWgt) !== row.kg) row.kgQty = true;
       if (String(r.partnerCode) === '490') row.asiaNes = true;
       if (LEFT_OUT.some((x) => x.year === row.year && x.reporter === reporter && x.partner === partner && x.cmd === row.cmd && flow === 'M')) row.leftOut = true;
       const m3 = volume(r);
@@ -95,6 +98,17 @@ export function parseComtrade(files: { data?: Row[] }[]): TradeRow[] {
   }
   dropNonMass(out);
   return out;
+}
+
+/** A reporter's own quantity in kg (unit code 8), the first or the second and not estimated, for a row whose net weight
+ *  is blank or 0 (Thailand's 2025 crude from the United States: no net weight, 6,675,000,000 kg). dropNonMass still
+ *  checks the price per kg. */
+function massQty(r: Row): number | null {
+  for (const [unit, qty, est] of [[r.qtyUnitCode, r.qty, r.isQtyEstimated], [r.altQtyUnitCode, r.altQty, r.isAltQtyEstimated]]) {
+    const v = num(qty);
+    if (String(unit) === '8' && est !== true && v !== null && v > 0) return v;
+  }
+  return null;
 }
 
 /** The reporter's own volume in m³: the first quantity, else the second, in a volume unit and not estimated. */
@@ -125,7 +139,9 @@ function dropNonMass(rows: TradeRow[]) {
     if (g.length < 3) continue;
     const prices = g.map((r) => r.usd! / r.kg!).sort((a, b) => a - b);
     const median = prices[Math.floor(prices.length / 2)];
-    for (const r of g) if (r.usd! / r.kg! < median / 10) { r.kg = null; r.dropped = true; }
+    // A quantity standing in for a blank net weight is also dropped when it is dear per kg: Nigeria's 2025 phosphate
+    // from Morocco gives 126,916 "kg" (unit code 8) for $88 m, which is tonnes. Net weights keep their small shipments.
+    for (const r of g) if (r.usd! / r.kg! < median / 10 || (r.kgQty && r.usd! / r.kg! > median * 10)) { r.kg = null; r.dropped = true; }
   }
 }
 

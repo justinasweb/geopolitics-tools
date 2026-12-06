@@ -61,6 +61,30 @@ describe('UN Comtrade adapter', () => {
     expect(flows[0]).toMatchObject({ from: 'NOR', to: 'DEU' });
   });
 
+  it('takes the importer’s own kg quantity when its net weight is blank, and still checks the price', () => {
+    // Thailand's 2025 crude from the United States: no net weight, 6,675,000,000 kg as the first quantity (unit code 8).
+    const crude = (reporterISO: string, partnerISO: string, extra: Record<string, unknown>, primaryValue = 4e9) => ({ period: 2025, reporterISO, flowCode: 'M', partnerISO, cmdCode: '2709', primaryValue, ...extra });
+    const rows = parseComtrade([{ data: [
+      crude('THA', 'USA', { netWgt: null, qty: 6_675_000_000, qtyUnitCode: 8, isQtyEstimated: false }, 3.9e9),
+      crude('DEU', 'NOR', { netWgt: 0, qty: 0, qtyUnitCode: -1, altQty: 20e9, altQtyUnitCode: 8, isAltQtyEstimated: false }, 12e9),
+      crude('ITA', 'LBY', { netWgt: null, qty: 9e9, qtyUnitCode: 8, isQtyEstimated: true }, 5.4e9),
+      crude('FRA', 'NOR', { netWgt: null, qty: 7e9, qtyUnitCode: 12 }, 4e9),
+      crude('KOR', 'SAU', { netWgt: 15e9 }, 9e9),
+      // Dear per kg for crude: a quantity in tonnes under a kg code (Nigeria's phosphate), not a shipment.
+      crude('JPN', 'SAU', { netWgt: null, qty: 1e6, qtyUnitCode: 8 }, 6e9),
+    ] }]);
+    const kg = (r: string) => rows.find((x) => x.reporter === r)!.kg;
+    expect(kg('THA')).toBe(6_675_000_000);
+    expect(kg('DEU')).toBe(20e9);
+    expect(kg('ITA')).toBeNull();
+    expect(kg('FRA')).toBeNull();
+    expect(kg('KOR')).toBe(15e9);
+    expect(kg('JPN')).toBeNull();
+    const flow = crudeFlows(rows).find((f) => f.to === 'THA')!;
+    expect(flow.amount).toBeCloseTo(6_675_000 * 7.33 / 365 / 1000, 0);
+    expect(flow.mirror).toBeUndefined();
+  });
+
   it('uses the exporter’s own report of a flow whose importer row was dropped, and marks it', () => {
     const row = (reporterISO: string, partnerISO: string, flowCode: string, netWgt: number, primaryValue: number) => ({ period: 2025, reporterISO, flowCode, partnerISO, cmdCode: '271121', netWgt, primaryValue });
     const rows = parseComtrade([{ data: [
