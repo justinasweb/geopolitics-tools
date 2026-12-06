@@ -240,9 +240,11 @@ describe('UN Comtrade’s flows', () => {
     expect(overOutput(prod, 'TGO', 2025, 50)).toBeNull();
     expect(overOutput(prod, 'TGO', 2025, 90)).toBe(0);
     const note = ENERGY_TEXT.overOutput('oil', 'Malaysia', 'China', 2025, '513k b/d');
-    expect(note).toBe('More than Malaysia’s own output in 2025 (513k b/d, EIA): China’s customs records this origin, which can include oil shipped on from elsewhere.');
-    expect(ENERGY_TEXT.overOutput('oil', 'Croatia', 'Slovakia', 2025, '9.0k b/d', true)).toContain('Croatia’s customs records these exports');
-    expect(ENERGY_TEXT.overOutput('oil', 'the Netherlands', 'Belgium', 2025, '21k b/d')).toMatch(/^More than the Netherlands’ own output/);
+    expect(note).toBe('China’s customs records Malaysia as the partner for more than Malaysia’s own crude output in 2025 (513k b/d, EIA). Where the oil was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('oil', 'Croatia', 'Slovakia', 2025, '9.0k b/d', true)).toBe('Croatia’s customs records more crude going to Slovakia than Croatia’s own crude output in 2025 (9.0k b/d, EIA). Where the oil was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('gas', 'Belgium', 'Germany', 2025, '0.014 bcm', true)).toBe('Belgium’s customs records more gas going to Germany than Belgium’s own gas output in 2025 (0.014 bcm, EIA). Where the gas was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('gas', 'France', 'Belgium', 2025, '0.019 bcm')).toBe('Belgium’s customs records France as the partner for more than France’s own gas output in 2025 (0.019 bcm, EIA). Where the gas was produced is not shown in this data.');
+    expect(ENERGY_TEXT.overOutput('oil', 'the Netherlands', 'Belgium', 2025, '21k b/d')).toMatch(/^Belgium’s customs records the Netherlands as the partner for more than the Netherlands’ own crude output/);
     const c = { ...chain, key: 'oil', src: 'comtrade', over: { 'RUS>TUR': note } };
     expect(tableHtml(c, { country: '' })).toContain(`TUR<span class="gt-caption gt-flowmark">${note}</span>`);
   });

@@ -135,10 +135,15 @@ export const ENERGY_TEXT = {
     const parts = [...(pipe.length ? [`${list(pipe)} pipeline gas`] : []), ...(lng.length ? [`${list(lng)} LNG`] : [])];
     return parts.length ? `Not shown: ${parts.join('; ')}, because neither country reports a volume to UN Comtrade.` : null;
   },
-  /** On a flow larger than its exporter's own output that year (EIA): customs record an origin, or a destination when
-   *  the flow is the exporter's report, that can include fuel shipped on from elsewhere. */
-  overOutput: (fuel: FuelId, from: string, to: string, year: number, output: string, mirror = false) =>
-    `More than ${poss(from)} own output in ${year} (${output}, EIA): ${mirror ? `${poss(from)} customs records these exports` : `${poss(to)} customs records this origin`}, which can include ${fuel === 'oil' ? 'oil' : 'gas'} shipped on from elsewhere.`,
+  /** On a flow larger than its exporter's own output that year (EIA). Customs records a partner, not where the fuel was
+   *  produced: the importer's report names the exporter as the origin, the exporter's report (mirror) names the buyer. */
+  overOutput: (fuel: FuelId, from: string, to: string, year: number, output: string, mirror = false) => {
+    const what = fuel === 'oil' ? 'crude' : 'gas';
+    const tail = `in ${year} (${output}, EIA). Where the ${fuel === 'oil' ? 'oil' : 'gas'} was produced is not shown in this data.`;
+    return mirror
+      ? `${poss(from)} customs records more ${what} going to ${to} than ${poss(from)} own ${what} output ${tail}`
+      : `${poss(to)} customs records ${from} as the partner for more than ${poss(from)} own ${what} output ${tail}`;
+  },
   /** A gas row left out by name (LEFT_OUT in src/adapters/comtrade.ts). */
   leftOut: (to: string, year: number, kind: 'pipe' | 'lng', from: string, amount: string) =>
     `Not shown: ${poss(to)} ${year} ${kind === 'lng' ? 'LNG' : 'pipeline gas'} imports recorded as from ${from} (${amount}), which ${poss(from)} own reports do not show; the true origin is unclear.`,
