@@ -12,6 +12,7 @@ import { DEP_TEXT, inSentence } from '../i18n/pages.en.ts';
 import { shared } from './data.ts';
 import { nice } from './food.ts';
 import { place } from './places.ts';
+import { ranked } from './stats.ts';
 import { SHARE_BINS, shareClass } from './minerals.ts';
 import { formatShare, underIfZero } from './format.ts';
 
@@ -166,7 +167,8 @@ export const shareOf = (v: number, world: number | null) => (world ? formatShare
 function buildPage(fuel: FuelId, layer: EnergyLayer): EnergyPage | null {
   const f = fuels[fuel]();
   if (!f) return null;
-  const s = seriesFor(f, layer);
+  // The rule the indicator tables use: countries and territories, not former states or Antarctica.
+  const s = Object.fromEntries(Object.entries(seriesFor(f, layer)).filter(([id]) => ranked(id)));
   const count = new Map<number, number>();
   for (const ys of Object.values(s)) for (const y of Object.keys(ys).map(Number)) if (y >= FIRST_YEAR) count.set(y, (count.get(y) ?? 0) + 1);
   if (!count.size) return null;

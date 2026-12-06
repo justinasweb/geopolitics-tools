@@ -306,6 +306,11 @@ describe('crude flows into the United States', () => {
 });
 
 describe('oil and gas views', () => {
+  it('ranks countries and territories only, as the indicator tables do: no Antarctica, no former states', async () => {
+    const { place } = await import('../../src/lib/places.ts');
+    for (const p of E.energyPages()) for (const y of Object.values(p.byYear)) for (const r of y.rows) expect(['country', 'territory']).toContain(place(r.id)?.kind);
+  });
+
   it('builds four measures per fuel at /oil, /oil/consumption, /oil/trade, /oil/reserves', () => {
     const pages = E.energyPages();
     expect(pages.map((p) => p.id).sort()).toEqual(['gas-consumption', 'gas-production', 'gas-reserves', 'gas-trade', 'oil-consumption', 'oil-production', 'oil-reserves', 'oil-trade']);
