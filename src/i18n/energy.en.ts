@@ -108,7 +108,7 @@ export const ENERGY_TEXT = {
     if (layer === 'trade' && flowYear) {
       out.push(fuel === 'oil'
         ? `Flows on the map are the largest crude oil flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''} (HS 2709). ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usImports}` : ''} ${ENERGY_TEXT.crudeTonnes}`
-        : `Flows on the map are the largest gas flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}. ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)} Pipeline gas (HS 271121, solid lines) at about 0.75 million tonnes per billion cubic metres, and liquefied natural gas (LNG), gas cooled into a liquid for shipping, shown as dashed lines (HS 271111), at about 1,360 cubic metres of gas per tonne. Where a country reports gas by volume only, its own cubic metres are used.`);
+        : `Flows on the map are the largest gas flows in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}. ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)} ${ENERGY_TEXT.gasConversion(true)} ${ENERGY_TEXT.gasVolumes} ${ENERGY_TEXT.customsRoutes}`);
     }
     out.push('The latest year is preliminary: EIA revises it as countries report.');
     return out;
@@ -125,6 +125,11 @@ export const ENERGY_TEXT = {
     `The ${n} largest flows of ${what} in ${year}, exporter to importer. ${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)}${us ? ` ${ENERGY_TEXT.usImports}` : ''}`,
   /** Oil flows into the United States: EIA's imports by country of origin, not UN Comtrade's tonnes (withUsImports). */
   usImports: 'Flows into the United States are EIA’s crude oil imports by country of origin, in barrels a day.',
+  /** How gas flows become bcm: pipeline gas and LNG, with their HS codes (`lines`: the map's solid and dashed lines). */
+  gasConversion: (lines = false) => `Pipeline gas (HS 271121${lines ? ', solid lines' : ''}) is converted at about 0.75 million tonnes per billion cubic metres, and liquefied natural gas (LNG), gas cooled into a liquid for shipping (HS 271111${lines ? ', dashed lines' : ''}), at about 1,360 cubic metres of gas per tonne (the Energy Institute’s factor); the real figure depends on the gas’s make-up.`,
+  gasVolumes: 'Where a country reports gas only by volume (the United States and Canada in cubic metres, Mexico in litres), its own volume is used; a weight that UN Comtrade has estimated is never used.',
+  /** Customs partner and physical entry differ for transit countries; no national physical-flow data is added. */
+  customsRoutes: 'These are customs records of trade partners. Gas often enters through a neighbouring country’s pipelines, so the country it physically arrives from can differ (for example, much of Germany’s gas enters from the Netherlands and Belgium).',
   /** How the other crude flows become barrels, on the oil map, the oil supply chain and Methodology. */
   crudeTonnes: 'Converted from tonnes at the Energy Institute’s world average of 7.33 barrels a tonne. Heavier crude holds fewer barrels a tonne, so its flows read high, by about 8% for Canadian heavy blends and over 15% for extra-heavy crude such as Venezuela’s.',
   /** Beside a flow in a table whose amount is EIA's US crude imports. */

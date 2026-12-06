@@ -107,6 +107,7 @@ export function chainOf(key: string): Chain {
     ...(split && Object.keys(split).length ? { split } : {}),
     ...(key === 'gas' && notShown ? { notShown } : {}),
     ...(via.length ? { via } : {}),
+    ...(key === 'gas' ? { notes: [ENERGY_TEXT.gasConversion(), ENERGY_TEXT.gasVolumes, ENERGY_TEXT.customsRoutes].join(' ') } : {}),
     ...(key === 'oil' ? { notes: [...(via.length ? [ENERGY_TEXT.usImports] : []), ENERGY_TEXT.crudeTonnes].join(' ') } : {}),
     src: f.source, source: via.length ? `${sourceName(f.source)}; ${sourceName('eia')} (${ENERGY_TEXT.usSource})` : sourceName(f.source), credit: SOURCE_SHORT[f.source] ?? sourceName(f.source),
     updated, retrieved: (updated ?? '').slice(0, 10), csv: licenceOf(f.source)?.downloads === 'yes',

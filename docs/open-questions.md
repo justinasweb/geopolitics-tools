@@ -399,3 +399,9 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
 - EIA's World row is fetched from the next data run. Until then the oil and gas production and consumption pages say "the countries shown". After the run, check that production's sum equals EIA's World (the outside review found it does for 2024 and 2025) and that consumption's differs by about 0.06 m b/d (104.09 against 104.15).
 - The EIA release date: the stored files carry none, so the source lines say "Fetched {date}" only. Where the API gives one for the price series (25 Nov 2026) has not been found; it needs a look at the route metadata with a key.
 - The Comtrade quantity fallback (kg in the first or second quantity when net weight is blank) also added Mexico's potash imports (USA, Canada, China, Germany, Spain) and Brazil → United States gas (0.0025 bcm).
+
+## Gas and oil supplier coverage (6 Dec 2026)
+
+- Oil coverage today is UN Comtrade's value (crudeCover, `crudeWorld`); 47 places (Türkiye, Mexico, Ukraine, the United States among them, and most exporters) have no figure, as they report no World total, so their shares show as before until the next data run brings EIA's crude imports and exports.
+- US gas flows from EIA (by country, pipeline and LNG): not built. EIA's API needs the key (a repository secret); the series and their 2025 split by country are to be checked with it first.
+- The Colombia / Tanzania LNG note has no link to the UN Comtrade query: no stable address was checked.

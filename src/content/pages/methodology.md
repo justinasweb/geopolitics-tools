@@ -2,7 +2,7 @@
 title: "Methodology"
 lede: "How each measure is worked out, what the labels mean, and what the figures cannot tell you."
 description: "How geopolitics.tools works out import reliance, supplier shares, five-year arms totals, common years and coverage, and the limits of the figures."
-updated: "2026-12-01"
+updated: "2026-12-06"
 approved: true
 author: "owner"
 drafted: "2026-11-06"
@@ -53,7 +53,9 @@ For arms and chips the sources give trade but not use, so we cannot say how much
 
 For food, fuel and fertiliser, the Dependencies tool also shows the main supplier's share of a country's imports, from the trade flows (FAOSTAT for crops, UN Comtrade for oil, gas and fertilisers). Their year can differ from the year of the import share.
 
-We highlight a country and resource when net imports cover at least half of use (of supply, for fertilisers) and one supplier provides at least half of those imports.
+For oil and gas, a supplier share is only as good as the flows behind it, so we measure what the flows cover. For gas, coverage is the sum of the flows into the country over its net imports (EIA use minus output). For oil, whose flows are crude only, it is the value of the crude flows over the country's crude imports from all partners (EIA's crude imports where the snapshot has them, otherwise UN Comtrade's total for HS 2709), so flows with no usable quantity still count in the total. With 80% or more covered, shares are shown as shares of the flows covered; from 50% to under 80%, with the coverage beside them; under 50%, no main supplier is named and the page says the supplier data is incomplete, naming known missing routes. Buyer lists of exporters follow the same rule. Crops and fertilisers are not measured this way: FAOSTAT's matrix keeps each importer's main suppliers only.
+
+We highlight a country and resource when net imports cover at least half of use (of supply, for fertilisers) and one supplier provides at least half of those imports (for oil and gas, of the flows covered, with at least 80% of the imports covered).
 
 ## Five-year arms totals
 
