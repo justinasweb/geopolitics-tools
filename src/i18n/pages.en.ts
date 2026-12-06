@@ -194,7 +194,7 @@ export const COUNTRY_TEXT = {
   jumpTo: 'Jump to',
   backToTop: 'Back to top',
   /** The minerals section: every mineral where its share of world production is at least `pct`%. */
-  mineralsHeading: (pct: number) => `Where it supplies ${pct}% or more of the world`,
+  mineralsHeading: (pct: number) => `Where it accounts for at least ${pct}% of world production`,
   mineralsMenu: 'Minerals',
   mineralsBars: (c: string, year: number) => `${possessive(c)} share of world production, ${year}`,
   /** After a mineral counted as primary production, not mine production (gallium). */

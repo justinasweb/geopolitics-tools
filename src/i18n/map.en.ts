@@ -105,7 +105,7 @@ export const MINERALS_VIEW = {
   measure: 'of world mine production',
   shareLabel: 'Share of world mine production',
   prevYear: (year: number, value: string, share: string) => `${year}: ${value} (${share})`,
-  caveat: 'USGS reports where minerals are mined, not who refines or buys them; refining is often more concentrated.',
+  caveat: 'USGS reports where minerals are mined, not who refines or buys them.',
   mapLabel: (mineral: string, year: number, top: string) => `World map: share of world ${mineral} mine production, ${year}. ${top}. The same figures are in the table below.`,
   summary: 'Summary',
   all: 'All producers',
@@ -143,9 +143,6 @@ export const MINERALS_VIEW = {
   changeIn: (pct: string, more: boolean, prev: number) => `${pct} ${more ? 'more' : 'less'} than in ${prev}`,
   top: (parts: string[], together: string | null) => `${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}${together ? `; together they mined ${together}` : ''}.`,
   topPart: (name: string, value: string, unit: string, share: string, first: boolean) => `${name} ${first ? 'mined ' : ''}${value} ${unit} (${share})`,
-  follow: (names: string[], shares: string[], past?: number) => (past
-    ? `${names.join(' and ')} followed with ${shares.join(' and ')} in ${past}.`
-    : `${names.join(' and ')} follow${names.length === 1 ? 's' : ''} with ${shares.join(' and ')}.`),
   withheldSentence: (names: string, mineral: string, many: boolean, past?: number) => `${names} ${past ? `also mined ${mineral} in ${past}` : `also mine${many ? '' : 's'} ${mineral}`}, but USGS withholds the figure${many ? 's' : ''} to protect company data, so ${many ? 'they are' : 'it is'} not in the world total.`,
   scope: (mineral: string) => `These figures say where ${mineral} ${are(mineral)} mined; refining and trade are not covered here.`,
   bloc: (bloc: string, share: string, mineral: string, year: number, estimated = false) => `${todaysMembers(bloc, { start: true })} mined ${share} of the world’s ${mineral} in ${year}${estimated ? ', according to USGS estimates' : ''}.`,

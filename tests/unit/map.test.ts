@@ -233,6 +233,20 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(dataReleaseUrl(2026)).toBe('https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release');
   });
 
+  it('matches every producer row of the latest year to a place (Zimbabwe’s lithium included), or lists it as no country', () => {
+    const NOT_COUNTRIES: string[] = [];
+    for (const m of ms) for (const x of m.byYear[m.year].producers) expect(x.place ?? (NOT_COUNTRIES.includes(x.label) ? 'listed' : null), `${m.id}: ${x.label}`).not.toBeNull();
+    expect(p('lithium', 'ZWE')!.value).toBeGreaterThan(0);
+  });
+
+  it('words the country page’s minerals heading as a share of world production, not as supply', async () => {
+    const { COUNTRY_TEXT } = await import('../../src/i18n/pages.en.ts');
+    expect(COUNTRY_TEXT.mineralsHeading(10)).toBe('Where it accounts for at least 10% of world production');
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.caveat).toBe('USGS reports where minerals are mined, not who refines or buys them.');
+    expect(Object.keys(MINERALS_VIEW)).not.toContain('follow');
+  });
+
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
     expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
     expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);
@@ -400,7 +414,6 @@ describe('per-year answers', () => {
     expect(MINERALS_VIEW.lede('Australia', '32%', 'lithium', '72%')).toBe('Australia mines 32% of the world’s lithium; the top three countries mine 72%.');
     expect(MINERALS_VIEW.lede('Australia', '37%', 'lithium', '78%', 2024)).toBe('Australia mined 37% of the world’s lithium in 2024; the top three countries mined 78%.');
     expect(PRIMARY_VIEW.lede('China', '98%', 'gallium', undefined, 2024)).toBe('China produced 98% of the world’s primary gallium in 2024.');
-    expect(MINERALS_VIEW.follow(['Argentina', 'Zimbabwe'], ['9%', '8%'], 2024)).toBe('Argentina and Zimbabwe followed with 9% and 8% in 2024.');
     expect(MINERALS_VIEW.withheldSentence('the United States', 'lithium', false, 2024)).toMatch(/^the United States also mined lithium in 2024, but USGS withholds/);
     const { inSentence } = await import('../../src/i18n/pages.en.ts');
     expect(inSentence('Soviet Union', true)).toBe('The Soviet Union');

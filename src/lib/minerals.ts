@@ -135,8 +135,6 @@ export function summary(p: MineralPage, y = p.latest): string[] {
     const together = top.length === 3 && l.length > 3 ? formatShare(top.reduce((s, x) => s + (x.share ?? 0), 0)) : null;
     first.push(T.top(top.map((x, i) => T.topPart(inSentence(nameOf(x), i === 0), amount(x.value!), p.unit, shareLabel(x), i === 0)), together));
   }
-  const next = l.slice(3, 5);
-  if (next.length) first.push(T.follow(next.map((x) => inSentence(nameOf(x), false)), next.map((x) => shareLabel(x)), pastYear(p, y)));
   const second: string[] = [];
   const w = withheld(y);
   if (w.length) second.push(T.withheldSentence(list(w.map((x, i) => inSentence(nameOf(x), i === 0))), p.name, w.length > 1, pastYear(p, y)));
