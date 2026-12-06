@@ -17,7 +17,7 @@ import '../styles/atlas/keyfigure.css';
 import '../styles/atlas/table.css';
 import '../styles/atlas/tools.css';
 import { MAP_TEXT } from '../i18n/map.en';
-import { amount, concentration, excludesNote, lede, listed, mineralPage, mineralPages, nameOf, shareExact, shareLabel, summary, withheld, worldChange } from '../lib/minerals';
+import { amount, chapterUrl, dataReleaseUrl, concentration, excludesNote, lede, listed, mineralPage, mineralPages, nameOf, shareExact, shareLabel, summary, withheld, worldChange } from '../lib/minerals';
 import { formatShare } from '../lib/format';
 import { refreshed, data } from '../lib/data';
 import { countryHref, paths, live, hubCrumb } from '../lib/routes';
@@ -45,6 +45,8 @@ const w = withheld(y);
 const worldNote = w.length && y.world
   ? T.worldExcludes(w.map(nameOf).join(' and '), [y, prev].filter(Boolean).map((x) => `${amount(x!.world!)} ${p.unit} in ${x!.year}`).join(', '))
   : '';
+// The chapter and the data release, with the licence, after the fetch date on every source line.
+const after = [{ text: T.chapterLink(p.title), href: chapterUrl(p.id, p.edition) }, { text: T.dataRelease, href: dataReleaseUrl(p.edition) }, { text: T.licence }];
 const est = (yr: number) => p.estimated.includes(yr);
 // "estimate" is said once for a year USGS's world figure is an estimate (headline, table head, legend); a single figure
 // USGS estimates in a year that is not gets its own small "e".
@@ -79,7 +81,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{p.title} <span class="gt-mvhead__sub">{T.sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, p.byYear[yr]))} hidden={!answer}>{answer}</p>
-    <SourceLine source={p.source} years={sourceYears} year={y.year} updated={updated} citation={citation} />
+    <SourceLine source={p.source} years={sourceYears} year={y.year} updated={updated} updatedLabel="Fetched" after={after} citation={citation} />
   </div>
 
   <MapControls
@@ -142,7 +144,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
         <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
         <Notice>
           <p>{T.caveat}</p>
-          <SourceLine source={p.source} years={sourceYears.map((e) => ({ ...e, status: undefined }))} year={y.year} updated={updated} />
+          <SourceLine source={p.source} years={sourceYears.map((e) => ({ ...e, status: undefined }))} year={y.year} updated={updated} updatedLabel="Fetched" after={after} />
         </Notice>
       </div>
     </div>
@@ -152,7 +154,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
     <div class="gt-mvbelow__main">
       <h2 class="gt-h2" id="mv-sum">{T.summary}</h2>
       <div class="gt-prose" data-by-year={byYear(p.years, (yr) => summary(p, p.byYear[yr]))}>{summary(p).map((s) => <p>{s}</p>)}</div>
-      <SourceLine source={p.source} parts={[yearsText]} updated={updated} citation={citation} />
+      <SourceLine source={p.source} parts={[yearsText]} updated={updated} updatedLabel="Fetched" after={after} citation={citation} />
       <h2 class="gt-h2" id="table">{T.all}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:none" tabindex="0" role="region" aria-label={T.tableLabel(p.title)}>
         <table class="gt-table" data-gt-sort>
@@ -201,7 +203,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
           <ol class="gt-caption">{notes.map((n, i) => <li id={`mv-note-${i + 1}`}>{n}</li>)}</ol>
         </div>
       )}
-      <SourceLine source={p.source} parts={[yearsText]} updated={updated} />
+      <SourceLine source={p.source} parts={[yearsText]} updated={updated} updatedLabel="Fetched" after={after} />
     </div>
     <aside class="gt-mvbelow__side">
       <h2 class="gt-label">{T.related}</h2>

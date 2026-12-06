@@ -225,6 +225,14 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(HUB_TEXT.mineralsSub(2025)).toBe('Share of world mine output and primary gallium production, 2025');
   });
 
+  it('links each mineral to its USGS chapter and its edition’s data release', async () => {
+    const { chapterUrl, dataReleaseUrl } = await import('../../src/lib/minerals.ts');
+    expect(chapterUrl('lithium', 2026)).toBe('https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf');
+    expect(chapterUrl('palladium', 2026)).toBe('https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf');
+    expect(chapterUrl('rare-earths', 2026)).toBe('https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-rare-earths.pdf');
+    expect(dataReleaseUrl(2026)).toBe('https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release');
+  });
+
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
     expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
     expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);
@@ -346,7 +354,8 @@ describe('layer files', () => {
     const tagged = Object.keys(L.data[i].v).find((id) => L.data[i].v[id][3]) ?? 'AUS';
     const html = previousHtml(L, i, tagged, 'Lithium', '12% of world mine production, 2025', 'On the layer you had before');
     expect(html).toContain('<b>Lithium:</b> 12% of world mine production, 2025');
-    expect(html).toContain(`<p class="gt-source"><span>${L.source}</span></p>`);
+    // The credit's name links to USGS's page (src/lib/source-links.ts), the edition after it.
+    expect(html).toContain('<p class="gt-source"><span><a href="https://www.usgs.gov/centers/national-minerals-information-center/mineral-commodity-summaries" rel="noopener">USGS Mineral Commodity Summaries</a> 2026</span></p>');
     if (L.data[i].v[tagged][3]) expect(html).toContain(L.tags[L.data[i].v[tagged][3] as keyof typeof L.tags]);
   });
 

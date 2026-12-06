@@ -118,6 +118,10 @@ export const MINERALS_VIEW = {
   /** What the tonnes count, beside the world total and the table's units: "rare-earth-oxide equivalent", "lithium content". */
   contentOf: (basis: string) => basis[0].toUpperCase() + basis.slice(1),
   /** The table's year column when USGS's world figure for the year is an estimate: said once, not on every row. */
+  /** After the fetch date on a minerals source line: the chapter, the data release and the licence. */
+  chapterLink: (mineral: string) => `${mineral} chapter (PDF)`,
+  dataRelease: 'Data release',
+  licence: 'US Government work, public domain',
   yearEstimate: (year: number) => `${year} estimate`,
   worldRow: 'World',
   /** The row's own words under a table: USGS's note on "Other countries" when it is about production (gallium's capacity). */

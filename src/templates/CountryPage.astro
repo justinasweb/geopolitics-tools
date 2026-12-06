@@ -36,6 +36,7 @@ import {
 } from '../i18n/pages.en';
 import { countryModel, countrySources, DOSSIERS, MINERAL_SHARE, mineralsWithheld, type Figure } from '../lib/country';
 import { MINERAL_TEXT_NOTES } from '../i18n/map.en';
+import { mineralEdition } from '../lib/minerals';
 import { leadImports } from '../lib/dependence';
 import { dossierFor } from '../lib/dossier';
 import { creditName, data, refreshed, sourceName } from '../lib/data';
@@ -251,7 +252,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
 
         {(m.minerals.length > 0 || withheldMin.length > 0) && (
           <CpSection n={nMin} id="minerals" heading={COUNTRY_TEXT.mineralsHeading(Math.round(MINERAL_SHARE * 100))} find={m.summary.filter((s) => / (mines|produces) .*USGS/.test(s)).join(' ') || undefined}
-            source={{ source: sourceName('usgs-minerals'), parts: [`${mineralYear}${m.minerals.some((x) => x.estimated) ? ', estimated' : ''}`], updated: m.updated, status: m.minerals.some((x) => x.estimated) ? 'estimate' : undefined }}
+            source={{ source: sourceName('usgs-minerals'), parts: [`${mineralYear}${m.minerals.some((x) => x.estimated) ? ', estimated' : ''}`, `${mineralEdition()} edition`], updated: m.updated, status: m.minerals.some((x) => x.estimated) ? 'estimate' : undefined }}
             link={mineralView(m.minerals[0]?.id) ? { href: mineralView(m.minerals[0].id)!, label: COUNTRY_TEXT.mineralsLink } : undefined}>
             <ol class="gt-bars gt-bars--tight gt-cpbars" aria-label={COUNTRY_TEXT.mineralsBars(subject, mineralYear!)}>
               {m.minerals.map((x) => (

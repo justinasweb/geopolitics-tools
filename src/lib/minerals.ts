@@ -32,6 +32,13 @@ const count = (v: number) => formatValue(v, { kind: 'count' }).replace(/ (m|bn)$
 /** A tonnage or weight, in full ("92,000"). */
 export const amount = (v: number) => new Intl.NumberFormat('en').format(v);
 
+/** The USGS chapter for a mineral in the edition's Mineral Commodity Summaries (pubs.usgs.gov), and the edition's data release. */
+const CHAPTER: Record<string, string> = { palladium: 'platinum-group', 'rare-earths': 'rare-earths', graphite: 'graphite' };
+export const chapterUrl = (id: string, edition: number) => `https://pubs.usgs.gov/periodicals/mcs${edition}/mcs${edition}-${CHAPTER[id] ?? id}.pdf`;
+export const dataReleaseUrl = (edition: number) => `https://www.usgs.gov/data/mineral-commodity-summaries-${edition}-data-release`;
+/** The edition of the minerals in this snapshot (2026), or 0 when there are none. */
+export const mineralEdition = () => editionData() ?? 0;
+
 export interface MineralPage {
   id: string;
   /** "Lithium", "Rare earths": the name at the start of a sentence or a title. */
