@@ -83,13 +83,12 @@ export function checkFlows(label: string, year: number, pairs: Pair[], productio
     .map((p) => `${label} ${year}: ${p.from} → ${p.to} ${n0(p.amount)} is more than ${p.from} produces and imports (${n0(production[p.from][year] + (imports.get(p.from) ?? 0))})`);
 }
 
-/** The exporter's production in `year` when a flow of `amount` is larger than it (oil, gas; same unit) and at least
- *  0.1% of world production, as checkFlows warns, else null. Malaysia → China crude, 2025: 1,300 kb/d against 513 kb/d
- *  produced; China's customs records the origin. Smaller flows from places that produce none are left unmarked. */
+/** The exporter's production in `year` when a flow of `amount` is larger than it (oil, gas; same unit), at any size, else
+ *  null (also when EIA has no production figure for the exporter). Malaysia → China crude, 2025: 1,300 kb/d against
+ *  513 kb/d produced; China's customs records the partner, not where the oil was produced. */
 export function overOutput(production: Record<string, Record<number, number>>, from: string, year: number, amount: number): number | null {
   const o = production[from]?.[year];
-  const world = Object.values(production).reduce((t, ys) => t + (ys[year] ?? 0), 0);
-  return o !== undefined && amount > o && amount >= world / 1000 ? o : null;
+  return o !== undefined && amount > o ? o : null;
 }
 
 const warned = new Set<string>();
