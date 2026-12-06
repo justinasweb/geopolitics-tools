@@ -1,6 +1,6 @@
 // The extras on the electricity views, from Ember (../adapters/ember.ts): each country's power mix in seven groups,
 // and the world mix, Ember's own World figure where the snapshot has it, else the countries listed added up.
-import { ember, GROUPS, partOf, type Group, type Measure, type Mix } from '../adapters/ember.ts';
+import { ember, GROUPS, groupShares, partOf, type Group, type Measure, type Mix } from '../adapters/ember.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseCsv } from '../../pipeline/lib/csv.ts';
@@ -43,8 +43,10 @@ export function worldShare(indicator: string, year: number): { value: number; ow
 }
 
 /** A mix's seven groups, largest first, with their shares; groups that generated nothing are left out. */
-export const groupsOf = (m: Mix) => GROUPS.map((g) => ({ group: g, twh: m.groups[g], share: m.total ? m.groups[g] / m.total : 0 }))
-  .filter((x) => x.twh > 0).sort((a, b) => b.twh - a.twh);
+export const groupsOf = (m: Mix) => {
+  const sh = groupShares(m);
+  return GROUPS.map((g) => ({ group: g, twh: m.groups[g], share: sh[g] })).filter((x) => x.share > 0).sort((a, b) => b.share - a.share);
+};
 
 /** A grid operator's own report for a country and year, where Ember's figures leave out most of a kind of plant
  *  (src/data/operator-reports.csv): the operator, the plants, its total and their generation, and where it says so. */

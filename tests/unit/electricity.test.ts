@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseEmber, partOf } from '../../src/adapters/ember.ts';
+import { groupShares, parseEmber, partOf, shareDiffs } from '../../src/adapters/ember.ts';
 
 // The electricity views and the Ember adapter, built from the sample file.
 process.env.GT_DATA = 'sample';
@@ -16,6 +16,31 @@ beforeAll(async () => {
 });
 
 const row = (series: string, twh: number, extra = {}) => ({ entity: 'France', entity_code: 'FRA', is_aggregate_entity: false, date: '2024', series, is_aggregate_series: false, generation_twh: twh, ...extra });
+
+describe('Ember adapter: precision on small systems', () => {
+  // Montserrat 2024: Ember rounds 0.004 TWh of solar to 0, and gives its own share, 17.35%.
+  const msr = (series: string, twh: number, pct: number) => row(series, twh, { entity: 'Montserrat', entity_code: 'MSR', share_of_generation_pct: pct });
+  const file = { data: [msr('Other fossil', 0.01, 86.76), msr('Solar', 0, 17.35), msr('Wind', 0, 0)] };
+  it('takes Ember’s own shares where the rows have them, not shares of rounded TWh', () => {
+    const m = parseEmber(file).mix.MSR[2024];
+    expect(partOf(m, 'lowcarbon')).toBeCloseTo(0.1735, 6);
+    expect(partOf(m, 'windsolar')).toBeCloseTo(0.1735, 6);
+    expect(groupShares(m).solar).toBeCloseTo(0.1735, 6);
+    expect(m.total).toBeCloseTo(0.01, 6);
+  });
+  it('falls back to the TWh for rows without shares', () => {
+    const m = parseEmber({ data: [row('Coal', 3), row('Solar', 1)] }).mix.FRA[2024];
+    expect(partOf(m, 'lowcarbon')).toBeCloseTo(0.25, 6);
+  });
+  it('lists the place-years where the two differ by more than a point', () => {
+    const d = shareDiffs(parseEmber(file), 1);
+    const low = d.filter((x) => x.measure === 'lowcarbon');
+    expect(low).toHaveLength(1);
+    expect(low[0]).toMatchObject({ id: 'MSR', year: 2024, ours: 0 });
+    expect(low[0].ember).toBeCloseTo(0.1735, 6);
+    expect(shareDiffs(parseEmber({ data: [row('Coal', 3, { share_of_generation_pct: 75 }), row('Solar', 1, { share_of_generation_pct: 25 })] }), 1)).toEqual([]);
+  });
+});
 
 describe('Ember adapter', () => {
   it('adds the nine series into seven groups and works out shares itself', () => {
