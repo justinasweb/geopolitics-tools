@@ -84,7 +84,7 @@ export const CHAINS_TEXT = {
   latestYear: (period: string) => `${period}, latest available`,
   latestReported: (period: string) => `${period}, ${DEP_TEXT.mostReported}`,
   /** FAOSTAT's trade matrix lags its production and trade totals (2023 against 2024): the label says which it is. */
-  latestMatrix: (period: string) => `Trade between countries: ${period}, the latest FAOSTAT has published`,
+  latestMatrix: (period: string) => `Trade between countries: ${period}, the latest year most importers have reported`,
   latestPeriod: (period: string) => `${period}, latest five years available`,
   focus: 'Focus a country',
   focusHint: 'Type a country',

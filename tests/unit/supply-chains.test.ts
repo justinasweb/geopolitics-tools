@@ -76,7 +76,7 @@ describe('Supply chains model', () => {
 describe('Supply chains markup', () => {
   it('labels the year as the latest available, FAOSTAT’s as its trade between countries, and five-year totals as such', () => {
     // FAOSTAT's matrix lags its trade totals (2023 against 2024), so its year says what it is.
-    expect(periodLabel(chain)).toBe('Trade between countries: 2023, the latest FAOSTAT has published');
+    expect(periodLabel(chain)).toBe('Trade between countries: 2023, the latest year most importers have reported');
     expect(periodLabel({ ...chain, src: 'comtrade' })).toBe('2023, latest available');
     expect(periodLabel({ ...chain, period: '2021–2025' })).toBe('2021–2025, latest five years available');
     expect(ledeOf(chain)).toBe('In the FAOSTAT flows for 2023, Russia, CAN and AUS ship the most wheat.');
