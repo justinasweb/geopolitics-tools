@@ -122,9 +122,11 @@ export const ENERGY_TEXT = {
   /** Oil flows into the United States: EIA's imports by country of origin, not UN Comtrade's tonnes (withUsImports). */
   usImports: 'Flows into the United States are EIA’s crude oil imports by country of origin, in barrels a day.',
   /** How the other crude flows become barrels, on the oil map, the oil supply chain and Methodology. */
-  crudeTonnes: 'Converted from tonnes at an average 7.33 barrels a tonne; heavy crudes (Canada, Venezuela) hold fewer barrels a tonne, so their flows read up to about 15% high.',
+  crudeTonnes: 'Converted from tonnes at the Energy Institute’s world average of 7.33 barrels a tonne. Heavier crude holds fewer barrels a tonne, so its flows read high, by about 8% for Canadian heavy blends and over 15% for extra-heavy crude such as Venezuela’s.',
   /** Beside a flow in a table whose amount is EIA's US crude imports. */
   usMark: 'EIA’s figure',
+  /** Beside a crude flow whose amount is UN Comtrade's tonnes (the exporter's report too), not EIA's barrels. */
+  convertedMark: 'converted from tonnes',
   /** After EIA's name in the oil supply chain's source line, and its credit there when some flows are EIA's. */
   usSource: 'flows into the United States',
   withEia: (credit: string) => `${credit} and EIA`,

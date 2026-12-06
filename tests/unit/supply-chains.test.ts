@@ -246,7 +246,7 @@ describe('UN Comtrade’s flows', () => {
     expect(ENERGY_TEXT.overOutput('gas', 'France', 'Belgium', 2025, '0.019 bcm')).toBe('Belgium’s customs records France as the partner for more than France’s own gas output in 2025 (0.019 bcm, EIA). Where the gas was produced is not shown in this data.');
     expect(ENERGY_TEXT.overOutput('oil', 'the Netherlands', 'Belgium', 2025, '21k b/d')).toMatch(/^Belgium’s customs records the Netherlands as the partner for more than the Netherlands’ own crude output/);
     const c = { ...chain, key: 'oil', src: 'comtrade', over: { 'RUS>TUR': note } };
-    expect(tableHtml(c, { country: '' })).toContain(`TUR<span class="gt-caption gt-flowmark">${note}</span>`);
+    expect(tableHtml(c, { country: '' })).toContain(`TUR<span class="gt-caption gt-flowmark">converted from tonnes</span><span class="gt-caption gt-flowmark">${note}</span>`);
   });
 });
 

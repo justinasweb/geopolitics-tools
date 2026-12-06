@@ -285,7 +285,7 @@ describe('crude flows into the United States', () => {
 
   it('says how crude flows become barrels, and when the US flows are EIA\'s', () => {
     const line = (us: boolean) => ENERGY_TEXT.caveats('oil', 'trade', 2025, [], false, us).join(' ');
-    expect(line(false)).toContain('Converted from tonnes at an average 7.33 barrels a tonne; heavy crudes (Canada, Venezuela) hold fewer barrels a tonne, so their flows read up to about 15% high.');
+    expect(line(false)).toContain('Converted from tonnes at the Energy Institute’s world average of 7.33 barrels a tonne. Heavier crude holds fewer barrels a tonne, so its flows read high, by about 8% for Canadian heavy blends and over 15% for extra-heavy crude such as Venezuela’s.');
     expect(line(false)).not.toContain('EIA’s crude oil imports');
     expect(line(true)).toContain('Flows into the United States are EIA’s crude oil imports by country of origin, in barrels a day.');
     expect(ENERGY_TEXT.sourceFlows('oil', true)).toBe('UN Comtrade, imports by partner (HS 2709); EIA, US crude oil imports by country of origin');
