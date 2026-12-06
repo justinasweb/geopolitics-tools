@@ -112,6 +112,8 @@ export const MINERALS_VIEW = {
   notes: 'Notes from USGS',
   noteYear: (year: number, note: string) => `${year}: ${note}`,
   estTitle: 'USGS estimate',
+  /** The table's year column when USGS's world figure for the year is an estimate: said once, not on every row. */
+  yearEstimate: (year: number) => `${year} estimate`,
   worldRow: 'World',
   /** The row's own words under a table: USGS's note on "Other countries" when it is about production (gallium's capacity). */
   otherNote: (note: string) => `Other countries: ${note}`,

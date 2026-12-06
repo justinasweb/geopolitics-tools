@@ -195,6 +195,17 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(by('gallium').byYear[2025].other.note).toMatch(/production capacity/);
   });
 
+  it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
+    expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
+    expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);
+    expect(p('graphite', 'RUS', 2024)!.estimated).toBe(true);
+    expect(p('nickel', 'CHN', 2024)!.estimated).toBe(true);
+    expect(p('nickel', 'IDN', 2024)!.estimated).toBe(false);
+    // The year's own flag is the world row's: 2024 is not an estimate for these, 2025 is.
+    expect(by('nickel').byYear[2024].estimated).toBe(false);
+    expect(by('nickel').byYear[2025].estimated).toBe(true);
+  });
+
   it('says what the world total leaves out from USGS’s own note, for any mineral that has one', () => {
     expect(excludesNote(by('lithium').byYear[2025])).toBe('USGS excludes US output');
     expect(excludesNote(by('cobalt').byYear[2025])).toBeNull();

@@ -46,6 +46,9 @@ const worldNote = w.length && y.world
   ? T.worldExcludes(w.map(nameOf).join(' and '), [y, prev].filter(Boolean).map((x) => `${amount(x!.world!)} ${p.unit} in ${x!.year}`).join(', '))
   : '';
 const est = (yr: number) => p.estimated.includes(yr);
+// "estimate" is said once for a year USGS's world figure is an estimate (headline, table head, legend); a single figure
+// USGS estimates in a year that is not gets its own small "e".
+const eMark = (x: { estimated: boolean } | undefined, Y: typeof y | null) => Boolean(x?.estimated && Y && !Y.estimated);
 
 // The table: every producer of the latest year, with the year before and the change.
 const prevOf = (place: string | null, label: string) => prev?.producers.find((q) => (place ? q.place === place : q.label === label));
@@ -152,21 +155,21 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
       <h2 class="gt-h2" id="table">{T.all}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:none" tabindex="0" role="region" aria-label={T.tableLabel(p.title)}>
         <table class="gt-table" data-gt-sort>
-          <caption class="gt-caption">{T.caption(unitWord, p.basis, rows.some(({ x, q }) => x.estimated || q?.estimated), worldNote, p.revisions)}</caption>
+          <caption class="gt-caption">{T.caption(unitWord, p.basis, rows.some(({ x, q }) => eMark(x, y) || eMark(q, prev)), worldNote, p.revisions)}</caption>
           <thead><tr>
             <th scope="col" data-key="n"><button type="button">{T.country}</button></th>
-            <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{y.year}</button></th>
+            <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{y.estimated ? T.yearEstimate(y.year) : y.year}</button></th>
             <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{T.share}</button></th>
-            {prev && <th scope="col" class="n" data-key="q" data-type="num"><button type="button">{prev.year}</button></th>}
+            {prev && <th scope="col" class="n" data-key="q" data-type="num"><button type="button">{prev.estimated ? T.yearEstimate(prev.year) : prev.year}</button></th>}
             {prev && <th scope="col" class="n" data-key="c" data-type="num"><button type="button">{T.change2}</button></th>}
           </tr></thead>
           <tbody>
             {rows.map(({ x, q, ch, marks }) => (
               <tr data-place={x.place ?? undefined}>
                 <th scope="row">{x.place && countryHref(x.place) ? <a href={countryHref(x.place)}>{nameOf(x)}</a> : nameOf(x)}{marks.map((n) => <sup class="gt-fn"><a href={`#mv-note-${n}`} aria-label={`${T.notes} ${n}`}>{n}</a></sup>)}</th>
-                {x.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : <td class="n" data-v={x.value}>{amount(x.value!)}{x.estimated && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td>}
+                {x.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : <td class="n" data-v={x.value}>{amount(x.value!)}{eMark(x, y) && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td>}
                 {x.share === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={x.share}>{shareLabel(x, shareExact)}</td>}
-                {prev && (q?.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : q?.value != null ? <td class="n" data-v={q.value}>{amount(q.value)}{q.estimated && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td> : <td class="n gt-na" data-v="">–</td>)}
+                {prev && (q?.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : q?.value != null ? <td class="n" data-v={q.value}>{amount(q.value)}{eMark(q, prev) && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td> : <td class="n gt-na" data-v="">–</td>)}
                 {prev && (ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{ch > 0 ? '+' : ch < 0 ? '−' : ''}{new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(ch * 100))}%</span></td>)}
               </tr>
             ))}
