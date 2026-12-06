@@ -7,7 +7,7 @@ import { FLOW_TEXT } from '../i18n/en.ts';
 import { DEP_TEXT, SOURCE_SHORT, inSentence } from '../i18n/pages.en.ts';
 import { CHAIN_TEXT, GAS_SPLIT, chainTitle } from '../i18n/supply-chains.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
-import { amount as energyAmount, gasLeftOutLines, gasNotShown } from './energy.ts';
+import { amount as energyAmount, gasLeftOutLines, gasNotShown, overFull } from './energy.ts';
 import { licenceOf, refreshed, shared, sourceName } from './data.ts';
 import { place } from './places.ts';
 import { countryHref, paths } from './routes.ts';
@@ -74,8 +74,9 @@ export function chainOf(key: string): Chain {
   const via = f.pairs.filter((p) => p.via === 'eia').map((p) => DEP_TEXT.flow(places[p.from].n, places[p.to].n));
   const full = fullOf(key, Number(f.period), Object.keys(places));
   const fuel = key === 'oil' || key === 'gas' ? key : null;
-  const over = Object.fromEntries(fuel ? f.pairs.filter((p) => p.output !== undefined).map((p) => [`${p.from}>${p.to}`,
-    ENERGY_TEXT.overOutput(fuel, inSentence(places[p.from].n), inSentence(places[p.to].n), Number(f.period), energyAmount(fuel, 'production', p.output!), p.mirror === true)]) : []);
+  // Flows over their exporter's own output: the sentence on the largest, '' (a tag) on the rest.
+  const over = Object.fromEntries(fuel ? f.pairs.flatMap((p, rank) => (p.output === undefined ? [] : [[`${p.from}>${p.to}`,
+    overFull(fuel, p.amount, p.output, rank) ? ENERGY_TEXT.overOutput(fuel, inSentence(places[p.from].n), inSentence(places[p.to].n), Number(f.period), energyAmount(fuel, 'production', p.output), p.mirror === true) : '']])) : []);
   const notShown = key === 'gas' ? [ENERGY_TEXT.notShown(...Object.values(gasNotShown(Number(f.period))) as [string[], string[]]), ...gasLeftOutLines(Number(f.period))].filter(Boolean).join(' ') || null : null;
   // Gas: each pair's pipeline gas and LNG apart; the part that is the exporter's report is named where the other is not.
   const fmt = (v: number) => new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);

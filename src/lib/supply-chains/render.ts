@@ -211,7 +211,13 @@ export function tableHtml(c: Chain, s: State): string {
   // A flow that is the exporter's report says so under the importer, as the coverage line counts them.
   const marked = new Set(c.mirror ?? []);
   const mark = (f: string, t: string) => (marked.has(DEP_TEXT.flow(c.places[f]?.n ?? f, c.places[t]?.n ?? t)) ? `<span class="gt-caption gt-flowmark">${esc(DEP_TEXT.flowMark)}</span>` : '');
-  const over = (f: string, t: string) => (c.over?.[`${f}>${t}`] ? `<span class="gt-caption gt-flowmark">${esc(c.over[`${f}>${t}`])}</span>` : '');
+  // Over the exporter's own output: the sentence on the largest, a tag on the rest (one note under the table).
+  const over = (f: string, t: string) => {
+    const o = c.over?.[`${f}>${t}`];
+    if (o === undefined) return '';
+    return o ? `<span class="gt-caption gt-flowmark">${esc(o)}</span>` : `<span class="gt-flowmark" title="${esc(ENERGY_TEXT.overTag.text)}">${ENERGY_TEXT.overTag.mark}<span class="gt-vh"> ${esc(ENERGY_TEXT.overTag.text)}</span></span>`;
+  };
+  const tagged = rows.some(([f, t]) => c.over?.[`${f}>${t}`] === '');
   const eia = new Set(c.via ?? []);
   const via = (f: string, t: string) => (eia.has(DEP_TEXT.flow(c.places[f]?.n ?? f, c.places[t]?.n ?? t)) ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.usMark)}</span>` : c.key === 'oil' && c.src === 'comtrade' ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.convertedMark)}</span>` : '');
   const split = (f: string, t: string) => (c.split?.[`${f}>${t}`] ? `<span class="gt-caption gt-flowmark">(${esc(c.split[`${f}>${t}`])})</span>` : '');
@@ -219,6 +225,7 @@ export function tableHtml(c: Chain, s: State): string {
   return `<div class="gt-tablewrap" style="--gt-table-h:360px" tabindex="0" role="region" aria-label="${esc(T.tableLabel(c.label))}">`
     + `<table class="gt-table" data-gt-sort><caption class="gt-caption">${esc(T.tableCaption(w.unit, c.period, rows.length))}</caption>`
     + `<thead><tr>${th('from', sd.from)}${th('to', sd.to)}${th('v', c.count ? w.amount : c.key === 'gas' ? GAS_SPLIT.head : `${w.amount}, ${w.short}`, true, true)}</tr></thead><tbody>${body}</tbody></table></div>`
+    + (tagged ? `<p class="gt-caption">${esc(ENERGY_TEXT.overShared)}</p>` : '')
     + (c.csv ? `<button class="gt-btn gt-btn--quiet gt-showall" type="button" data-sk-csv>${ICON.download}${esc(T.download)}</button>` : `<p class="gt-caption">${esc(T.noDownload(c.credit))}</p>`);
 }
 

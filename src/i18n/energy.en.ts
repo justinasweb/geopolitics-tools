@@ -146,6 +146,13 @@ export const ENERGY_TEXT = {
     const parts = [...(pipe.length ? [`${list(pipe)} pipeline gas`] : []), ...(lng.length ? [`${list(lng)} LNG`] : [])];
     return parts.length ? `Not shown: ${parts.join('; ')}. UN Comtrade has records of these flows, but only with estimated weights, which this site does not use.` : null;
   },
+  /** A flow larger than its exporter's own output that year (EIA) is marked with a short tag; the full sentence is only
+   *  on the largest of them (OVER_FULL in src/lib/energy.ts). */
+  overTag: { mark: '†', text: 'more than its own output' },
+  /** The one note under a table with tags. */
+  overShared: '†: the flow is larger than the exporter’s own output that year (EIA). Customs records the trade partner; where the oil or gas was produced is not shown in this data.',
+  /** On a country page's source line: the tagged flows by name, with the same note. */
+  overShort: (flows: string[]) => `Larger than the exporter’s own output that year (EIA): ${list(flows)}. Customs records the trade partner; where the oil or gas was produced is not shown in this data.`,
   /** On a flow larger than its exporter's own output that year (EIA). Customs records a partner, not where the fuel was
    *  produced: the importer's report names the exporter as the origin, the exporter's report (mirror) names the buyer. */
   overOutput: (fuel: FuelId, from: string, to: string, year: number, output: string, mirror = false) => {

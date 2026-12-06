@@ -11,7 +11,7 @@ import { shared } from './data.ts';
 import { place } from './places.ts';
 import { DEP_TEXT, RESOURCE_TEXT, SOURCE_SHORT, inSentence, onSupply } from '../i18n/pages.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
-import { amount as energyAmount, gasLeftOutLines, gasMissing } from './energy.ts';
+import { amount as energyAmount, gasLeftOutLines, gasMissing, overFull } from './energy.ts';
 import { coverBand, type CoverBand } from './dependencies/model.ts';
 
 export const RESOURCES = ['oil', 'gas', 'wheat', 'maize', 'rice', 'soy', 'potash', 'phosphate', 'arms', 'chips'] as const;
@@ -183,8 +183,12 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
     // Oil and gas: a shown flow larger than its exporter's own output that year gets its note.
     if (resource === 'oil' || resource === 'gas') {
       const name = (x: string) => inSentence(place(x)?.name ?? x);
-      const over = f.pairs.filter((p) => p.output !== undefined && shown(p))
-        .map((p) => ENERGY_TEXT.overOutput(resource, name(p.from), name(p.to), Number(f.period), energyAmount(resource, 'production', p.output!), p.mirror === true));
+      const ranked = f.pairs.map((p, rank) => ({ p, rank })).filter(({ p }) => p.output !== undefined && shown(p));
+      const full = ranked.filter(({ p, rank }) => overFull(resource, p.amount, p.output!, rank));
+      const over = full.map(({ p }) => ENERGY_TEXT.overOutput(resource, name(p.from), name(p.to), Number(f.period), energyAmount(resource, 'production', p.output!), p.mirror === true));
+      // The others are named together, with the note a table's tag stands for.
+      const short = ranked.filter((x) => !full.includes(x));
+      if (short.length) over.push(ENERGY_TEXT.overShort(short.map(({ p }) => DEP_TEXT.flow(place(p.from)?.name ?? p.from, place(p.to)?.name ?? p.to))));
       if (over.length) row.partnersFrom.over = over;
     }
     // Gas rows left out by name (Colombia's LNG recorded as from Tanzania) are named on the importer's row.

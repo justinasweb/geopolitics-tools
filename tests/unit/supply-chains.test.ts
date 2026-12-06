@@ -251,6 +251,25 @@ describe('UN Comtrade’s flows', () => {
   });
 });
 
+describe('flows over their exporter’s own output', () => {
+  it('get the full sentence only in the top 20 and 1 bcm or 20 kb/d over; the rest a tag and one note', async () => {
+    const { overFull, OVER_FULL } = await import('../../src/lib/energy.ts');
+    expect(OVER_FULL).toEqual({ oil: 20, gas: 1 });
+    expect(overFull('gas', 3.73, 0.008, 3)).toBe(true);
+    expect(overFull('gas', 0.9, 0, 3)).toBe(false);
+    expect(overFull('gas', 5, 0, 20)).toBe(false);
+    expect(overFull('oil', 38.4, 30, 0)).toBe(false);
+    expect(overFull('oil', 1300, 513, 0)).toBe(true);
+    const { ENERGY_TEXT } = await import('../../src/i18n/energy.en.ts');
+    expect(ENERGY_TEXT.overTag).toEqual({ mark: '†', text: 'more than its own output' });
+    expect(ENERGY_TEXT.overShared).toBe('†: the flow is larger than the exporter’s own output that year (EIA). Customs records the trade partner; where the oil or gas was produced is not shown in this data.');
+    const c = { ...chain, key: 'oil', src: 'comtrade', over: { 'RUS>TUR': '' } };
+    const html = tableHtml(c, { country: '' });
+    expect(html).toContain('TUR<span class="gt-caption gt-flowmark">converted from tonnes</span><span class="gt-flowmark" title="more than its own output">†<span class="gt-vh"> more than its own output</span></span>');
+    expect(html).toContain(ENERGY_TEXT.overShared);
+  });
+});
+
 describe('gas supply chain rows', () => {
   it('give the pipeline gas and LNG apart, naming the exporter’s report only where the parts differ', async () => {
     const { GAS_SPLIT } = await import('../../src/i18n/supply-chains.en.ts');

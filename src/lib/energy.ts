@@ -119,11 +119,17 @@ export function gasMissing(year: number, id: string, buyers = false): string[] {
     .sort((a, b) => b.amount - a.amount).map((f) => DEP_TEXT.flow(nameOf(f.from), nameOf(f.to)));
 }
 
-/** A flow larger than its exporter's own output in the flow's year (EIA; overOutput), as the note on it says; else null. */
-export function overNote(p: EnergyPage, f: EnergyPage['flows'][number]): string | null {
+/** The size at which a flow over its exporter's output gets the full sentence, not only the tag: the excess in the
+ *  fuel's unit (kb/d, bcm), for a flow in the top TOP_FLOWS. */
+export const OVER_FULL = { oil: 20, gas: 1 };
+export const overFull = (fuel: FuelId, amount: number, output: number, rank: number) => rank < TOP_FLOWS && amount - output >= OVER_FULL[fuel];
+
+/** A flow larger than its exporter's own output in the flow's year (EIA; overOutput): `full` is the sentence for the
+ *  largest, else it carries the tag; null when it is not over. `rank`: its place among the flows, largest first. */
+export function overNote(p: EnergyPage, f: EnergyPage['flows'][number], rank = 0): { full: string | null } | null {
   const o = overOutput(p.data.production, f.from, f.year, f.amount);
   if (o === null) return null;
-  return ENERGY_TEXT.overOutput(p.fuel, inSentence(nameOf(f.from)), inSentence(nameOf(f.to)), f.year, amount(p.fuel, 'production', o), 'mirror' in f && f.mirror === true);
+  return { full: overFull(p.fuel, f.amount, o, rank) ? ENERGY_TEXT.overOutput(p.fuel, inSentence(nameOf(f.from)), inSentence(nameOf(f.to)), f.year, amount(p.fuel, 'production', o), 'mirror' in f && f.mirror === true) : null };
 }
 
 /** The lines naming gas rows left out by name (LEFT_OUT) in `year`, for one importer or all. */
