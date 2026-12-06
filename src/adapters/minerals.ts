@@ -89,7 +89,8 @@ export function cleanNote(n: string | undefined): string | null {
  */
 export function basisOf(otherNotes: string | undefined): string | null {
   const m = /\(Data in [^,]+?(?:, (.+?))?,? unless otherwise specified\)/i.exec(otherNotes ?? '');
-  return m?.[1]?.replace(/\s*\([A-Z]+\)/g, '').trim() || null;
+  // "rare-earth-oxide equivalent" reads "rare-earth oxide equivalent".
+  return m?.[1]?.replace(/\s*\([A-Z]+\)/g, '').replace(/rare-earth-oxide/i, 'rare-earth oxide').trim() || null;
 }
 
 /** The sentences of the chapter's notes that say 2024 production was revised. */
@@ -166,7 +167,7 @@ function buildYear(label: string, rows: Row[], year: string, prevYear: string | 
   };
 }
 
-function buildMineral(label: string, rows: Row[], statistic: string): Mineral {
+function buildMineral(label: string, rows: Row[], statistic: string, metal?: string): Mineral {
   const years = [...new Set(rows.map((r) => r.Year))].filter(Boolean).sort();
   const byYear: Record<number, MineralYear> = {};
   years.forEach((y, i) => { byYear[Number(y)] = buildYear(label, rows, y, i > 0 ? years[i - 1] : null); });
@@ -177,7 +178,9 @@ function buildMineral(label: string, rows: Row[], statistic: string): Mineral {
   const notes = rows.find((r) => r['Other notes'])?.['Other notes'];
   return {
     ...byYear[Number(years.at(-1))], years: years.map(Number), byYear, history,
-    measure: /^primary/i.test(statistic) ? 'primary' : 'mine', basis: basisOf(notes), revisions: revisionsOf(notes),
+    measure: /^primary/i.test(statistic) ? 'primary' : 'mine',
+    // A chapter on a group (platinum-group metals) counts the group's content; the series is one metal's: "palladium content".
+    basis: (basisOf(notes) ?? null)?.replace(/^platinum-group-metal content$/i, `${(metal ?? label).toLowerCase()} content`) ?? null, revisions: revisionsOf(notes),
   };
 }
 
@@ -208,7 +211,7 @@ export function parseMinerals(text: string): Mineral[] {
     // Some chapters split one statistic by detail (platinum-group metals → Palladium, Platinum).
     const details = [...new Set(prod.map((r) => r.Statistics_detail).filter((d) => !isEstimateMarker(d)))];
     if (details.length > 1) {
-      for (const d of details) all.push(buildMineral(lower.includes(d.toLowerCase()) ? d : `${commodity}: ${d}`, prod.filter((r) => r.Statistics_detail === d), stat));
+      for (const d of details) all.push(buildMineral(lower.includes(d.toLowerCase()) ? d : `${commodity}: ${d}`, prod.filter((r) => r.Statistics_detail === d), stat, d));
     } else all.push(buildMineral(commodity, prod, stat));
   }
   const usable = all.filter((x) => x.producers.length >= 2);

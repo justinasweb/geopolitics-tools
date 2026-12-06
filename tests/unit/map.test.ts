@@ -266,11 +266,19 @@ describe('USGS minerals, real format (MCS 2026)', () => {
   it('says what is measured and what the tonnage counts', () => {
     expect(ms.filter((m) => m.measure === 'primary').map((m) => m.id)).toEqual(['gallium']);
     expect(Object.fromEntries(ms.map((m) => [m.id, m.basis]))).toEqual({
-      lithium: 'lithium content', cobalt: 'cobalt content', 'rare-earths': 'rare-earth-oxide equivalent', gallium: 'gallium content',
-      graphite: null, nickel: 'nickel content', palladium: 'platinum-group-metal content', tungsten: 'tungsten content',
+      lithium: 'lithium content', cobalt: 'cobalt content', 'rare-earths': 'rare-earth oxide equivalent', gallium: 'gallium content',
+      graphite: null, nickel: 'nickel content', palladium: 'palladium content', tungsten: 'tungsten content',
     });
     expect(by('nickel').revisions).toBe('Production in 2024 for Canada was revised significantly based on a Government report.');
     expect(by('gallium').revisions).toBeNull();
+  });
+
+  it('writes the table’s units with what they count, and keeps China’s rare-earth quota note with China', async () => {
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.caption('Kilograms', 'palladium content', false, '', null)).toBe('Kilograms of palladium contained in mine production, as USGS reports it.');
+    expect(MINERALS_VIEW.caption('Tonnes', 'rare-earth oxide equivalent', false, '', null)).toBe('Tonnes of mine production, in rare-earth oxide equivalent, as USGS reports it.');
+    expect(MINERALS_VIEW.caption('Tonnes', null, false, '', null)).toBe('Tonnes of mine production, as USGS reports it.');
+    expect(p('rare-earths', 'CHN', 2024)!.note).toBe('Production quota; does not include undocumented production.');
   });
 
   it('keeps the notes on single figures, without the estimate marker', () => {

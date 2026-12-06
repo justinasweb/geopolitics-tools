@@ -62,7 +62,7 @@ const rows = y.producers.map((x) => {
     if (!notes.includes(n)) notes.push(n);
     return notes.indexOf(n) + 1;
   });
-  return { x, q, ch, marks };
+  return { x, q, ch, marks, said: said.filter((n): n is string => Boolean(n)) };
 });
 const related = [
   ...listed(y).slice(0, 3).filter((x) => x.place && countryHref(x.place)).map((x) => ({ href: countryHref(x.place!)!, name: nameOf(x), note: T.countryPage })),
@@ -106,6 +106,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
                 <div class="gt-pkf">
                   <span class="gt-pkf__label">{T.worldLabel}</span>
                   <span class="gt-pkf__num">{amount(Y.world)}<small>{p.unit}</small></span>
+                  {p.basis && <span class="gt-caption">{T.contentOf(p.basis)}</span>}
                   <span class="gt-pkf__meta">
                     {ch !== null && Y.worldPrev && <span class="gt-kf__change"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{Math.abs(ch) < 0.005 ? T.sameAs(yr - 1) : T.change(formatShare(Math.abs(ch)), ch > 0, yr - 1, `${amount(Y.worldPrev)} ${p.unit}`)}</span>}
                     {Y.estimated && <StatusTag status="estimate" small />}
@@ -164,9 +165,9 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
             {prev && <th scope="col" class="n" data-key="c" data-type="num"><button type="button">{T.change2}</button></th>}
           </tr></thead>
           <tbody>
-            {rows.map(({ x, q, ch, marks }) => (
+            {rows.map(({ x, q, ch, marks, said }) => (
               <tr data-place={x.place ?? undefined}>
-                <th scope="row">{x.place && countryHref(x.place) ? <a href={countryHref(x.place)}>{nameOf(x)}</a> : nameOf(x)}{marks.map((n) => <sup class="gt-fn"><a href={`#mv-note-${n}`} aria-label={`${T.notes} ${n}`}>{n}</a></sup>)}</th>
+                <th scope="row">{x.place && countryHref(x.place) ? <a href={countryHref(x.place)}>{nameOf(x)}</a> : nameOf(x)}{marks.map((n) => <sup class="gt-fn"><a href={`#mv-note-${n}`} aria-label={`${T.notes} ${n}`}>{n}</a></sup>)}{said.map((n) => <small class="gt-caption" style="display:block;font-weight:400">{n}</small>)}</th>
                 {x.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : <td class="n" data-v={x.value}>{amount(x.value!)}{eMark(x, y) && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td>}
                 {x.share === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={x.share}>{shareLabel(x, shareExact)}</td>}
                 {prev && (q?.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : q?.value != null ? <td class="n" data-v={q.value}>{amount(q.value)}{eMark(q, prev) && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td> : <td class="n gt-na" data-v="">–</td>)}

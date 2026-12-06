@@ -111,10 +111,12 @@ export const MINERALS_VIEW = {
   all: 'All producers',
   tableLabel: (mineral: string) => `${mineral} mine production by country`,
   caption: (unit: string, basis: string | null, est: boolean, world: string, revisions: string | null) =>
-    `${unit}${basis ? ` (${basis})` : ''} of mine production, as USGS reports it.${est ? ' e: USGS estimate.' : ''}${world ? ` ${world}` : ''}${revisions ? ` USGS notes: ${revisions}` : ''}`,
+    `${basisedUnit(unit, basis)}, as USGS reports it.${est ? ' e: USGS estimate.' : ''}${world ? ` ${world}` : ''}${revisions ? ` USGS notes: ${revisions}` : ''}`,
   notes: 'Notes from USGS',
   noteYear: (year: number, note: string) => `${year}: ${note}`,
   estTitle: 'USGS estimate',
+  /** What the tonnes count, beside the world total and the table's units: "rare-earth-oxide equivalent", "lithium content". */
+  contentOf: (basis: string) => basis[0].toUpperCase() + basis.slice(1),
   /** The table's year column when USGS's world figure for the year is an estimate: said once, not on every row. */
   yearEstimate: (year: number) => `${year} estimate`,
   worldRow: 'World',
@@ -172,7 +174,7 @@ export const PRIMARY_VIEW: typeof MINERALS_VIEW = {
   mapLabel: (mineral: string, year: number, top: string) => `World map: share of world primary ${mineral} production, ${year}. ${top}. The same figures are in the table below.`,
   tableLabel: (mineral: string) => `${mineral} primary production by country`,
   caption: (unit: string, basis: string | null, est: boolean, world: string, revisions: string | null) =>
-    V.caption(unit, basis, est, world, revisions).replace(' of mine production,', ' of primary production,'),
+    V.caption(unit, basis, est, world, revisions).replace('mine production', 'primary production'),
   total: (world: string, unit: string, mineral: string, basis: string | null, year: number, change: string | null, estimated: boolean) =>
     V.total(world, unit, `primary ${mineral}`, basis, year, change, estimated).replace('The world mined', 'The world produced'),
   topPart: (name: string, value: string, unit: string, share: string, first: boolean) => `${name} ${first ? 'produced ' : ''}${value} ${unit} (${share})`,
@@ -210,6 +212,13 @@ export const PANEL_TEXT = {
   partnersCaption: 'Refugees, asylum seekers and others in need of international protection, as UNHCR counts them',
   ofTotal: (share: string) => `${share} of the total`,
   morePartners: (n: number) => `and ${n} more`,
+};
+
+/** The table's unit and what it counts: "Kilograms of palladium contained in mine production" for a content basis,
+ *  "Tonnes of mine production, in rare-earth oxide equivalent" for another, plain "Tonnes of mine production". */
+const basisedUnit = (unit: string, basis: string | null) => {
+  const content = basis ? /^(.+) content$/i.exec(basis) : null;
+  return content ? `${unit} of ${content[1]} contained in mine production` : `${unit} of mine production${basis ? `, in ${basis}` : ''}`;
 };
 
 /** What "primary gallium" is: USGS counts low-purity gallium recovered while ore is processed, not mined output. */

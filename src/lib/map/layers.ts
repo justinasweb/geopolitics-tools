@@ -181,16 +181,21 @@ function otherMinerals(p: MineralPage): Record<string, PanelBlock[]> {
 }
 
 /**
- * The place notes plus USGS's own note on a place's figure, when it says the same in every year the place is listed
- * (the layer's notes are not per year; a note on one year only is in the table under the map).
+ * The place notes plus USGS's own notes on a place's figure. A note USGS gives in every year the place is listed reads
+ * as it is; one it gives in some years only says which ("2024: Production quota; …"), so it still shows when China is
+ * selected or hovered, though the layer's notes are not per year.
  */
 function withSourceNotes(notes: Record<string, string>, p: MineralPage): Record<string, string> {
   const out = { ...notes };
-  const byPlace = new Map<string, (string | null)[]>();
-  for (const year of p.years) for (const x of p.byYear[year].producers) if (x.place) byPlace.set(x.place, [...(byPlace.get(x.place) ?? []), x.note]);
-  for (const [place, said] of byPlace) {
-    const n = said[0];
-    if (n && said.every((x) => x === n)) out[place] = out[place] ? `${out[place]} ${n}` : n;
+  const byPlace = new Map<string, Map<number, string | null>>();
+  for (const year of p.years) for (const x of p.byYear[year].producers) if (x.place) (byPlace.get(x.place) ?? byPlace.set(x.place, new Map()).get(x.place)!).set(year, x.note);
+  for (const [place, years] of byPlace) {
+    const distinct = [...new Set([...years.values()].filter((n): n is string => !!n))];
+    const said = distinct.map((n) => {
+      const ys = [...years].filter(([, v]) => v === n).map(([y]) => y);
+      return ys.length === years.size ? n : `${ys.join(', ')}: ${n}`;
+    }).join(' ');
+    if (said) out[place] = out[place] ? `${out[place]} ${said}` : said;
   }
   return out;
 }
