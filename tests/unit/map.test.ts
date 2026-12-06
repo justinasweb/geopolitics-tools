@@ -218,7 +218,7 @@ describe('USGS minerals, real format (MCS 2026)', () => {
   it('calls gallium primary, low-purity gallium recovered during ore processing, not mined', async () => {
     const { PRIMARY_GALLIUM, PRIMARY_VIEW } = await import('../../src/i18n/map.en.ts');
     expect(PRIMARY_GALLIUM).toBe('Low-purity gallium recovered during ore processing');
-    expect(PRIMARY_VIEW.scope('gallium')).toContain(PRIMARY_GALLIUM);
+    expect(PRIMARY_VIEW.scope('gallium')).toContain(PRIMARY_GALLIUM.toLowerCase());
     expect(PRIMARY_VIEW.caveat).toContain('not mined');
     expect(by('gallium').measure).toBe('primary');
     const { HUB_TEXT } = await import('../../src/i18n/hubs.en.ts');

@@ -127,7 +127,7 @@ export const MINERALS_VIEW = {
   yearEstimate: (year: number) => `${year} estimate`,
   worldRow: 'World',
   /** The row's own words under a table: USGS's note on "Other countries" when it is about production (gallium's capacity). */
-  otherNote: (note: string) => `Other countries: ${note}`,
+  otherNote: (note: string) => note,
   worldExcludes: (names: string, parts: string) => `World totals exclude ${names}: ${parts}.`,
   country: 'Country',
   share: 'Share',
@@ -185,7 +185,7 @@ export const PRIMARY_VIEW: typeof MINERALS_VIEW = {
   topPart: (name: string, value: string, unit: string, share: string, first: boolean) => `${name} ${first ? 'produced ' : ''}${value} ${unit} (${share})`,
   top: (parts: string[], together: string | null) => V.top(parts, null).replace(/\.$/, together ? `; together they produced ${together}.` : '.'),
   withheldSentence: (names: string, mineral: string, many: boolean, past?: number) => `${names} ${past ? `also produced ${mineral} in ${past}` : `also produce${many ? '' : 's'} ${mineral}`}, but USGS withholds the figure${many ? 's' : ''} to protect company data, so ${many ? 'they are' : 'it is'} not in the world total.`,
-  scope: (mineral: string) => `These figures say where primary ${mineral} ${are(mineral)} produced (${PRIMARY_GALLIUM}); refining to high purity and trade are not covered here.`,
+  scope: (mineral: string) => `These figures say where primary ${mineral} ${are(mineral)} produced (${PRIMARY_GALLIUM.charAt(0).toLowerCase()}${PRIMARY_GALLIUM.slice(1)}); refining to high purity and trade are not covered here.`,
   bloc: (bloc: string, share: string, mineral: string, year: number, estimated = false) => `${todaysMembers(bloc, { start: true })} produced ${share} of the world’s primary ${mineral} in ${year}${estimated ? ', according to USGS estimates' : ''}.`,
   blocNone: (bloc: string, mineral: string, year: number) => `None of ${todaysMembers(bloc)} is listed as producing primary ${mineral} in ${year}.`,
   citation: (edition: number, mineral: string, years: string, url: string, version: string) =>
