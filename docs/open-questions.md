@@ -405,3 +405,9 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
 - Oil coverage today is UN Comtrade's value (crudeCover, `crudeWorld`); 47 places (Türkiye, Mexico, Ukraine, the United States among them, and most exporters) have no figure, as they report no World total, so their shares show as before until the next data run brings EIA's crude imports and exports.
 - US gas flows are EIA's (built 6 Dec 2026). EIA's crude imports and exports by country end in 2018 to 2020, so Türkiye, Mexico and the other places with no World total in UN Comtrade keep no oil coverage figure: another source is needed (or a rule for importers that report nothing).
 - The Colombia / Tanzania LNG note has no link to the UN Comtrade query: no stable address was checked.
+
+## Known source errors (6 Dec 2026)
+
+Places whose figure is wrong at the source and not yet corrected: `src/data/known-errors.ts`. Their table rows keep the figure with a note; they are left out of the "highest" and top-three sentences.
+
+- **Lesotho, electricity (Ember, 2024):** Ember has 0.056 TWh, all solar, hydropower 0, so "99.7% wind and solar". The Muela hydropower station (72 MW, run by the Lesotho Highlands Development Authority) is the country's main source. A World Bank project document (PAD3026, 2020) gives about 862 GWh a year for the system, and an ENEA study 500–530 GWh for Muela, but neither is a dated 2024 figure from the operator, so no operator report is entered (`operator-reports.csv`). To clear: an LHDA annual report or LEC figure for 2024, or Ember's correction. No other place is above 90% wind and solar in 2023 or 2024.

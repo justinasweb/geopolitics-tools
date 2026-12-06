@@ -14,7 +14,8 @@ import { creditName, indicator, refreshed, shared, tryLoad } from './data.ts';
 import { asOfDate } from './as-of.ts';
 import { VIEW_MEASURES } from '../data/view-measures.ts';
 import { yearsOf } from '../adapters/core.ts';
-import { operatorNote, worldShare } from './electricity.ts';
+import { powerNote, worldShare } from './electricity.ts';
+import { knownError } from '../data/known-errors.ts';
 import { analysisIn, analysisNote, coverageChangedAt, coverageNote } from './hunger.ts';
 import { cyberData, undated, yearSplit, yearTotal } from './cyber.ts';
 import { CYBER_TEXT } from '../i18n/cyber.en.ts';
@@ -239,13 +240,17 @@ export const flat = (p: ViewPage, ch: number) => Math.abs(ch) < (p.layer.points 
 /** Countries above and below zero, for a diverging layer's answer. */
 export const divCounts = (y: ViewYear) => ({ up: y.rows.filter((r) => r.value > 0).length, down: y.rows.filter((r) => r.value < 0).length });
 
+/** A year's rows without the places on the known source errors list (src/data/known-errors.ts), for sentences about the
+ *  highest and the top three; their table rows stay. */
+const sound = (p: ViewPage, y: ViewYear) => y.rows.filter((r) => !knownError(p.id, r.id));
+
 /** The one-sentence answer under the title. */
 export function lede(p: ViewPage, year = p.year): string | null {
   const y = p.byYear[year];
-  const top = y?.rows[0];
+  const top = y ? sound(p, y)[0] : undefined;
   if (!top) return null;
   if (p.layer.scale === 'div') return p.text.lede({ top: '', topIn: '', value: '', year, past: year < p.year, ...divCounts(y) });
-  const top3 = p.layer.sums && y.rows.length > 3 ? shareOf(y.rows.slice(0, 3).reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
+  const top3 = p.layer.sums && y.rows.length > 3 ? shareOf(sound(p, y).slice(0, 3).reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
   return p.text.lede({
     top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year),
     world: y.world !== null && !p.layer.sums ? valueText(p, y.world) : undefined,
@@ -272,11 +277,11 @@ export function summary(p: ViewPage, year = p.year): string[] {
     const s = c ? yearSplit(c, year) : null;
     if (s) first.push(CYBER_TEXT.split(s, (v) => valueText(p, v)));
   } else if (p.layer.sums) {
-    const top = y.rows.slice(0, 3);
+    const top = sound(p, y).slice(0, 3);
     const together = top.length === 3 ? shareOf(top.reduce((s, r) => s + r.value, 0), y.world) : null;
     first.push(W.top(top.map((r, i) => W.topPart(inSentence(nameOf(r.id), i === 0), valueText(p, r.value), shareOf(r.value, y.world))), together, p.text.totalOf?.phrase));
   } else {
-    first.push(W.topNoShare(y.rows.slice(0, 3).map((r) => W.topPart(inSentence(nameOf(r.id)), valueText(p, r.value), null))));
+    first.push(W.topNoShare(sound(p, y).slice(0, 3).map((r) => W.topPart(inSentence(nameOf(r.id)), valueText(p, r.value), null))));
   }
   const second = [W.coverage(y.rows.length, p.text.period ? p.text.period(year) : year), ...(ANSWER[p.id]?.caveats ?? []), ...(p.layer.neutral ? [CYBER_TEXT.attribution, ...cyberMethod(p)] : [])];
   return [first.join(' '), second.join(' ')];
@@ -332,7 +337,7 @@ const NOTE_FROM = 100_000;
  */
 /** A place's note for one year only: a grid operator's own figure beside Ember's on the electricity views. */
 export const yearNote = (p: ViewPage, id: string, year: number): string | null => {
-  if (p.family.id === 'electricity') return operatorNote(id, year);
+  if (p.family.id === 'electricity') return powerNote(id, year);
   // Food crises: the people analysed when the analysis covered part of the country, and a change of coverage from the year before.
   if (p.family.id === 'food-crises') {
     const a = analysisIn(id, year);
