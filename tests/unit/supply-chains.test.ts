@@ -160,7 +160,7 @@ describe('flows from the exporter’s report', () => {
     expect(DEP_TEXT.asImporters('it', five)).toBe('as importers report it, except United States → France, United States → Egypt, Kazakhstan → China and 2 smaller flows, marked in the table, as the exporter reports them');
     expect(DEP_TEXT.asReported(five, true)).toBe('United States → France, United States → Egypt, Kazakhstan → China and 2 smaller flows as reported by the exporter, marked in the table');
     const c = { ...chain, places: { ...chain.places, KAZ: { n: 'Kazakhstan', c: 'KAZ' } }, src: 'comtrade', mirror: ['Kazakhstan → TUR'], notShown: ENERGY_TEXT.notShown(['Russia → China', 'Turkmenistan → China'], [])! };
-    expect(c.notShown).toBe('Not shown: Russia → China and Turkmenistan → China pipeline gas, because neither country reports a volume to UN Comtrade.');
+    expect(c.notShown).toBe('Not shown: Russia → China and Turkmenistan → China pipeline gas. UN Comtrade has records of these flows, but only with estimated weights, which this site does not use.');
     expect(sankeyHtml(c, { country: '' })).toContain(c.notShown);
     const html = tableHtml(c, { country: '' });
     expect(html.match(/gt-flowmark/g)).toHaveLength(1);

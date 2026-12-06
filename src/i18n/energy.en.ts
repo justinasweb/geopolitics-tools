@@ -139,7 +139,7 @@ export const ENERGY_TEXT = {
   /** Gas flows left out for want of a reported quantity, under the gas map and the gas supply chain; null when none. */
   notShown: (pipe: string[], lng: string[]) => {
     const parts = [...(pipe.length ? [`${list(pipe)} pipeline gas`] : []), ...(lng.length ? [`${list(lng)} LNG`] : [])];
-    return parts.length ? `Not shown: ${parts.join('; ')}, because neither country reports a volume to UN Comtrade.` : null;
+    return parts.length ? `Not shown: ${parts.join('; ')}. UN Comtrade has records of these flows, but only with estimated weights, which this site does not use.` : null;
   },
   /** On a flow larger than its exporter's own output that year (EIA). Customs records a partner, not where the fuel was
    *  produced: the importer's report names the exporter as the origin, the exporter's report (mirror) names the buyer. */
