@@ -145,12 +145,12 @@ describe('flows from the exporter’s report', () => {
     const { FOOD_TEXT } = await import('../../src/i18n/food.en.ts');
     const two = ['United States → Mexico', 'Spain → Morocco'];
     const comtrade = { ...chain, src: 'comtrade', source: 'UN Comtrade', credit: 'UN Comtrade', mirror: two, mirrored: DEP_TEXT.asReported(two) };
-    expect(sankeyHtml(comtrade, { country: '' })).toContain('UN Comtrade, as importers report it, except United States → Mexico and Spain → Morocco, as the exporter reports them: the main flows only');
-    expect(sankeyHtml({ ...comtrade, mirror: undefined }, { country: '' })).toContain('UN Comtrade, as importers report it: the main flows only');
-    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'pipeline gas', two.slice(0, 1))).toBe('The 20 largest flows of pipeline gas in 2025, exporter to importer, as importers report them to UN Comtrade, except United States → Mexico, as the exporter reports it.');
-    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'LNG')).toBe('The 20 largest flows of LNG in 2025, exporter to importer, as importers report them to UN Comtrade.');
-    expect(ENERGY_TEXT.caveats('gas', 'trade', 2025, two).join(' ')).toContain('as importers report them to UN Comtrade, except United States → Mexico and Spain → Morocco, as the exporter reports them: pipeline gas');
-    expect(FOOD_TEXT.flowsCaption(20, 2025, true, ['Russia → Brazil'])).toBe('The 20 largest flows in 2025, exporter to importer, as importers report them to UN Comtrade, except Russia → Brazil, as the exporter reports it, in tonnes of product.');
+    expect(sankeyHtml(comtrade, { country: '' })).toContain('Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: United States → Mexico and Spain → Morocco. The main flows only');
+    expect(sankeyHtml({ ...comtrade, mirror: undefined }, { country: '' })).toContain('Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). The main flows only');
+    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'pipeline gas', two.slice(0, 1))).toBe('The 20 largest flows of pipeline gas in 2025, exporter to importer. Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: United States → Mexico.');
+    expect(ENERGY_TEXT.flowsCaption(20, 2025, 'LNG')).toBe('The 20 largest flows of LNG in 2025, exporter to importer. Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”).');
+    expect(ENERGY_TEXT.caveats('gas', 'trade', 2025, two).join(' ')).toContain('Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: United States → Mexico and Spain → Morocco. Pipeline gas');
+    expect(FOOD_TEXT.flowsCaption(20, 2025, true, ['Russia → Brazil'])).toBe('The 20 largest flows in 2025, exporter to importer, in tonnes of product. Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”). Exporter’s report: Russia → Brazil.');
   });
 
   it('name the three largest and count the rest, marked in the table; gas says which flows it leaves out', async () => {

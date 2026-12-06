@@ -94,7 +94,7 @@ export const FOOD_TEXT = {
     if (layer === 'use' && fert) out.push('Use is FAOSTAT’s agricultural use: what farmers apply, as countries report it.');
     if (layer === 'trade') out.push(`Net trade is exports minus imports, as each country reports them to FAOSTAT; one country’s exports and its partners’ imports often differ.${flowYear ? ` Flows on the map are the largest in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}, ${DEP_TEXT.asImporters('them', mirror)}.` : ''}`);
     if (layer === 'trade' && fert) out.push(flowYear
-      ? `FAOSTAT does not publish who trades fertilisers with whom, so the flows come from UN Comtrade, ${DEP_TEXT.asImporters('them', mirror)}, and are in tonnes of product, not of nutrient: potash as HS 3104 (mostly potassium chloride, about 60% K2O); phosphate as HS 3103 and the phosphates DAP and MAP (HS 310530, 310540, about 46–52% P2O5).`
+      ? `FAOSTAT does not publish who trades fertilisers with whom, so the flows come from UN Comtrade and are in tonnes of product, not of nutrient: potash as HS 3104 (mostly potassium chloride, about 60% K2O); phosphate as HS 3103 and the phosphates DAP and MAP (HS 310530, 310540, about 46–52% P2O5). ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)}`
       : 'FAOSTAT does not publish who trades fertilisers with whom, so this map has no flows.');
     return out;
   },
@@ -105,7 +105,7 @@ export const FOOD_TEXT = {
   netImporters: 'Largest net importers',
   flowsMark: FLOWS_MARK,
   flowsLabel: (year: number) => `${FLOWS_MARK}, ${year}`,
-  flowsCaption: (n: number, year: number, product = false, mirror: string[] = []) => `The ${n} largest flows in ${year}, exporter to importer, ${DEP_TEXT.asImporters('them', mirror, product ? ' to UN Comtrade' : '')}${product ? ', in tonnes of product' : ''}.`,
+  flowsCaption: (n: number, year: number, product = false, mirror: string[] = []) => `The ${n} largest flows in ${year}, exporter to importer, ${product ? `in tonnes of product. ${DEP_TEXT.method()}${DEP_TEXT.exporterFlows(mirror)}` : `${DEP_TEXT.asImporters('them', mirror)}.`}`,
   flowTip: (from: string, to: string, v: string, year: number) => `${from} → ${to}: ${v} (${year})`,
   from: 'From',
   to: 'To',
