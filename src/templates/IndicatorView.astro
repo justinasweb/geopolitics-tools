@@ -341,7 +341,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
             <table class="gt-table">
               <caption class="gt-caption">{PW.worldMixCaption(p.year, wmix.own)}</caption>
               <thead><tr><th scope="col">{PW.source}</th><th scope="col" class="n">{PW.twh}</th><th scope="col" class="n">{PW.share}</th></tr></thead>
-              <tbody>{groupsOf(wmix.mix).map((g) => <tr><th scope="row">{PW.group[g.group]}</th><td class="n">{twh(g.twh)}</td><td class="n">{formatValue(g.share, { kind: 'share' })}</td></tr>)}</tbody>
+              <tbody>{groupsOf(wmix.mix).map((g) => <tr><th scope="row">{g.label ?? PW.group[g.group]}</th><td class="n">{twh(g.twh)}</td><td class="n">{formatValue(g.share, { kind: 'share' })}</td></tr>)}</tbody>
               <tfoot><tr><td>{PW.total}</td><td class="n">{twh(wmix.mix.total)}</td><td class="n">100%</td></tr></tfoot>
             </table>
           </div>

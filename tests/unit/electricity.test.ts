@@ -110,7 +110,7 @@ describe('electricity views', () => {
     expect(y.world).toBeGreaterThan(0);
     expect(y.world).toBeLessThan(1);
     expect(V.changeText(p, 0.012)).toBe('+1.2 pts');
-    expect(V.lede(p)).toMatch(/of the world’s electricity in \d{4}\. \d+ of \d+ countries got 80% or more/);
+    expect(V.lede(p)).toMatch(/of the world’s electricity in \d{4}\. \d+ of \d+ countries generated 80% or more of their electricity from these sources/);
   });
 
   it('puts each country’s power mix in its panel', () => {
@@ -136,6 +136,24 @@ describe('a grid operator’s figure beside Ember’s', () => {
     expect(noteFrom(r, mix(0.33), 'Costa Rica')).toMatch(/Ember’s figures show 3%\.$/);
     expect(noteFrom(r, mix(11 * (OPERATOR_NOTE_UNTIL + 0.001)), 'Costa Rica')).toBeNull();
     expect(noteFrom(r, null, 'Costa Rica')).toBeNull();
+  });
+});
+
+describe('the mix table’s labels', () => {
+  it('writes "Gas and other fossil" and "Bioenergy and other renewables", and splits other fossil over a quarter', async () => {
+    const { POWER_TEXT } = await import('../../src/i18n/electricity.en.ts');
+    const { groupsOf } = await import('../../src/lib/electricity.ts');
+    expect(POWER_TEXT.group.gas).toBe('Gas and other fossil');
+    expect(POWER_TEXT.group.other).toBe('Bioenergy and other renewables');
+    expect(POWER_TEXT.mixCaption).toContain('Gas and other fossil: natural gas, plus oil, manufactured gases and waste.');
+    const sa = parseEmber({ data: [
+      { entity: 'Saudi Arabia', entity_code: 'SAU', date: '2024', series: 'Gas', generation_twh: 190, share_of_generation_pct: 55 },
+      { entity: 'Saudi Arabia', entity_code: 'SAU', date: '2024', series: 'Other fossil', generation_twh: 150, share_of_generation_pct: 43 },
+      { entity: 'Saudi Arabia', entity_code: 'SAU', date: '2024', series: 'Solar', generation_twh: 7, share_of_generation_pct: 2 },
+    ] }).mix.SAU[2024];
+    expect(groupsOf(sa).map((g) => g.label ?? POWER_TEXT.group[g.group])).toEqual(['Natural gas', 'Other fossil (oil, manufactured gases, waste)', 'Solar']);
+    const de = parseEmber({ data: [row('Gas', 80, { share_of_generation_pct: 80 }), row('Other fossil', 2, { share_of_generation_pct: 2 }), row('Solar', 18, { share_of_generation_pct: 18 })] }).mix.FRA[2024];
+    expect(groupsOf(de).map((g) => g.label ?? POWER_TEXT.group[g.group])).toEqual(['Gas and other fossil', 'Solar']);
   });
 });
 

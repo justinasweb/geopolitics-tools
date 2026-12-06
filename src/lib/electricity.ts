@@ -46,8 +46,20 @@ export function worldShare(indicator: string, year: number): { value: number; ow
 /** A mix's seven groups, largest first, with their shares; groups that generated nothing are left out. */
 export const groupsOf = (m: Mix) => {
   const sh = groupShares(m);
-  return GROUPS.map((g) => ({ group: g, twh: m.groups[g], share: sh[g] })).filter((x) => x.share > 0).sort((a, b) => b.share - a.share);
+  const list = GROUPS.map((g) => ({ group: g, twh: m.groups[g], share: sh[g], label: undefined as string | undefined })).filter((x) => x.share > 0);
+  // Where other fossil (oil, manufactured gases, waste) is over a quarter of generation (Saudi Arabia, Kuwait, Maldives),
+  // "Gas and other fossil" is split in two.
+  const other = m.pct ? m.pct['Other fossil'] ?? 0 : m.total ? (m.series['Other fossil'] ?? 0) / m.total : 0;
+  if (other > OTHER_FOSSIL_SPLIT) {
+    const i = list.findIndex((x) => x.group === 'gas');
+    const otherTwh = m.series['Other fossil'] ?? 0;
+    const g = list[i];
+    list.splice(i, 1, { ...g, twh: g.twh - otherTwh, share: g.share - other, label: POWER_TEXT.splitGas }, { group: 'gas', twh: otherTwh, share: other, label: POWER_TEXT.splitOther });
+  }
+  return list.filter((x) => x.share > 0.00005).sort((a, b) => b.share - a.share);
 };
+/** Other fossil above this share of generation is shown apart from natural gas. */
+export const OTHER_FOSSIL_SPLIT = 0.25;
 
 /** A grid operator's own report for a country and year, where Ember's figures leave out most of a kind of plant
  *  (src/data/operator-reports.csv): the operator, the plants, its total and their generation, and where it says so. */

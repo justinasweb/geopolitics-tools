@@ -89,7 +89,7 @@ Electricity figures are from Ember's yearly data. Each source's share of a place
 
 Sources publish in stages: a few countries report a year early, most report later. The common year on each indicator page is the latest year that at least 80% as many countries have reported as in the best of the five years before it. Later years that some countries have already reported are **preliminary**; the page lists them and never uses them as the default until coverage catches up.
 
-Every ranking says how many countries and territories it covers, for example "142 of 217 countries and territories reported for 2025". Pages for measures that fewer than 20 places report are published but not offered to search engines.
+Every ranking says how many countries and territories it covers, for example "142 of 217 have a figure for 2025 on this site". Pages for measures that fewer than 20 places report are published but not offered to search engines.
 
 ## Countries, territories and borders
 

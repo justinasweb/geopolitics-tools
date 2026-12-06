@@ -348,7 +348,7 @@ function withMix(more: Record<string, PanelBlock[]>, p: ViewPage): Record<string
     out[id] = [...(out[id] ?? []), {
       label: P.mix(p.year), caption: P.mixCaption,
       rows: [
-        ...groupsOf(m).map((g) => ({ name: P.group[g.group], value: formatValue(g.share, { kind: 'share' }), note: twh(g.twh) })),
+        ...groupsOf(m).map((g) => ({ name: g.label ?? P.group[g.group], value: formatValue(g.share, { kind: 'share' }), note: twh(g.twh) })),
         { name: P.total, value: twh(m.total) },
       ],
     }];

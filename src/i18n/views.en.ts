@@ -116,7 +116,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       lowcarbon: {
         pick: 'Low-carbon', title: 'Low-carbon electricity', sub: 'share of each country’s generation', measure: 'of its electricity', figureLabel: 'Low-carbon share',
         legend: (y) => `Share of electricity from nuclear and renewables, ${y}`, worldLabel: 'World, low-carbon share', ticks: power5,
-        lede: ({ world, up, of, year }) => `${world ? `Low-carbon sources made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries got 80% or more of theirs from them.`,
+        lede: ({ world, up, of, year }) => `${world ? `Low-carbon sources made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries generated 80% or more of their electricity from these sources.`,
         total: (v, y, ch) => `Nuclear and renewables made ${v} of the world’s electricity in ${y}${ch ? `, ${ch}` : ''}.`,
         caveat: `Low-carbon counts nuclear, hydro, wind, solar, bioenergy and other renewables. ${powerCaveat}`,
         description: (y) => `Share of electricity from nuclear and renewables by country, ${y}, with each country’s power mix since 2000. Source: Ember.`,
@@ -124,7 +124,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       windsolar: {
         pick: 'Wind and solar', title: 'Electricity from wind and solar', sub: 'share of each country’s generation', measure: 'of its electricity', figureLabel: 'Wind and solar share',
         legend: (y) => `Share of electricity from wind and solar, ${y}`, worldLabel: 'World, wind and solar share', ticks: ['Under 5%', '5–10%', '10–20%', '20–30%', '30% or more'],
-        lede: ({ world, up, of, year }) => `${world ? `Wind and solar made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries got 30% or more of theirs from them.`,
+        lede: ({ world, up, of, year }) => `${world ? `Wind and solar made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries generated 30% or more of their electricity from these sources.`,
         total: (v, y, ch) => `Wind and solar made ${v} of the world’s electricity in ${y}${ch ? `, ${ch}` : ''}.`,
         caveat: powerCaveat,
         description: (y) => `Share of electricity from wind and solar by country, ${y}, on a map and in a table. Source: Ember.`,
@@ -132,7 +132,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       coalpower: {
         pick: 'Coal', title: 'Electricity from coal', sub: 'share of each country’s generation', measure: 'of its electricity', figureLabel: 'Coal share',
         legend: (y) => `Share of electricity from coal, ${y}`, worldLabel: 'World, coal share', ticks: power5,
-        lede: ({ world, up, of, year }) => `${world ? `Coal made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries got 80% or more of theirs from coal.`,
+        lede: ({ world, up, of, year }) => `${world ? `Coal made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries generated 80% or more of their electricity from coal.`,
         total: (v, y, ch) => `Coal made ${v} of the world’s electricity in ${y}${ch ? `, ${ch}` : ''}.`,
         caveat: powerCaveat,
         description: (y) => `Share of electricity from coal by country, ${y}, on a map and in a table. Source: Ember.`,
@@ -140,7 +140,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       gaspower: {
         pick: 'Gas', title: 'Electricity from gas', sub: 'share of each country’s generation', measure: 'of its electricity', figureLabel: 'Gas share',
         legend: (y) => `Share of electricity from natural gas, ${y}`, worldLabel: 'World, gas share', ticks: power5,
-        lede: ({ world, up, of, year }) => `${world ? `Natural gas made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries got 80% or more of theirs from gas.`,
+        lede: ({ world, up, of, year }) => `${world ? `Natural gas made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries generated 80% or more of their electricity from gas.`,
         total: (v, y, ch) => `Natural gas made ${v} of the world’s electricity in ${y}${ch ? `, ${ch}` : ''}.`,
         caveat: `Natural gas only; oil and other fossil fuels are counted apart. ${powerCaveat}`,
         description: (y) => `Share of electricity from natural gas by country, ${y}, on a map and in a table. Source: Ember.`,
@@ -148,7 +148,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       nuclearpower: {
         pick: 'Nuclear', title: 'Electricity from nuclear', sub: 'share of each country’s generation', measure: 'of its electricity', figureLabel: 'Nuclear share',
         legend: (y) => `Share of electricity from nuclear power, ${y}`, worldLabel: 'World, nuclear share', ticks: ['Under 5%', '5–15%', '15–30%', '30–50%', '50% or more'],
-        lede: ({ world, up, of, year }) => `${world ? `Nuclear power made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries got half or more of theirs from it.`,
+        lede: ({ world, up, of, year }) => `${world ? `Nuclear power made ${world} of the world’s electricity in ${year}. ` : ''}${up} of ${of} countries generated half or more of their electricity from nuclear power.`,
         total: (v, y, ch) => `Nuclear power made ${v} of the world’s electricity in ${y}${ch ? `, ${ch}` : ''}.`,
         caveat: `Countries with no nuclear plant have a share of 0%. ${powerCaveat}`,
         description: (y) => `Share of electricity from nuclear power by country, ${y}, on a map and in a table. Source: Ember.`,

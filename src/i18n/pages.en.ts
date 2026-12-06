@@ -405,7 +405,7 @@ export const INDICATOR_PAGE = {
   captionLatest: (n: number, y: number) => `${n} rows use a year before ${y}; rankings in this view mix years.`,
   tableLabel: (label: string) => `Countries ranked by ${lc(label)}`,
   showAll: (n: number) => `Show all ${n}`,
-  coverage: (n: number, of: number, y: number) => `${n} of ${of} countries and territories reported for ${y}.`,
+  coverage: (n: number, of: number, y: number) => `${n} of ${of} have a figure for ${y} on this site.`,
   /** For a source that records events rather than collecting reports (UCDP), with the places above 0. */
   coverageEvents: (source: string, n: number, k: number, y: number) => `${source} covers ${n} countries and territories; ${k} had at least one recorded death in ${y}.`,
   coverageRest: 'The rest have no figure for that year yet; “Latest available” includes their most recent year, up to two years earlier.',
