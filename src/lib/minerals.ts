@@ -3,7 +3,7 @@
 // template sentences. The page template, the map layer files and the share images all read this.
 import { minerals as loadMinerals, type Mineral, type MineralYear, type Producer } from '../adapters/minerals.ts';
 import { MINERAL_TEXT, inSentence, list } from '../i18n/pages.en.ts';
-import { mineralText, MINERAL_TEXT_NOTES } from '../i18n/map.en.ts';
+import { mineralText, MINERAL_SCOPE_NOTES, MINERAL_TEXT_NOTES } from '../i18n/map.en.ts';
 import { shared } from './data.ts';
 import { formatValue, formatShare, SHARE_SMALL } from './format.ts';
 import { place } from './places.ts';
@@ -138,6 +138,6 @@ export function summary(p: MineralPage, y = p.latest): string[] {
   const second: string[] = [];
   const w = withheld(y);
   if (w.length) second.push(T.withheldSentence(list(w.map((x, i) => inSentence(nameOf(x), i === 0))), p.name, w.length > 1, pastYear(p, y)));
-  second.push(T.scope(p.name));
+  second.push(...[MINERAL_SCOPE_NOTES[p.id], T.scope(p.name)].filter((x): x is string => !!x));
   return [first.join(' '), second.join(' ')].filter(Boolean);
 }

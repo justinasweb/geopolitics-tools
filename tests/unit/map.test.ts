@@ -247,6 +247,15 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(Object.keys(MINERALS_VIEW)).not.toContain('follow');
   });
 
+  it('reads USGS’s "—" as 0, not a gap: tungsten’s Kazakhstan was 0 in 2024 and is a new producer in 2025; graphite is natural graphite only', async () => {
+    const kaz = p('tungsten', 'KAZ')!;
+    expect(kaz.value).toBe(2400);
+    expect(kaz.prevValue).toBe(0);
+    const { MINERALS_VIEW, MINERAL_SCOPE_NOTES } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.newProducer).toBe('new producer');
+    expect(MINERAL_SCOPE_NOTES.graphite).toBe('Natural graphite, mined. Synthetic graphite, made from petroleum coke, is not included.');
+  });
+
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
     expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
     expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);

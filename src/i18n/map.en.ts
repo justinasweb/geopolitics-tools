@@ -122,6 +122,8 @@ export const MINERALS_VIEW = {
   chapterLink: (mineral: string) => `${mineral} chapter (PDF)`,
   dataRelease: 'Data release',
   licence: 'US Government work, public domain',
+  /** A producer USGS lists as 0 ("—") the year before: no percentage from zero. */
+  newProducer: 'new producer',
   yearEstimate: (year: number) => `${year} estimate`,
   worldRow: 'World',
   /** The row's own words under a table: USGS's note on "Other countries" when it is about production (gallium's capacity). */
@@ -224,6 +226,11 @@ const basisedUnit = (unit: string, basis: string | null) => {
 
 /** What "primary gallium" is: USGS counts low-purity gallium recovered while ore is processed, not mined output. */
 export const PRIMARY_GALLIUM = 'Low-purity gallium recovered during ore processing';
+
+/** What a mineral's figures leave out, said in its summary: graphite is natural graphite only. */
+export const MINERAL_SCOPE_NOTES: Record<string, string> = {
+  graphite: 'Natural graphite, mined. Synthetic graphite, made from petroleum coke, is not included.',
+};
 
 /** Short notes that go beside a mineral's headline, world total, concentration and legend. */
 export const MINERAL_TEXT_NOTES = {
