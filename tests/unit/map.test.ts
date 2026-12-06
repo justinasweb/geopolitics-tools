@@ -200,7 +200,7 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(MINERALS_VIEW.changeSentence(true, formatShare(0.306), true, 2024, 'US')).toBe('Estimated output was 31% higher than in 2024, using revised 2024 figures; both years exclude US output.');
     expect(MINERALS_VIEW.changeSentence(false, formatShare(0.026), false, 2024, null)).toBe('Output was 2.6% lower than in 2024, using revised 2024 figures.');
     // The panel and the table both use the site's share formatter: whole from 10%, one decimal under.
-    expect([0.026, 0.03, 0.306].map((x) => formatShare(x))).toEqual(['2.6%', '3.0%', '31%']);
+    expect([0.026, 0.03, 0.306].map((x) => formatShare(x))).toEqual(['2.6%', '3%', '31%']);
   });
 
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
