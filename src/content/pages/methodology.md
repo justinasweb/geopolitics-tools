@@ -73,7 +73,7 @@ We use the importer's report because customs records of what comes in are usuall
 
 Crude oil flows into the United States are EIA's US crude oil imports by country of origin, in barrels a day; the other crude flows are UN Comtrade's. Converted from tonnes at the Energy Institute’s world average of 7.33 barrels a tonne. Heavier crude holds fewer barrels a tonne, so its flows read high, by about 8% for Canadian heavy blends and over 15% for extra-heavy crude such as Venezuela’s.
 
-**Concentration** is the Herfindahl–Hirschman index on suppliers' shares of the flows shown: the sum of the squared percentage shares, from near 0 (many small suppliers) to 10,000 (one supplier). As in the 2023 US merger guidelines, 1,000 to 1,800 counts as moderately concentrated and above 1,800 as highly concentrated. For a country, it is worked out on its own suppliers. Refugees by origin and host country have no concentration: countries of origin are not suppliers. Those figures are people hosted at the end of each year, not people moving that year.
+**Concentration** is the Herfindahl–Hirschman index on suppliers' shares of the flows shown: the sum of the squared percentage shares, from near 0 (many small suppliers) to 10,000 (one supplier). With bands adapted from the US merger guidelines, 1,000 to 1,800 counts as moderately concentrated and above 1,800 as highly concentrated. For a country, it is worked out on its own suppliers. Refugees by origin and host country have no concentration: countries of origin are not suppliers. Those figures are people hosted at the end of each year, not people moving that year.
 
 ## Chokepoint traffic
 
@@ -83,7 +83,7 @@ A chokepoint's **usual** traffic is the same week in the three years before: for
 
 ## Critical minerals
 
-Mineral figures are from the USGS Mineral Commodity Summaries data release, for mine production (primary production for gallium). A country's share is its output divided by USGS's world total for that year. USGS rounds the world total, so a year's shares can add up to a little more or less than 100%, and the page says so under the table. Where the release has no world total, a share is of all the rows added up, "Other countries" included, and the page says that. USGS's "Other countries" is a group, not a country: it is shown as the last row of the table and the bars, with its own figure, and is not on the map, not ranked and not counted in the concentration index. A row of 0 is not shown. A share that rounds to 100% while anyone else produces is written ">99%".
+Mineral figures are from the USGS Mineral Commodity Summaries data release, for mine production (primary production for gallium). A country's share is its output divided by USGS's world total for that year. USGS rounds the world total, so a year's shares can add up to a little more or less than 100%, and the page says so under the table. Where the release has no world total, a share is of all the rows added up, "Other countries" included, and the page says that. USGS's "Other countries" is a group, not a country: it is shown as the last row of the table and the bars, with its own figure, and is not on the map, not ranked and not counted in the concentration index. A row of 0 is not shown. The concentration index on a mineral's page is the Herfindahl–Hirschman index on the shares of the countries with a figure: withheld figures and "Other countries" are not counted, so it may slightly understate or overstate concentration. A share that rounds to 100% while anyone else produces is written ">99%".
 
 ## Rice
 

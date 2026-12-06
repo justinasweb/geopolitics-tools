@@ -203,6 +203,18 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect([0.026, 0.03, 0.306].map((x) => formatShare(x))).toEqual(['2.6%', '3%', '31%']);
   });
 
+  it('works the concentration index on the listed producers only, and words its bands as adapted', async () => {
+    const { MINERALS_VIEW } = await import('../../src/i18n/map.en.ts');
+    for (const m of ms) for (const y of m.years) {
+      const Y = m.byYear[y];
+      expect(Y.hhi).toBe(Math.round(Y.producers.reduce((s, x) => s + (x.share ? (x.share * 100) ** 2 : 0), 0)));
+    }
+    expect(MINERALS_VIEW.concentration).toBe('How much output comes from a few countries');
+    expect(MINERALS_VIEW.concNote('1,000')).toContain('bands adapted from the US merger guidelines');
+    expect(MINERALS_VIEW.concNote('1,000')).not.toContain('2023');
+    expect(MINERALS_VIEW.concLeftOut).toBe('Withheld figures and USGS’s “Other countries” group are not counted, so the index may slightly understate or overstate concentration.');
+  });
+
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
     expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
     expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);

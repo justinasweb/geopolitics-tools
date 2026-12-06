@@ -16,7 +16,8 @@ const editionData = shared((raw) => Number(raw.list('usgs-minerals').filter((f) 
 export const SHARE_BINS = [0.01, 0.05, 0.1, 0.25];
 export const shareClass = (s: number) => 1 + SHARE_BINS.filter((b) => s >= b).length;
 
-/** Concentration labels from the Herfindahl index (2023 US merger guidelines; spec, design review decision 3.3). */
+/** Concentration labels from the Herfindahl index: above 1,800 is highly concentrated (the 2023 US merger guidelines), 1,000 to 1,800
+ *  moderately (bands adapted from older editions; spec, design review decision 3.3). */
 export const concentration = (hhi: number): 'low' | 'moderate' | 'high' => (hhi > 1800 ? 'high' : hhi >= 1000 ? 'moderate' : 'low');
 
 /** A share as the table shows it: one decimal ("31.7%", "under 0.1%"). */

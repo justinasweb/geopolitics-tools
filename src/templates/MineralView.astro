@@ -119,7 +119,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
                   {(['low', 'moderate', 'high'] as const).map((k) => <li aria-current={k === c ? 'true' : undefined}><span class="gt-conc__bar"></span><span class="gt-conc__lab">{T.conc[k]}</span></li>)}
                 </ol>
                 {excludesNote(Y) && <p class="gt-caption gt-conc__note">{excludesNote(Y)}.</p>}
-                <p class="gt-caption gt-conc__note">{T.concNote(amount(Y.hhi))} <a href={paths.page('methodology')}>{T.howMeasured}</a></p>
+                <p class="gt-caption gt-conc__note">{T.concNote(amount(Y.hhi))} <a href="https://www.justice.gov/atr/2023-merger-guidelines" rel="noopener">{T.mergerGuidelines}</a>. {T.concLeftOut} <a href={paths.page('methodology')}>{T.howMeasured}</a></p>
               </div>
               <div class="gt-pgroup">
                 <span class="gt-label">{T.producers}</span>
