@@ -7,10 +7,12 @@ facts:
   - "Food and fertiliser: production, use, net trade and flows of six commodities, FAOSTAT and UN Comtrade"
   - "Every figure carries its source and year (site rules)"
 updated: '2026-10-29'
-approved: false
+approved: true
 author: "ai"
 model: "manual (Claude chat)"
 factsHash: "sha256:974575474f42e87558aa13ad257c00b3"
 drafted: "2026-12-06"
+approvedOn: "2026-12-06"
+approvedVia: "pr"
 ---
 
