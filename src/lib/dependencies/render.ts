@@ -72,7 +72,8 @@ function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td',
   const said0 = noted && c.tm ? `${noted}; ${DEP_TEXT.supplierAsReported}` : noted;
   // An old balance says so, and that its partners are from a much later year.
   const gap = c.y && c.ty ? Number(c.ty) - Number(c.y) : 0;
-  const said1 = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
+  const said1a = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
+  const said1 = said1a && c.np ? `${said1a}; ${DEP_TEXT.noProduction}` : said1a;
   // Oil and gas: who supplies how much of the flows covered, or why no supplier is named.
   const covered = c.q && c.v !== undefined && c.v >= 0 && !c.o ? DEP_TEXT.cover.silent(grid.places[id]?.n ?? id, r)
     : c.k !== undefined && c.v !== undefined && c.v >= 0 && !c.o ? (() => {

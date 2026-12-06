@@ -37,7 +37,7 @@ function position(r: DepRow): string {
   return DEP_TEXT.imports(formatShare(Math.max(0, r.reliance ?? 0)), noun, old);
 }
 const crop = (r: DepRow) => ['wheat', 'maize', 'rice', 'soy'].includes(r.resource);
-const caveat = (r: DepRow) => (!r.excess ? null : r.excess === 'exports' && crop(r) ? DEP_TEXT.exportsNote(SOURCE_SHORT[r.source] ?? r.source) : DEP_TEXT.exceedsNote(SOURCE_SHORT[r.source] ?? r.source));
+const caveat = (r: DepRow) => (r.noProduction && !r.excess ? DEP_TEXT.noProduction : !r.excess ? null : r.excess === 'exports' && crop(r) ? DEP_TEXT.exportsNote(SOURCE_SHORT[r.source] ?? r.source) : DEP_TEXT.exceedsNote(SOURCE_SHORT[r.source] ?? r.source));
 /** Oil and gas: what the reported flows cover of the net imports (net exports), where it matters: the thin band says the
  *  list is incomplete, the partial band says how much it covers. */
 const coverNote = (r: DepRow) => {

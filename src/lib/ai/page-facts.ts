@@ -105,7 +105,7 @@ const HUB_FACTS: Record<string, (on: string) => Fact[]> = {
     { id: 'energy', statement: 'Oil and natural gas production, use, net trade and trade flows, from EIA and UN Comtrade.', ...code('src/data/views.ts', on) },
     { id: 'electricity', statement: 'Electricity generation by source as a share of each country’s own generation, from Ember.', ...code('src/data/views.ts', on) },
     { id: 'food', statement: 'Production, use, net trade and flows of food and fertiliser, from FAOSTAT and UN Comtrade.', ...code('src/data/views.ts', on) },
-    { id: 'rule', statement: 'Each map shows one source’s own figures for each country, with the year it covers.', ...code('docs/page-engine.md', on) },
+    { id: 'rule', statement: 'Each map shows one source’s own figures for each country, with the year it covers, except the potash production total, which uses USGS’s figure for China.', places: ['CHN'], ...code('docs/page-engine.md', on) },
   ],
   technology: (on) => [
     { id: 'ai', statement: 'Shares of known AI supercomputer power and notable AI models by country, from Epoch AI.', ...code('src/data/views.ts', on) },

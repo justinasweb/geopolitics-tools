@@ -29,6 +29,7 @@ function cellOf(r: DepRow): Cell {
   if (r.preliminary) c.pre = 1;
   if (r.old) c.o = 1;
   if (r.usgsProduction) c.pu = 1;
+  if (r.noProduction) c.np = 1;
   if (r.reliance !== undefined && !r.main) c.v = share(r.reliance);
   if (r.exportShare !== undefined) c.x = share(r.exportShare);
   const t = r.main ?? r.top;

@@ -202,7 +202,26 @@ export function placeNotes(p: FoodPage): Record<string, string> {
     const n = FOOD_TEXT.usgsNote(Object.keys(ys).map(Number).sort((a, b) => a - b), p.layer === 'production');
     out[id] = out[id] ? `${out[id]} ${n}` : n;
   }
+  // Use of a crop FAOSTAT lists no production for (Indonesia's wheat): production counts as 0, so use is net imports.
+  if (p.layer === 'use') {
+    for (const [id, ys] of Object.entries(p.balance.noProduction ?? {})) {
+      if (ys[p.year] && p.byYear[p.year]?.rows.some((r) => r.id === id)) out[id] = out[id] ? `${out[id]} ${FOOD_TEXT.noProduction}` : FOOD_TEXT.noProduction;
+    }
+  }
   return out;
+}
+
+/** Use layer, crops: places whose exports in the year were above their production plus imports, by how much (Ukraine's
+ *  maize, 2024), so use is not a figure: stocks from earlier harvests were shipped. Over 0.1 Mt and 5% of supply. */
+export function useExceeded(p: FoodPage, year = p.year): string[] {
+  if (p.layer !== 'use' || !p.crop) return [];
+  const b = p.balance;
+  const known = new Set(p.byYear[year]?.rows.map((r) => r.id));
+  return Object.keys(b.exports).filter((id) => {
+    const e = b.exports[id]?.[year];
+    const supply = (b.production[id]?.[year] ?? 0) + (b.imports[id]?.[year] ?? 0);
+    return e !== undefined && !known.has(id) && e - supply >= 0.1 && e > supply * 1.05;
+  }).sort((a, c) => (b.exports[c][year] - b.exports[a][year]));
 }
 
 /** A place's balance in a year: production, imports, exports and use, each where FAOSTAT has it. */
@@ -210,6 +229,10 @@ export function balanceOf(p: FoodPage, id: string, y: number) {
   const g = (s: Series) => s[id]?.[y];
   return { production: g(p.balance.production), imports: g(p.balance.imports), exports: g(p.balance.exports), use: g(p.balance.use) };
 }
+
+/** Places whose customs publish no trade figures by commodity and partner, from the year: FAOSTAT estimates theirs from
+ *  its partners' records. Russia: its customs stopped in 2022 and resumed only some aggregates in 2023. */
+export const TRADE_NON_REPORTERS: Record<string, number> = { RUS: 2022 };
 
 /** The one-sentence answer under the title. */
 export function lede(p: FoodPage, year = p.year): string | null {
@@ -219,7 +242,10 @@ export function lede(p: FoodPage, year = p.year): string | null {
   const T = p.text;
   if (p.layer === 'trade') {
     const imp = y.rows.at(-1)!;
-    return FOOD_TEXT.tradeLede(inSentence(nameOf(top.id), true), mt(top.value), inSentence(nameOf(imp.id)), mt(-imp.value), T.name, year);
+    // A largest net exporter that gives no trade figures of its own (Russia's customs since 2022): FAOSTAT estimates them
+    // from its trading partners' records, and the sentence says so.
+    const derived = (TRADE_NON_REPORTERS[top.id] ?? Infinity) <= year;
+    return (derived ? FOOD_TEXT.tradeLedeEstimated : FOOD_TEXT.tradeLede)(inSentence(nameOf(top.id), true), mt(top.value), inSentence(nameOf(imp.id)), mt(-imp.value), T.name, year);
   }
   const top3 = y.rows.length > 3 ? shareOf(y.rows.slice(0, 3).reduce((s, r) => s + r.value, 0), y.world) : null;
   return FOOD_TEXT.lede[p.layer](inSentence(nameOf(top.id), true), shareOf(top.value, y.world) ?? '', T.name, year, top3);
@@ -232,7 +258,9 @@ export function summary(p: FoodPage, year = p.year): string[] {
   const first: string[] = [];
   const ch = worldChange(p, year);
   const change = ch === null || Math.abs(ch) < 0.005 ? null : T.changeIn(formatShare(Math.abs(ch)), ch > 0, year - 1);
-  if (y.world) first.push(T.total[p.layer](mt(y.world), p.text.name, year, change, y.worldOwn));
+  const usgs = usgsNames(p, year);
+  if (y.world && p.layer === 'production' && usgs.length) first.push(T.totalWithUsgs(mt(y.world), p.text.name, year, change, usgs, p.balance.world.faostat?.[year] ? mt(p.balance.world.faostat[year]) : null));
+  else if (y.world) first.push(T.total[p.layer](mt(y.world), p.text.name, year, change, y.worldOwn));
   if (p.layer === 'trade') {
     const ex = y.rows.filter((r) => r.value > 0).slice(0, 3);
     const im = [...y.rows].reverse().filter((r) => r.value < 0).slice(0, 3);
@@ -247,7 +275,14 @@ export function summary(p: FoodPage, year = p.year): string[] {
   return [first.join(' '), second.join(' ')];
 }
 
+/** Names of the places whose production in a year is USGS's, not FAOSTAT's (China's potash, 2024). */
+export const usgsNames = (p: FoodPage, year = p.year) => Object.entries(p.balance.usgs ?? {}).filter(([, ys]) => ys[year]).map(([id]) => nameOf(id)).sort();
+
 /** The source line: FAOSTAT's domains this page reads (and UN Comtrade for fertiliser flows). */
-export const sourceOf = (p: FoodPage) => (p.crop ? FOOD_TEXT.sourceCrops : FOOD_TEXT.sourceFertilisers);
+export const sourceOf = (p: FoodPage) => {
+  const base = p.crop ? FOOD_TEXT.sourceCrops : FOOD_TEXT.sourceFertilisers;
+  const usgs = p.layer === 'production' ? usgsNames(p) : [];
+  return usgs.length ? FOOD_TEXT.sourceWithUsgs(base, usgs) : base;
+};
 /** The source line under a page's flows. */
 export const flowSourceOf = (p: FoodPage) => (p.crop ? FOOD_TEXT.sourceCrops : FOOD_TEXT.sourceFertFlows);

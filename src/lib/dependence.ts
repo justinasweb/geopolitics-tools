@@ -57,6 +57,8 @@ export interface DepRow {
   /** Net imports exceed use by more than THRESHOLDS.excess, or exports exceed production plus imports at all: no share, so
    *  out of rankings by share and lead imports. 'imports' has no tag; 'exports' is tagged an exporter, with buyers. */
   excess?: 'imports' | 'exports';
+  /** Crops: FAOSTAT lists trade but no production for the place, so production counts as 0 ("FAOSTAT lists no production"). */
+  noProduction?: true;
   /** The source flags a figure the row uses as its estimate or imputation (FAOSTAT flags E and I): the Estimate label. */
   estimated?: true;
   /** Oil and gas: the row's year is EIA's latest, which EIA marks preliminary: the Preliminary label. */
@@ -121,14 +123,18 @@ const flows = (key: string) => {
 /** The latest year with production, imports and exports all reported for this place. `supply`: use is production
  *  plus imports minus exports, not the source's own use figure (fertilisers). */
 function balanceRow(b: Balance, id: string, supply = false) {
-  const ys = Object.keys(b.production[id] ?? {}).map(Number).filter((y) => b.imports[id]?.[y] !== undefined && b.exports[id]?.[y] !== undefined).sort((a, b) => b - a);
+  // A crop FAOSTAT has trade for but no production row (no wheat grown in Indonesia): production counts as 0, and the
+  // row says so (`noProduction`). A year with no exports row counts as no exports, as the use figure does.
+  const none = (y: number) => Boolean(b.noProduction?.[id]?.[y]);
+  const crop = b.noProduction !== undefined;
+  const ys = Object.keys(b.imports[id] ?? {}).map(Number).filter((y) => (b.production[id]?.[y] !== undefined || none(y)) && (crop || b.exports[id]?.[y] !== undefined)).sort((a, c) => c - a);
   const y = ys[0];
   if (y === undefined) return null;
-  const p = b.production[id][y];
+  const p = none(y) ? 0 : b.production[id][y];
   const i = b.imports[id][y];
-  const e = b.exports[id][y];
+  const e = b.exports[id]?.[y] ?? 0;
   const est = (['production', 'imports', 'exports', ...(supply ? [] : ['use'] as const)] as const).some((k) => b.estimated[k][id]?.[y]);
-  return { year: y, production: p, imports: i, exports: e, use: (supply ? undefined : b.use[id]?.[y]) ?? Math.max(0, p + i - e), est };
+  return { year: y, production: p, imports: i, exports: e, use: (supply ? undefined : b.use[id]?.[y]) ?? Math.max(0, p + i - e), est, noProduction: none(y) };
 }
 
 export function fromBalance(resource: Resource, b: Balance | undefined, id: string, flowKey?: string, supply = false): DepRow {
@@ -136,7 +142,7 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
   const r = b && balanceRow(b, id, supply);
   if (!r) return { ...base, state: 'none' };
   const net = r.imports - r.exports;
-  const row: DepRow = { ...base, state: 'ok', year: r.year, ...(r.est ? { estimated: true as const } : {}) };
+  const row: DepRow = { ...base, state: 'ok', year: r.year, ...(r.est ? { estimated: true as const } : {}), ...(r.noProduction ? { noProduction: true as const } : {}) };
   if (r.exports > r.production + r.imports) {
     // Morocco's phosphate: exports 1.7 times production plus imports (stock or re-exports the source does not split);
     // Ukraine's maize, 2024: 29.6 Mt shipped from 26.9 Mt grown and imported, from an earlier harvest. A net exporter

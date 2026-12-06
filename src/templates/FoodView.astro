@@ -20,7 +20,7 @@ import { MAP_TEXT } from '../i18n/map.en';
 import { INDICATOR_TEXT } from '../i18n/en';
 import { FOOD_TEXT as F } from '../i18n/food.en';
 import { DEP_TEXT } from '../i18n/pages.en';
-import { COMMODITIES, FOOD_LAYERS, TOP_FLOWS, balanceOf, estimated, flowSourceOf, mtShort, commodityPages, pageMirror, comparable, foodPage, foodPages, fromUsgs, lede, placeNotes, mt, netText, shareOf, sourceOf, summary, valueText, worldChange } from '../lib/food';
+import { COMMODITIES, FOOD_LAYERS, TOP_FLOWS, balanceOf, estimated, flowSourceOf, mtShort, commodityPages, pageMirror, comparable, foodPage, foodPages, fromUsgs, lede, placeNotes, mt, netText, shareOf, sourceOf, summary, useExceeded, usgsNames, valueText, worldChange } from '../lib/food';
 import { refreshed, data } from '../lib/data';
 import { place } from '../lib/places';
 import { countryHref, indicatorHref, live, route, hubCrumb } from '../lib/routes';
@@ -51,7 +51,8 @@ const answer = lede(p);
 const nameOf = (id: string) => place(id)?.name ?? id;
 const yearsText = p.years.length > 1 ? `${p.years[0]}–${p.years.at(-1)}` : String(p.year);
 const version = (data().snapshot.sources.faostat?.changed ?? updated ?? data().snapshot.created).slice(0, 10);
-const citation = F.citation(p.crop ? F.domainsCrops : F.domainsFertilisers, yearsText, url.replace(/^https:\/\//, ''), version);
+const usgsCited = p.layer === 'production' ? usgsNames(p) : [];
+const citation = `${F.citation(p.crop ? F.domainsCrops : F.domainsFertilisers, yearsText, url.replace(/^https:\/\//, ''), version)}${usgsCited.length ? ` ${F.citationUsgs(usgsCited)}` : ''}`;
 const first = foodPages()[0];
 const crumbs: { label: string; href?: string }[] = [hubCrumb('resources'), { label: F.section, href: route(key(first.id))!.path }, { label: title }];
 const pct = (ch: number) => `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(ch * 100))}%`;
@@ -219,10 +220,16 @@ const bars = (rs: FoodRow[], max: number) => rs.map((r) => ({ id: r.id, text: mt
                 )}
               </tr>
             ))}
+            {useExceeded(p).map((id) => (
+              <tr data-place={id}>
+                <th scope="row">{countryHref(id) ? <a href={countryHref(id)}>{nameOf(id)}</a> : nameOf(id)}</th>
+                <td class="n gt-na" data-v="" colspan="5">{F.useExceeded}</td>
+              </tr>
+            ))}
           </tbody>
           {y.world !== null && !trade && (
             <tfoot><tr>
-              <td>{y.worldOwn ? F.worldRow : F.totalRow}</td><td class="n">{mt(y.world)}</td><td class="n">100%</td>
+              <td>{y.worldOwn ? (p.layer === 'production' && usgsNames(p).length ? F.worldRowUsgs(usgsNames(p)) : F.worldRow) : F.totalRow}</td><td class="n">{mt(y.world)}</td><td class="n">100%</td>
               {!balanceCols && prev && <td class="n">{prev.world !== null ? mt(prev.world) : '–'}</td>}
               {!balanceCols && prev && <td class="n">{worldChange(p, p.year) !== null ? pct(worldChange(p, p.year)!) : '–'}</td>}
               {balanceCols && <td></td><td></td><td></td>}

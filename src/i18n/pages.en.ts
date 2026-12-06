@@ -82,6 +82,8 @@ export const DEP_TEXT = {
   importsAll: (noun: string, old?: number) => (old ? `Imported all of ${ofUse(noun, true)} in ${old}` : `Imports all of ${ofUse(noun)}`) + basisOf(noun, 'imports'),
   exports: (share: string, old?: number, noun = '') => (old ? `Exported ${share} of what it produced in ${old}` : `Exports ${share} of what it produces`) + basisOf(noun, 'exports'),
   noUse: (noun: string, old?: number) => (old ? `Used no ${noun} in ${old}, by this source` : `Uses no ${noun}, by this source`),
+  /** A crop FAOSTAT has trade for but no production row for: production counts as 0, beside the figure. */
+  noProduction: 'FAOSTAT lists no production',
   /** Net imports more than 10% above recorded use, or exports more than 10% above production plus imports: no share. */
   exceedsUse: 'Imports exceed recorded use',
   exceedsSupply: 'Exports exceed recorded supply',
