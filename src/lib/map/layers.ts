@@ -11,7 +11,7 @@ import { UNCONFIRMED, todaysMembers } from '../../i18n/members.en.ts';
 import { HISTORY_BLOCS, STATUS_CLASS, historyPage, spanText, statusIn } from '../history.ts';
 import { PLACES, NOTES, ownNotes } from '../places.ts';
 import { countryHref, live } from '../routes.ts';
-import { amount, listed, mineralPages, shareClass, shareLabel, withheld, nameOf, type MineralPage } from '../minerals.ts';
+import { amount, excludesNote, listed, mineralPages, shareClass, shareLabel, withheld, nameOf, type MineralPage } from '../minerals.ts';
 import { list, inSentence } from '../../i18n/pages.en.ts';
 import { EXCHANGE_TEXT, ICT_TEXT, OUTAGE_TEXT, PARTS_TEXT as PX, VIEW_TEXT, VIEWS_TEXT } from '../../i18n/views.en.ts';
 import { classFor, creditOf, familyPages, legendOf, partsOf, yearNote, placeNote, shareOf, unreportedIn, unreportedText, valueText, viewPages, type ViewPage } from '../views.ts';
@@ -136,7 +136,7 @@ function mineralLayer(p: MineralPage): LayerFile {
       bl[id] = [inBloc.length ? MV.bloc(name, formatShare(share), p.name, year, Boolean(y.estimated || inBloc.some((x) => x.estimated))) : MV.blocNone(name, p.name, year),
         w.length ? MV.blocWithheld(list(w.map((x, i) => inSentence(nameOf(x), i === 0)))) : ''].filter(Boolean).join(' ');
     }
-    return { year, status: y.estimated ? 'estimate' : undefined, legend: MV.legendTitle(year), v, order: l.map((x) => x.place!).filter(Boolean), blocs: bl };
+    return { year, status: y.estimated ? 'estimate' : undefined, legend: MV.legendTitle(year), ...(excludesNote(y) ? { legendNote: excludesNote(y)! } : {}), v, order: l.map((x) => x.place!).filter(Boolean), blocs: bl };
   });
   return {
     id: `minerals-${p.id}`, name: p.title, scale: 'seq', years: p.years, year: p.years.at(-1)!, ticks: MV.ticks,

@@ -17,7 +17,7 @@ import '../styles/atlas/keyfigure.css';
 import '../styles/atlas/table.css';
 import '../styles/atlas/tools.css';
 import { MAP_TEXT } from '../i18n/map.en';
-import { amount, concentration, lede, listed, mineralPage, mineralPages, nameOf, shareExact, shareLabel, summary, withheld, worldChange } from '../lib/minerals';
+import { amount, concentration, excludesNote, lede, listed, mineralPage, mineralPages, nameOf, shareExact, shareLabel, summary, withheld, worldChange } from '../lib/minerals';
 import { formatShare } from '../lib/format';
 import { refreshed, data } from '../lib/data';
 import { countryHref, paths, live, hubCrumb } from '../lib/routes';
@@ -107,6 +107,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
                     {ch !== null && Y.worldPrev && <span class="gt-kf__change"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{Math.abs(ch) < 0.005 ? T.sameAs(yr - 1) : T.change(formatShare(Math.abs(ch)), ch > 0, yr - 1, `${amount(Y.worldPrev)} ${p.unit}`)}</span>}
                     {Y.estimated && <StatusTag status="estimate" small />}
                   </span>
+                  {excludesNote(Y) && <span class="gt-caption">{excludesNote(Y)}</span>}
                 </div>
               )}
               <div class="gt-conc">
@@ -114,6 +115,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
                 <ol class="gt-conc__scale" aria-label={`${T.concentration}: ${T.conc[c]}`}>
                   {(['low', 'moderate', 'high'] as const).map((k) => <li aria-current={k === c ? 'true' : undefined}><span class="gt-conc__bar"></span><span class="gt-conc__lab">{T.conc[k]}</span></li>)}
                 </ol>
+                {excludesNote(Y) && <p class="gt-caption gt-conc__note">{excludesNote(Y)}.</p>}
                 <p class="gt-caption gt-conc__note">{T.concNote(amount(Y.hhi))} <a href={paths.page('methodology')}>{T.howMeasured}</a></p>
               </div>
               <div class="gt-pgroup">

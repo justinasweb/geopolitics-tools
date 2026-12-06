@@ -204,4 +204,11 @@ export const PANEL_TEXT = {
   morePartners: (n: number) => `and ${n} more`,
 };
 
+/** Short notes that go beside a mineral's headline, world total, concentration and legend. */
+export const MINERAL_TEXT_NOTES = {
+  excludes: (who: string) => `USGS excludes ${who} output`,
+  /** A country page's line for a mineral USGS lists the place as producing but withholds. */
+  withheldCountry: (mineral: string) => `${mineral} output withheld by USGS to protect company data`,
+};
+
 export const mineralText = (measure: 'mine' | 'primary') => (measure === 'primary' ? PRIMARY_VIEW : MINERALS_VIEW);

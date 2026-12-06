@@ -5,7 +5,7 @@
 import { aggregate, sanctions as loadSanctions, type PlaceListings } from '../adapters/sanctions.ts';
 import { lending as loadLending } from '../adapters/aiddata.ts';
 import { minerals as loadMinerals, type Mineral } from '../adapters/minerals.ts';
-import { shareLabel, withheld } from './minerals.ts';
+import { excludesNote, shareLabel, withheld } from './minerals.ts';
 import { alertsIn, firstDay, lastDay } from './disasters.ts';
 import { warheadsModel } from './nuclear.ts';
 import { cyberData, since } from './cyber.ts';
@@ -35,7 +35,7 @@ export const MINERAL_SHARE = 0.1;
 export const THIN_BELOW = 4;
 
 export interface Figure { id: string; value: number; year: number; rank: number; of: number; source: string }
-export interface MineralShare { id: string; label: string; share: number; capped: boolean; year: number; estimated: boolean; rank: number; of: number; measure: 'mine' | 'primary' }
+export interface MineralShare { id: string; label: string; share: number; capped: boolean; /** "USGS excludes US output": what the world total leaves out. */ excludes: string | null; year: number; estimated: boolean; rank: number; of: number; measure: 'mine' | 'primary' }
 
 const mineralsData = shared(loadMinerals);
 const sanctionsData = shared((raw) => (raw.has('csl', 'consolidated.json') ? loadSanctions(raw) : aggregate([])));
@@ -67,7 +67,7 @@ export function mineralShares(placeId: string, min = MINERAL_SHARE): MineralShar
     const i = producers.findIndex((p) => p.place === placeId);
     if (i < 0 || (producers[i].share ?? 0) < min) continue;
     const rank = producers.findIndex((p) => p.share === producers[i].share) + 1;
-    out.push({ id: m.id, label: m.label, share: producers[i].share!, capped: producers[i].capped, year: m.year, estimated: m.estimated, rank, of: producers.length, measure: m.measure });
+    out.push({ id: m.id, label: m.label, share: producers[i].share!, capped: producers[i].capped, excludes: excludesNote(m), year: m.year, estimated: m.estimated, rank, of: producers.length, measure: m.measure });
   }
   return out.sort((a, b) => b.share - a.share);
 }

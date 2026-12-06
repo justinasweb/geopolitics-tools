@@ -3,7 +3,7 @@
 // template sentences. The page template, the map layer files and the share images all read this.
 import { minerals as loadMinerals, type Mineral, type MineralYear, type Producer } from '../adapters/minerals.ts';
 import { MINERAL_TEXT, inSentence, list } from '../i18n/pages.en.ts';
-import { mineralText } from '../i18n/map.en.ts';
+import { mineralText, MINERAL_TEXT_NOTES } from '../i18n/map.en.ts';
 import { shared } from './data.ts';
 import { formatValue, formatShare, SHARE_SMALL } from './format.ts';
 import { place } from './places.ts';
@@ -86,6 +86,14 @@ export function worldChange(y: MineralYear): number | null {
   return y.world && y.worldPrev ? y.world / y.worldPrev - 1 : null;
 }
 
+/** "USGS excludes US output": what the release's note on the world total leaves out ("Excludes U.S. production.", lithium),
+ *  said short beside every headline, total and legend of the mineral. Null when the world total leaves nothing out. */
+export function excludesNote(y: MineralYear): string | null {
+  const m = /^excludes\s+(.+?)\s+(?:production|output)\b/i.exec(y.worldNote ?? '');
+  return m ? MINERAL_TEXT_NOTES.excludes(m[1].replace(/^U\.S\.$/, 'US')) : null;
+}
+/** Withheld countries in a year (USGS's "W": output not published, to protect company data), by name. */
+
 /** The one-sentence answer under the title. */
 /** A year before the page's latest, which the answer and summary say in the past tense with its year; else undefined. */
 const pastYear = (p: MineralPage, y: MineralPage['latest']) => (y.year < p.latest.year ? y.year : undefined);
@@ -95,7 +103,9 @@ export function lede(p: MineralPage, y = p.latest): string | null {
   if (!l.length) return null;
   // "The top three" says something only when more than three countries are listed (gallium has three).
   const top3 = l.length > 3 ? l.slice(0, 3).reduce((s, x) => s + (x.share ?? 0), 0) : null;
-  return p.text.lede(inSentence(nameOf(l[0]), true), shareLabel(l[0]), p.name, top3 !== null ? formatShare(top3) : undefined, pastYear(p, y));
+  const sentence = p.text.lede(inSentence(nameOf(l[0]), true), shareLabel(l[0]), p.name, top3 !== null ? formatShare(top3) : undefined, pastYear(p, y));
+  const ex = excludesNote(y);
+  return ex ? `${sentence.replace(/\.$/, '')} (${ex}).` : sentence;
 }
 
 /** The summary paragraphs: the world total and change, the top producers, who follows, withheld producers, scope. */
@@ -107,7 +117,7 @@ export function summary(p: MineralPage, y = p.latest): string[] {
   const first: string[] = [];
   if (y.world) {
     const change = ch === null ? null : Math.abs(ch) < 0.005 ? null : T.changeIn(formatShare(Math.abs(ch)), ch > 0, y.year - 1);
-    first.push(T.total(count(y.world), unit, p.name, p.basis, y.year, change, y.estimated));
+    first.push(T.total(count(y.world), unit, p.name, p.basis, y.year, change, y.estimated).replace(/\.$/, excludesNote(y) ? ` (${excludesNote(y)}).` : '.'));
   }
   const top = l.slice(0, 3);
   if (top.length) {

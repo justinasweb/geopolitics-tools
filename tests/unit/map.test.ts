@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { arc, equalEarth, fromMap, mapLatOfY, toMap, WORLD_BOUNDS, X_MAX } from '../../src/lib/map/projection.ts';
 import { parseMinerals } from '../../src/adapters/minerals.ts';
-import { concentration, shareClass, shareLabel } from '../../src/lib/minerals.ts';
+import { concentration, excludesNote, shareClass, shareLabel } from '../../src/lib/minerals.ts';
 import { formatShare } from '../../src/lib/format.ts';
 import { nearestYear, readState, writeState, type StateContext } from '../../src/scripts/map/state.ts';
 import { countryPanelHtml, previousHtml, tooltipHtml } from '../../src/scripts/map/panel.ts';
@@ -193,6 +193,13 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(by('lithium').byYear[2025].other.value).toBe(0);
     expect(by('gallium').byYear[2025].other.value).toBe(0);
     expect(by('gallium').byYear[2025].other.note).toMatch(/production capacity/);
+  });
+
+  it('says what the world total leaves out from USGS’s own note, for any mineral that has one', () => {
+    expect(excludesNote(by('lithium').byYear[2025])).toBe('USGS excludes US output');
+    expect(excludesNote(by('cobalt').byYear[2025])).toBeNull();
+    expect(excludesNote({ ...by('cobalt').byYear[2025], worldNote: 'Excludes Canadian production.' })).toBe('USGS excludes Canadian output');
+    expect(by('lithium').byYear[2025].producers.some((x) => x.withheld && x.place === 'USA')).toBe(true);
   });
 
   it('never shows a producer as all of the output while others produce: gallium China 2025 is ">99%"', () => {
