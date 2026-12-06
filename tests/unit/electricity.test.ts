@@ -157,6 +157,18 @@ describe('the mix table’s labels', () => {
   });
 });
 
+describe('the world beyond the common year, and the source line', () => {
+  it('writes Ember’s World row for a later year as its own line, and the credit with its licence', async () => {
+    const { POWER_TEXT } = await import('../../src/i18n/electricity.en.ts');
+    expect(POWER_TEXT.worldLater(2025, '42.5%', 'low-carbon', 95)).toBe('World, 2025 (Ember, preliminary, from 95 countries’ data): 42.5% low-carbon.');
+    expect(POWER_TEXT.credit).toBe('Ember, Yearly Electricity Data');
+    expect(POWER_TEXT.licence.text).toBe('CC BY 4.0');
+    expect(POWER_TEXT.calculated).toBe('Shares and source groups calculated by this site; the world figure is Ember’s World total.');
+    const { sourcePieces } = await import('../../src/lib/source-links.ts');
+    expect(sourcePieces(POWER_TEXT.credit).find((x) => x.href)?.href).toMatch(/^https:\/\/ember-energy\.org\//);
+  });
+});
+
 describe('known source errors', () => {
   it('lists Lesotho on the electricity measures, with the note beside its figures', async () => {
     const { knownError, KNOWN_SOURCE_ERRORS } = await import('../../src/data/known-errors.ts');

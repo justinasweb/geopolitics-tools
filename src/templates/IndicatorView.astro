@@ -40,7 +40,7 @@ import { riverIds } from '../lib/rivers';
 import { formatDate } from '../lib/format';
 import { armsPeriod, armsPeriods } from '../lib/arms';
 import { ARMS_TEXT as RX } from '../i18n/arms.en';
-import { groupsOf, powerGaps, worldMix } from '../lib/electricity';
+import { groupsOf, powerGaps, worldLater, worldMix } from '../lib/electricity';
 import { areaAt, areaLabel, catastrophe, foodTags, ipcDay, monthSpan, ofAnalysed, ofAnalysedAt, periodAt } from '../lib/hunger';
 import AreaTag from '../components/AreaTag.astro';
 import FigureLabels from '../components/FigureLabels.astro';
@@ -61,7 +61,10 @@ const url = new URL(path, Astro.site).href;
 const source = creditOf(p);
 const updated = refreshed([p.loaded.indicator.source].flat()[0]);
 // IPC: the day the site fetched its data, kept apart from the date in its credit (the day its analyses last changed).
-const updatedLabel = p.family.id === 'food-crises' ? HG.lastFetched : undefined;
+const power = p.family.id === 'electricity';
+const updatedLabel = p.family.id === 'food-crises' ? HG.lastFetched : power ? 'Fetched' : undefined;
+// Electricity: the licence and how the figures were worked out, after the fetch date.
+const after = power ? [PW.licence, { text: PW.calculated }] : undefined;
 const y = p.byYear[p.year];
 const answer = lede(p);
 const nameOf = (id: string) => place(id)?.name ?? (id === OTHER_SUPPLIER ? DEP_TEXT.otherSuppliers : id);
@@ -163,7 +166,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{T.title} <span class="gt-mvhead__sub">{T.sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, yr))} hidden={!answer}>{answer}</p>
-    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} />
+    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} after={after} />
   </div>
 
   <MapControls
@@ -197,6 +200,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
                   )}
                 </div>
               )}
+              {p.family.id === 'electricity' && worldLater(p.id, p.year) && <p class="gt-caption">{worldLater(p.id, p.year)}</p>}
               {groups.map((g) => g.items.length > 0 && (
                 <div class="gt-pgroup">
                   <span class="gt-label">{g.label}</span>
@@ -213,7 +217,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
         <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
         <Notice>
           <p>{T.caveat}</p>
-          <SourceLine source={source} parts={[yearsText]} updated={updated} />
+          <SourceLine source={source} parts={[yearsText]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </Notice>
       </div>
     </div>
@@ -223,7 +227,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
     <div class="gt-mvbelow__main">
       <h2 class="gt-h2" id="mv-sum">{W.summary}</h2>
       <div class="gt-prose" data-by-year={byYear(p.years, (yr) => summary(p, yr))}>{summary(p).map((s) => <p>{s}</p>)}</div>
-      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} />
+      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} after={after} />
       <h2 class="gt-h2" id="table">{W.table}</h2>
       {tables.map((t) => (
         <div class="gt-mvyear" data-for-year={food ? t.yr : undefined} hidden={t.yr !== p.year}>
@@ -282,7 +286,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
           )}
         </table>
       </div>
-      <SourceLine source={source} parts={[t.prev ? `${t.prev.year} and ${t.yr}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} />
+      <SourceLine source={source} parts={[t.prev ? `${t.prev.year} and ${t.yr}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} after={after} />
       {t.notes.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{W.notes}</h3>
@@ -305,7 +309,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
             </table>
           </div>
           <p class="gt-caption">{CX.caveat}</p>
-          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {chipFlows.length > 0 && (
@@ -318,7 +322,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{chipFlows.map((f) => <tr><td>{nameOf(f.from)}</td><th scope="row">{nameOf(f.to)}</th><td class="n">{money(f.amount)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {cat.length > 0 && (
@@ -331,7 +335,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{cat.map((a) => <tr><th scope="row">{countryHref(a.place) ? <a href={countryHref(a.place)}>{nameOf(a.place)}</a> : nameOf(a.place)}{areaLabel(a) && <> <AreaTag label={areaLabel(a)!} /></>}</th><td>{HG.label(a.system, a.period, monthSpan(a.from, a.to))}</td><td class="n">{count(a.phases[4])}{ofAnalysed(a) && <small>{ofAnalysed(a).trim()}</small>}</td><td class="n">{count(a.crisis)}{ofAnalysed(a) && <small>{ofAnalysed(a).trim()}</small>}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {wmix && (
@@ -345,7 +349,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tfoot><tr><td>{PW.total}</td><td class="n">{twh(wmix.mix.total)}</td><td class="n">100%</td></tr></tfoot>
             </table>
           </div>
-          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {cons.length > 0 && (
@@ -358,7 +362,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{cons.map((c) => <tr><th scope="row">{SP.names[c.id] ?? c.id}</th><td>{c.place ? nameOf(c.place) : SP.intl}</td><td class="n">{count(c.active)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={[spaceDate]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[spaceDate]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {clusters.length > 0 && (
@@ -374,7 +378,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{clusters.map((c) => <tr><th scope="row">{c.name}{c.owner && <small class="gt-caption" style="display:block">{c.owner}</small>}</th><td>{nameOf(c.place)}</td><td class="n">{count(c.h100e)}</td><td class="n">{c.start.slice(0, 4)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {dams.length > 0 && (
@@ -407,7 +411,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{projects.map((x) => <tr><th scope="row" style="font-weight:400">{x.title}</th><td>{nameOf(x.place)}</td><td class="n">{money(x.amount)}</td><td class="n">{x.year}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={['2000–2021']} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={['2000–2021']} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {flows.length > 0 && (
@@ -423,7 +427,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{flows.map((x) => <tr><th scope="row">{nameOf(x.from)}</th><td>{nameOf(x.to)}</td><td class="n">{tiv(x.amount)}</td><td class="n">{x.share}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={[armsPeriod(p.year)]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[armsPeriod(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {ixps.length > 0 && (
@@ -439,7 +443,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{ixps.map((x) => <tr><th scope="row">{x.name}{x.city && <small class="gt-caption" style="display:block">{x.city}</small>}</th><td>{nameOf(x.place)}</td><td class="n">{count(x.networks)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={[when]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[when]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
       {sites.length > 0 && (
@@ -457,7 +461,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
               <tbody>{sites.map((x) => <tr><th scope="row">{x.name}</th><td>{x.place ? nameOf(x.place) : SP.intl}</td><td class="n" data-v={x.n}>{count(x.n)}</td><td class="n" data-v={x.total}>{count(x.total)}</td></tr>)}</tbody>
             </table>
           </div>
-          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} />
+          <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
     </div>

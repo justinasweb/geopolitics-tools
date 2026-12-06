@@ -14,11 +14,12 @@ import { creditName, indicator, refreshed, shared, tryLoad } from './data.ts';
 import { asOfDate } from './as-of.ts';
 import { VIEW_MEASURES } from '../data/view-measures.ts';
 import { yearsOf } from '../adapters/core.ts';
-import { powerNote, worldShare } from './electricity.ts';
+import { powerNote, worldLater, worldShare } from './electricity.ts';
 import { knownError } from '../data/known-errors.ts';
 import { analysisIn, analysisNote, coverageChangedAt, coverageNote } from './hunger.ts';
 import { cyberData, undated, yearSplit, yearTotal } from './cyber.ts';
 import { CYBER_TEXT } from '../i18n/cyber.en.ts';
+import { POWER_TEXT } from '../i18n/electricity.en.ts';
 import { edgeTexts, formatValue, SHARE_SMALL } from './format.ts';
 import { seqSteps } from './map/steps.ts';
 import { place } from './places.ts';
@@ -283,6 +284,8 @@ export function summary(p: ViewPage, year = p.year): string[] {
   } else {
     first.push(W.topNoShare(sound(p, y).slice(0, 3).map((r) => W.topPart(inSentence(nameOf(r.id)), valueText(p, r.value), null))));
   }
+  const later = p.family.id === 'electricity' ? worldLater(p.id, p.year) : null;
+  if (later) first.push(later);
   const second = [W.coverage(y.rows.length, p.text.period ? p.text.period(year) : year), ...(ANSWER[p.id]?.caveats ?? []), ...(p.layer.neutral ? [CYBER_TEXT.attribution, ...cyberMethod(p)] : [])];
   return [first.join(' '), second.join(' ')];
 }
@@ -314,7 +317,7 @@ export function unreportedText(p: ViewPage): { label: string; why: string } | nu
 }
 
 /** The source credit, as the indicator page writes it ("Global Carbon Budget", "UNHCR; World Bank population"). */
-export const creditOf = (p: ViewPage) => p.id === 'cyber' ? CYBER_TEXT.credit(cyberData()?.version ?? null) : SOURCE_NOTE[p.id] ?? [p.loaded.indicator.source].flat().map((s) => creditName(s)).join('; ');
+export const creditOf = (p: ViewPage) => p.family.id === 'electricity' ? POWER_TEXT.credit : p.id === 'cyber' ? CYBER_TEXT.credit(cyberData()?.version ?? null) : SOURCE_NOTE[p.id] ?? [p.loaded.indicator.source].flat().map((s) => creditName(s)).join('; ');
 
 export interface Parts { refugees: number; asylum: number; oip: number }
 

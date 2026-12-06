@@ -16,6 +16,13 @@ export const POWER_TEXT = {
   /** The two kinds of gap in Ember for a place and year, told apart. */
   gapIncomplete: 'Fuel breakdown incomplete in Ember',
   gapEnded: (year: number) => `No annual data in Ember after ${year}`,
+  /** Ember's World figure for a year later than the common one, with how many countries it rests on. */
+  worldLater: (year: number, share: string, what: string, countries: number) => `World, ${year} (Ember, preliminary, from ${countries} countries’ data): ${share} ${what}.`,
+  worldWhat: { lowcarbon: 'low-carbon', windsolar: 'wind and solar', coalpower: 'coal', gaspower: 'gas', nuclearpower: 'nuclear' } as Record<string, string>,
+  /** The electricity pages' source line: the dataset (the API gives no release date), then when the site fetched it. */
+  credit: 'Ember, Yearly Electricity Data',
+  licence: { text: 'CC BY 4.0', href: 'https://creativecommons.org/licenses/by/4.0/' },
+  calculated: 'Shares and source groups calculated by this site; the world figure is Ember’s World total.',
   source: 'Source',
   twh: 'TWh',
   share: 'Share',

@@ -20,6 +20,8 @@ interface Props {
   status?: Status;
   /** Full citation for Copy citation; no button when left out. */
   citation?: string;
+  /** Plain parts after the date, each with an optional link (a licence, how the figures were worked out). */
+  after?: { text: string; href?: string }[];
   /** Show the button disabled (data still loading). */
   citeDisabled?: boolean;
   /** On a map view with a year control: each year's parts and status, in place of `parts` and `status`. `year`'s
@@ -27,7 +29,7 @@ interface Props {
   years?: { year: number; parts: string[]; status?: Status }[];
   year?: number;
 }
-const { source, updated, updatedLabel = SOURCE_TEXT.updated, parts = [], status, citation, citeDisabled = false, years, year } = Astro.props;
+const { source, updated, updatedLabel = SOURCE_TEXT.updated, parts = [], status, citation, citeDisabled = false, years, year, after = [] } = Astro.props;
 ---
 <p class="gt-source">
   <span>{SOURCE_TEXT.source} <b><SourceText text={source} /></b></span>
@@ -35,6 +37,7 @@ const { source, updated, updatedLabel = SOURCE_TEXT.updated, parts = [], status,
     ? years.map((e) => <span class="gt-source__yr" data-for-year={e.year} hidden={e.year !== year}>{e.parts.map((p) => <><span class="gt-source__sep" aria-hidden="true">·</span><span>{p}</span></>)}</span>)
     : parts.map((p) => <><span class="gt-source__sep" aria-hidden="true">·</span><span>{p}</span></>)}
   {updated && <><span class="gt-source__sep" aria-hidden="true">·</span><span>{updatedLabel} {formatDate(updated)}</span></>}
+  {after.map((a) => <><span class="gt-source__sep" aria-hidden="true">·</span><span>{a.href ? <a href={a.href} rel="noopener">{a.text}</a> : a.text}</span></>)}
   {years
     ? years.filter((e) => e.status).map((e) => <span class="gt-source__yr" data-for-year={e.year} hidden={e.year !== year}><span class="gt-source__sep" aria-hidden="true">·</span><StatusTag status={e.status!} small /></span>)
     : status && <><span class="gt-source__sep" aria-hidden="true">·</span><StatusTag status={status} small /></>}

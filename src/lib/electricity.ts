@@ -122,3 +122,16 @@ export function powerGaps(year: number): { id: string; label: string }[] {
     return [];
   }).sort((a, b) => place(a.id)!.name.localeCompare(place(b.id)!.name, 'en'));
 }
+
+/** Ember's World figure for the latest year after `after` (2025 beside the 2024 maps), with the countries it rests on: its
+ *  own line, never mixed into the common year. Null when Ember has no later World year for the measure. */
+export function worldLater(indicator: string, after: number): string | null {
+  const d = powerData();
+  const m = MEASURE_OF[indicator];
+  if (!d || !m) return null;
+  const year = Math.max(0, ...Object.keys(d.world).map(Number));
+  const w = d.world[year];
+  if (year <= after || !w?.total) return null;
+  const countries = Object.values(d.mix).filter((ys) => ys[year]).length;
+  return POWER_TEXT.worldLater(year, `${(partOf(w, m) * 100).toFixed(1)}%`, POWER_TEXT.worldWhat[indicator] ?? '', countries);
+}
