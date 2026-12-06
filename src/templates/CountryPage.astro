@@ -255,7 +255,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                 <li>
                   <span class="gt-bars__name">{mineralView(x.id) ? <a href={mineralView(x.id)}>{mineralName(x.id, x.label).replace(/^./, (c) => c.toUpperCase())}</a> : mineralName(x.id, x.label).replace(/^./, (c) => c.toUpperCase())}{x.measure === 'primary' && COUNTRY_TEXT.primary}</span>
                   <span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${(x.share * 100).toFixed(1)}%`}></span><span class="gt-bars__rest" style={`width:${(100 - x.share * 100).toFixed(1)}%`}></span></span>
-                  <span class="gt-bars__val">{formatShare(x.share)}</span>
+                  <span class="gt-bars__val">{x.capped ? ">99%" : formatShare(x.share)}</span>
                 </li>
               ))}
             </ol>

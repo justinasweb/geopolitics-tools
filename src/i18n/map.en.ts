@@ -88,6 +88,10 @@ export const MINERALS_VIEW = {
   producers: 'Producers, share of world total',
   producersLabel: (mineral: string, year: number) => `Producers by share of world ${mineral} mine production, ${year}`,
   other: 'Other countries',
+  /** USGS's own "Other countries" group: not a country, so no flag, link or colour, and not in the concentration index. */
+  otherRow: 'Other countries (USGS, not broken down)',
+  /** Under the table: what every share is of. */
+  shareBasis: (world: boolean) => (world ? 'Shares are of USGS’s rounded world total, so they may not add up to exactly 100%.' : 'USGS gives no world total, so shares are of all the rows added up, “Other countries” included.'),
   withheld: 'Withheld',
   withheldBy: 'Withheld by source',
   withheldWhy: (mineral: string) => `USGS does not publish this country’s ${mineral} output, to protect company data. It is not in the world total.`,
@@ -109,6 +113,8 @@ export const MINERALS_VIEW = {
   noteYear: (year: number, note: string) => `${year}: ${note}`,
   estTitle: 'USGS estimate',
   worldRow: 'World',
+  /** The row's own words under a table: USGS's note on "Other countries" when it is about production (gallium's capacity). */
+  otherNote: (note: string) => `Other countries: ${note}`,
   worldExcludes: (names: string, parts: string) => `World totals exclude ${names}: ${parts}.`,
   country: 'Country',
   share: 'Share',

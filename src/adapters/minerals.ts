@@ -30,6 +30,8 @@ export function parseValue(raw: string | undefined): { value: number | null; wit
 
 export interface Producer {
   place: string | null; label: string; value: number | null; share: number | null; prevValue: number | null; withheld: boolean; small: boolean;
+  /** The share rounds to 100% or more while others produce too: shown as ">99%", never as all of it. */
+  capped: boolean;
   /** USGS marks this figure as estimated ("Estimated." in the notes, or an "Estimated" detail). */
   estimated: boolean;
   /** The release's own note on this figure ("Production quota; does not include undocumented production."). */
@@ -51,8 +53,11 @@ export interface MineralYear {
   topShare: number | null;
   /** Largest first. */
   producers: Producer[];
-  /** "Other countries": the release's own figure when it has one, else what the world total leaves. */
-  other: { value: number | null; share: number | null };
+  /** "Other countries": USGS's own row, when the release has one (not a country; "—" is 0), with its note. */
+  other: { value: number | null; share: number | null; note: string | null; estimated: boolean };
+  /** What every share is of: USGS's rounded world total ("world"), or, where there is none, all the rows added up,
+   *  "Other countries" included ("sum"). Shares can therefore add up to a little more or less than 100%. */
+  shareBasis: 'world' | 'sum';
   /** The release's note on the world total ("Excludes U.S. production."). */
   worldNote: string | null;
 }
@@ -127,31 +132,36 @@ function buildYear(label: string, rows: Row[], year: string, prevYear: string | 
     return any ? sum : null;
   };
   const world = worldOf(cur);
+  const worldRowValue = (rs: Map<string, Row>) => { const row = [...rs.values()].find((r) => isWorld(r.Country)); return row ? parseValue(row.Value).value : null; };
   const countryRows = [...cur.values()].filter((r) => !isAggregate(r.Country) && r.Country.trim() !== '');
   const parsed = countryRows.map((r) => ({ r, ...parseValue(r.Value) }));
   const known = parsed.reduce((s, p) => s + (p.value ?? 0), 0);
   const otherRow = [...cur.values()].find((r) => isOther(r.Country));
   const reportedOther = otherRow ? parseValue(otherRow.Value).value : null;
-  // The world total is the countries plus "Other countries", rounded (to 900,000 or 1,800,000), so the parts can
-  // add up to more than it; shares are of whichever is larger, so they never pass 100%.
-  const denom = Math.max(world ?? 0, known + (reportedOther ?? 0)) || null;
+  // One denominator: USGS's world total for the year, which it rounds (to 900,000 or 1,800,000, say), so shares can add up
+  // to a little over or under 100%. Without a world row, all the rows including "Other countries" added up.
+  const shareBasis = world != null && worldRowValue(cur) != null ? 'world' as const : 'sum' as const;
+  const denom = (shareBasis === 'world' ? world : known + (reportedOther ?? 0)) || null;
   const producers = parsed
     // "—" is zero: USGS lists the country (often the United States) as producing none, so it is not a producer.
     .filter((p) => p.withheld || p.small || (p.value != null && p.value > 0))
     .map(({ r, value, withheld, small }) => ({
       place: m.match(r.Country), label: r.Country.trim(), value, share: value != null && denom ? value / denom : null,
       prevValue: prev.has(r.Country) ? parseValue(prev.get(r.Country)!.Value).value : null, withheld: Boolean(withheld), small: Boolean(small),
-      estimated: isEstimated(r), note: cleanNote(r.Notes),
+      estimated: isEstimated(r), note: cleanNote(r.Notes), capped: false,
     }))
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
-  const otherValue = reportedOther ?? (denom != null ? Math.max(0, denom - known) : null);
+  // A share that rounds to 100% or more while anyone else produces (or USGS lists "Other countries" above 0).
+  const anyone = producers.filter((q) => (q.value ?? 0) > 0).length;
+  for (const q of producers) q.capped = q.share != null && q.share >= 0.995 && (anyone > 1 || (reportedOther ?? 0) > 0);
   const worldRow = [...cur.values()].find((r) => isWorld(r.Country));
   const sample = countryRows[0] ?? worldRow ?? ({} as Row);
   return {
     id: slug(label), label, unit: sample.Unit ?? '', year: Number(year), estimated: worldRow ? isEstimated(worldRow) : producers.some((p) => p.estimated),
     world, worldPrev: prev.size ? worldOf(prev) : null,
     hhi: Math.round(producers.reduce((s, p) => s + (p.share ? (p.share * 100) ** 2 : 0), 0)),
-    topShare: producers[0]?.share ?? null, producers, other: { value: otherValue, share: denom && otherValue != null ? otherValue / denom : null },
+    topShare: producers[0]?.share ?? null, producers, shareBasis,
+    other: { value: reportedOther, share: denom && reportedOther != null ? reportedOther / denom : null, note: otherRow ? cleanNote(otherRow.Notes) : null, estimated: isEstimated(otherRow) },
     worldNote: worldRow ? cleanNote(worldRow.Notes) : null,
   };
 }

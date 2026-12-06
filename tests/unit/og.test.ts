@@ -161,18 +161,18 @@ describe('share image cards', () => {
         expect(b.label, c.key).toMatch(new RegExp(`, ${m.minerals[i].year}$`));
         expect(b.text.endsWith('(estimate)'), `${c.key} ${b.label}`).toBe(m.minerals[i].estimated);
         // The site's one share formatter, as the country page writes the same share.
-        expect(b.text.replace(/ \(estimate\)$/, ''), `${c.key} ${b.label}`).toBe(formatShare(m.minerals[i].share));
+        expect(b.text.replace(/ \(estimate\)$/, ''), `${c.key} ${b.label}`).toBe(m.minerals[i].capped ? '>99%' : formatShare(m.minerals[i].share));
       });
     }
   });
 
   it('date the mineral cards by the data year, not USGS’s edition', async () => {
-    const { mineralPage, listed } = await import('../../src/lib/minerals.ts');
+    const { mineralPage, listed, shareLabel } = await import('../../src/lib/minerals.ts');
     for (const c of cards.filter((x) => x.family === 'minerals')) {
       const p = mineralPage(c.key.split(':')[2])!;
       expect(c.card.source, c.key).toBe(`USGS, ${p.latest.year}${p.latest.estimated ? ', estimated' : ''}`);
       const top = listed(p.latest).slice(0, 5);
-      expect(c.card.bars!.map((b) => b.text), c.key).toEqual(top.map((x) => formatShare(x.share!)));
+      expect(c.card.bars!.map((b) => b.text), c.key).toEqual(top.map((x) => shareLabel(x)));
     }
   });
 

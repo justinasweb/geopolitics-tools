@@ -12,7 +12,7 @@ import { place } from './places';
 import { paths, routes, type Route } from './routes';
 import { siteName } from './site';
 import { MINERALS_VIEW } from '../i18n/map.en';
-import { amount, lede, listed, mineralPage, nameOf as producerName } from './minerals';
+import { amount, lede, listed, mineralPage, nameOf as producerName, shareLabel } from './minerals';
 import { creditOf, lede as viewLede, valueText, viewPage } from './views';
 import { VIEW_TEXT } from '../i18n/views.en';
 import { DISASTERS_TEXT, KIND_TEXT } from '../i18n/disasters.en';
@@ -97,7 +97,7 @@ export function card(r: Route | null): Card {
       source: [f ? short(f.source) : null, m.minerals.length ? OG_TEXT.mineralSource(short('usgs-minerals')) : null].filter(Boolean).join('; ') || undefined,
       bars: m.minerals.map((x) => ({
         label: `${mineralName(x.id, x.label)}${x.measure === 'primary' ? COUNTRY_TEXT.primary : ''}, ${x.year}`, value: x.share,
-        text: tagged(formatShare(x.share), x.estimated ? 'estimate' : undefined),
+        text: tagged(shareLabel(x), x.estimated ? 'estimate' : undefined),
       })),
     };
   }
@@ -127,7 +127,7 @@ export function card(r: Route | null): Card {
       kicker: MINERALS_VIEW.section, title: p.text.title(p.title), figure: y.world ? `${amount(y.world)} ${p.unit}` : undefined,
       // The data year, not the edition's ("Mineral Commodity Summaries 2026" reports 2025).
       caption: lede(p) ?? undefined, source: `${short('usgs-minerals')}, ${y.year}${y.estimated ? ', estimated' : ''}`,
-      bars: listed(y).slice(0, 5).map((x) => ({ label: producerName(x), value: x.share!, text: formatShare(x.share!) })),
+      bars: listed(y).slice(0, 5).map((x) => ({ label: producerName(x), value: x.share!, text: shareLabel(x) })),
     };
   }
   if (r.kind === 'view' && r.id.startsWith('disasters:')) {

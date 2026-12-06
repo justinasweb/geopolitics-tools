@@ -16,7 +16,7 @@ import { formatDate, formatValue, formatShare } from './format.ts';
 import { topLine } from './hubs.ts';
 import { indicatorModel, tagOf } from './indicator.ts';
 import { menu } from './menu.ts';
-import { listed, mineralPage, nameOf as producerName } from './minerals.ts';
+import { listed, mineralPage, nameOf as producerName, shareLabel } from './minerals.ts';
 import { place } from './places.ts';
 import { countryHref, live, navKey, paths, routes, type Route } from './routes.ts';
 import { sourceRows } from './sources.ts';
@@ -76,7 +76,7 @@ function rareEarths(): QCard | null {
   const max = top[0].share!;
   return {
     q: T.rareEarths.q(p.name), href: r.path, go: T.rareEarths.go(p.name), measure: T.rareEarths.measure,
-    bars: top.map((x) => ({ name: producerName(x), value: formatShare(x.share!), width: (x.share! / max) * 100 })),
+    bars: top.map((x) => ({ name: producerName(x), value: shareLabel(x), width: (x.share! / max) * 100 })),
     source: 'USGS', parts: [String(p.latest.year)], ...(p.latest.estimated ? { status: 'estimate' as const } : {}),
   };
 }

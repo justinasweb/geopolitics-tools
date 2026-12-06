@@ -112,7 +112,7 @@ export function dossierFacts(id: string, buildYear = Number(data().snapshot.crea
   for (const x of m.minerals) {
     const usgs = { source: sourceName('usgs-minerals'), link: linkOf('usgs-minerals', id), date: dateOf('usgs-minerals') };
     const what = `${x.measure === 'primary' ? 'primary production' : 'mine production'} of ${mineralName(x.id, x.label)}`;
-    facts.push({ id: `mineral-${x.id}`, statement: `${theirs} share of world ${what}${x.estimated ? ' (estimated)' : ''}.`, value: round(x.share * 100), unit: '%', share: true, unitAliases: [mineralName(x.id, x.label)], period: String(x.year), places: [id], ...usgs, ...(x.estimated ? { status: 'estimated' as const } : {}) });
+    facts.push({ id: `mineral-${x.id}`, statement: `${theirs} share of world ${what}${x.capped ? ', above 99% (others produce too)' : ''}${x.estimated ? ' (estimated)' : ''}.`, value: x.capped ? 99 : round(x.share * 100), unit: '%', share: true, unitAliases: [mineralName(x.id, x.label)], period: String(x.year), places: [id], ...usgs, ...(x.estimated ? { status: 'estimated' as const } : {}) });
     facts.push({ id: `mineral-${x.id}-rank`, statement: `${theirs} place among producers of ${mineralName(x.id, x.label)}, largest first.`, value: x.rank, unit: 'rank', period: String(x.year), places: [id], ...usgs });
   }
   const b = m.blocks;

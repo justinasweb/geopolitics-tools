@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { arc, equalEarth, fromMap, mapLatOfY, toMap, WORLD_BOUNDS, X_MAX } from '../../src/lib/map/projection.ts';
 import { parseMinerals } from '../../src/adapters/minerals.ts';
-import { concentration, shareClass } from '../../src/lib/minerals.ts';
+import { concentration, shareClass, shareLabel } from '../../src/lib/minerals.ts';
 import { formatShare } from '../../src/lib/format.ts';
 import { nearestYear, readState, writeState, type StateContext } from '../../src/scripts/map/state.ts';
 import { countryPanelHtml, previousHtml, tooltipHtml } from '../../src/scripts/map/panel.ts';
@@ -178,16 +178,32 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(by('rare-earths').byYear[2024].world).toBe(380000);
   });
 
-  it('counts "Other countries" as USGS reports it, and shares of whichever is larger, the parts or the rounded total', () => {
+  it('shares everything of USGS’s rounded world total, and keeps its "Other countries" row apart', () => {
     expect(by('cobalt').byYear[2025].other.value).toBe(9100);
-    // 230,000 of 314,600 (the countries plus 9,100 other), not of the rounded 310,000.
-    expect(p('cobalt', 'COD')!.share).toBeCloseTo(230000 / 314600, 6);
-    // Palladium's parts (194,100) pass the rounded world total (190,000).
-    expect(p('palladium', 'RUS')!.share).toBeCloseTo(84000 / 194100, 6);
-    for (const m of ms) for (const y of m.years) {
-      const sum = m.byYear[y].producers.reduce((s, x) => s + (x.share ?? 0), 0);
-      expect(sum).toBeLessThanOrEqual(1 + 1e-9);
-    }
+    expect(by('cobalt').byYear[2025].shareBasis).toBe('world');
+    // 230,000 of the rounded 310,000, not of the parts added up (314,600).
+    expect(p('cobalt', 'COD')!.share).toBeCloseTo(230000 / 310000, 6);
+    // Palladium 2025: Russia's 84,000 kg of the rounded 190,000 is 44%, not 43% (of the parts, 194,100).
+    expect(p('palladium', 'RUS')!.share).toBeCloseTo(84000 / 190000, 6);
+    expect(Math.round(p('palladium', 'RUS')!.share! * 100)).toBe(44);
+    // Shares can pass 100% in total, because the world total is rounded; no single share is a country's all.
+    // No "Other countries" row of USGS's for graphite: nothing is filled in for it.
+    expect(by('graphite').byYear[2025].other.value).toBeNull();
+    // Lithium's and gallium's are 0.
+    expect(by('lithium').byYear[2025].other.value).toBe(0);
+    expect(by('gallium').byYear[2025].other.value).toBe(0);
+    expect(by('gallium').byYear[2025].other.note).toMatch(/production capacity/);
+  });
+
+  it('never shows a producer as all of the output while others produce: gallium China 2025 is ">99%"', () => {
+    const chn = p('gallium', 'CHN')!;
+    expect(chn.share! * 100).toBeGreaterThanOrEqual(99.5);
+    expect(chn.capped).toBe(true);
+    expect(shareLabel(chn)).toBe('>99%');
+    expect(shareLabel({ share: 0.6, capped: false })).toBe('60%');
+    // Every other producer keeps its figure; nobody else is capped, and "Other countries" is no producer.
+    for (const m of ms) for (const y of m.years) for (const x of m.byYear[y].producers) if (x.capped) expect(x.share!).toBeGreaterThanOrEqual(0.995);
+    expect(ms.every((m) => m.byYear[m.year].producers.every((x) => x.label !== 'Other countries'))).toBe(true);
   });
 
   it('leaves out countries USGS lists with zero production (—)', () => {

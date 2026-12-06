@@ -17,7 +17,7 @@ import '../styles/atlas/keyfigure.css';
 import '../styles/atlas/table.css';
 import '../styles/atlas/tools.css';
 import { MAP_TEXT } from '../i18n/map.en';
-import { amount, concentration, lede, listed, mineralPage, mineralPages, nameOf, shareExact, summary, withheld, worldChange } from '../lib/minerals';
+import { amount, concentration, lede, listed, mineralPage, mineralPages, nameOf, shareExact, shareLabel, summary, withheld, worldChange } from '../lib/minerals';
 import { formatShare } from '../lib/format';
 import { refreshed, data } from '../lib/data';
 import { countryHref, paths, live, hubCrumb } from '../lib/routes';
@@ -66,7 +66,7 @@ const related = [
   ...all.filter((m) => m.id !== p.id && live(`view:minerals:${m.id}`)).slice(0, 2).map((m) => ({ href: paths.mineral(m.id), name: m.title, note: T.sameView })),
 ];
 // The headline, the map's label and the source lines follow the year control; the table stays on the latest year.
-const topOf = (Y: typeof y) => listed(Y).slice(0, 3).map((x) => `${nameOf(x)} ${formatShare(x.share!)}`).join(', ');
+const topOf = (Y: typeof y) => listed(Y).slice(0, 3).map((x) => `${nameOf(x)} ${shareLabel(x)}`).join(', ');
 const sourceYears = p.years.map((yr) => ({ year: yr, parts: [T.figures(yr, p.byYear[yr].estimated)], status: p.byYear[yr].estimated ? 'estimate' as const : undefined }));
 const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'estimate' as const]));
 ---
@@ -123,8 +123,11 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
                     const name = x.place ? <button type="button" data-select={x.place}>{nameOf(x)}</button> : nameOf(x);
                     return x.withheld
                       ? <li class="gt-bars__withheld"><span class="gt-bars__name">{name}</span><span class="gt-bars__track"><span class="gt-sw gt-sw--withheld" style="width:16px;height:12px;display:block"></span></span><span class="gt-bars__val">{T.withheld}</span></li>
-                      : <li><span class="gt-bars__name">{name}</span><span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${((100 * x.share!) / max).toFixed(1)}%`}></span></span><span class="gt-bars__val">{formatShare(x.share!)}</span></li>;
+                      : <li><span class="gt-bars__name">{name}</span><span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${((100 * x.share!) / max).toFixed(1)}%`}></span></span><span class="gt-bars__val">{shareLabel(x)}</span></li>;
                   })}
+                  {Y.other.value !== null && Y.other.value > 0 && Y.other.share !== null && (
+                    <li class="gt-bars__other"><span class="gt-bars__name">{T.otherRow}</span><span class="gt-bars__track"><span class="gt-bars__fill" style={`width:${((100 * Y.other.share) / max).toFixed(1)}%`}></span></span><span class="gt-bars__val">{formatShare(Y.other.share)}</span></li>
+                  )}
                 </ol>
               </div>
             </div>
@@ -160,21 +163,32 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
               <tr data-place={x.place ?? undefined}>
                 <th scope="row">{x.place && countryHref(x.place) ? <a href={countryHref(x.place)}>{nameOf(x)}</a> : nameOf(x)}{marks.map((n) => <sup class="gt-fn"><a href={`#mv-note-${n}`} aria-label={`${T.notes} ${n}`}>{n}</a></sup>)}</th>
                 {x.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : <td class="n" data-v={x.value}>{amount(x.value!)}{x.estimated && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td>}
-                {x.share === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={x.share}>{shareExact(x.share)}</td>}
+                {x.share === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={x.share}>{shareLabel(x, shareExact)}</td>}
                 {prev && (q?.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : q?.value != null ? <td class="n" data-v={q.value}>{amount(q.value)}{q.estimated && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td> : <td class="n gt-na" data-v="">–</td>)}
                 {prev && (ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{ch > 0 ? '+' : ch < 0 ? '−' : ''}{new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(ch * 100))}%</span></td>)}
               </tr>
             ))}
           </tbody>
           {y.world && (
-            <tfoot><tr>
+            <tfoot>
+              {y.other.value !== null && y.other.value > 0 && y.other.share !== null && (
+                <tr class="gt-tr--other">
+                  <td>{T.otherRow}</td><td class="n">{amount(y.other.value)}{y.other.estimated && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td><td class="n">{shareExact(y.other.share)}</td>
+                  {prev && <td class="n">{prev.other.value ? amount(prev.other.value) : '–'}</td>}
+                  {prev && <td class="n">–</td>}
+                </tr>
+              )}
+              <tr>
               <td>{T.worldRow}</td><td class="n">{amount(y.world)}</td><td class="n">100%</td>
               {prev && <td class="n">{prev.world ? amount(prev.world) : '–'}</td>}
               {prev && <td class="n">{worldChange(y) !== null ? `${worldChange(y)! >= 0 ? '+' : '−'}${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(worldChange(y)! * 100))}%` : '–'}</td>}
-            </tr></tfoot>
+              </tr>
+            </tfoot>
           )}
         </table>
       </div>
+      <p class="gt-caption">{T.shareBasis(y.shareBasis === 'world')}</p>
+      {y.other.value === 0 && y.other.note && /production/i.test(y.other.note) && <p class="gt-caption">{T.otherNote(y.other.note)}</p>}
       {notes.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{T.notes}</h3>

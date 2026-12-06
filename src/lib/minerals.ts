@@ -22,6 +22,10 @@ export const concentration = (hhi: number): 'low' | 'moderate' | 'high' => (hhi 
 /** A share as the table shows it: one decimal ("31.7%", "under 0.1%"). */
 export const shareExact = (s: number) => (s > 0 && s < 0.0005 ? SHARE_SMALL : `${new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(s * 100)}%`);
 
+/** A producer's share as written: ">99%" where it rounds to all of the world's output but others produce too. */
+export const CAPPED = '>99%';
+export const shareLabel = (x: { share: number | null; capped?: boolean }, fmt: (s: number) => string = formatShare) => (x.share === null ? '–' : x.capped ? CAPPED : fmt(x.share));
+
 export const nameOf = (p: Producer) => (p.place ? place(p.place)?.name ?? p.label : p.label);
 const count = (v: number) => formatValue(v, { kind: 'count' }).replace(/ (m|bn)$/, (_, u) => ` ${u === 'm' ? 'million' : 'billion'}`);
 /** A tonnage or weight, in full ("92,000"). */
@@ -91,7 +95,7 @@ export function lede(p: MineralPage, y = p.latest): string | null {
   if (!l.length) return null;
   // "The top three" says something only when more than three countries are listed (gallium has three).
   const top3 = l.length > 3 ? l.slice(0, 3).reduce((s, x) => s + (x.share ?? 0), 0) : null;
-  return p.text.lede(inSentence(nameOf(l[0]), true), formatShare(l[0].share!), p.name, top3 !== null ? formatShare(top3) : undefined, pastYear(p, y));
+  return p.text.lede(inSentence(nameOf(l[0]), true), shareLabel(l[0]), p.name, top3 !== null ? formatShare(top3) : undefined, pastYear(p, y));
 }
 
 /** The summary paragraphs: the world total and change, the top producers, who follows, withheld producers, scope. */
@@ -108,10 +112,10 @@ export function summary(p: MineralPage, y = p.latest): string[] {
   const top = l.slice(0, 3);
   if (top.length) {
     const together = top.length === 3 && l.length > 3 ? formatShare(top.reduce((s, x) => s + (x.share ?? 0), 0)) : null;
-    first.push(T.top(top.map((x, i) => T.topPart(inSentence(nameOf(x), i === 0), amount(x.value!), p.unit, formatShare(x.share!), i === 0)), together));
+    first.push(T.top(top.map((x, i) => T.topPart(inSentence(nameOf(x), i === 0), amount(x.value!), p.unit, shareLabel(x), i === 0)), together));
   }
   const next = l.slice(3, 5);
-  if (next.length) first.push(T.follow(next.map((x) => inSentence(nameOf(x), false)), next.map((x) => formatShare(x.share!)), pastYear(p, y)));
+  if (next.length) first.push(T.follow(next.map((x) => inSentence(nameOf(x), false)), next.map((x) => shareLabel(x)), pastYear(p, y)));
   const second: string[] = [];
   const w = withheld(y);
   if (w.length) second.push(T.withheldSentence(list(w.map((x, i) => inSentence(nameOf(x), i === 0))), p.name, w.length > 1, pastYear(p, y)));

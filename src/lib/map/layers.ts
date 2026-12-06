@@ -11,7 +11,7 @@ import { UNCONFIRMED, todaysMembers } from '../../i18n/members.en.ts';
 import { HISTORY_BLOCS, STATUS_CLASS, historyPage, spanText, statusIn } from '../history.ts';
 import { PLACES, NOTES, ownNotes } from '../places.ts';
 import { countryHref, live } from '../routes.ts';
-import { amount, listed, mineralPages, shareClass, withheld, nameOf, type MineralPage } from '../minerals.ts';
+import { amount, listed, mineralPages, shareClass, shareLabel, withheld, nameOf, type MineralPage } from '../minerals.ts';
 import { list, inSentence } from '../../i18n/pages.en.ts';
 import { EXCHANGE_TEXT, ICT_TEXT, OUTAGE_TEXT, PARTS_TEXT as PX, VIEW_TEXT, VIEWS_TEXT } from '../../i18n/views.en.ts';
 import { classFor, creditOf, familyPages, legendOf, partsOf, yearNote, placeNote, shareOf, unreportedIn, unreportedText, valueText, viewPages, type ViewPage } from '../views.ts';
@@ -124,7 +124,7 @@ function mineralLayer(p: MineralPage): LayerFile {
     l.forEach((x, i) => {
       if (!x.place) return;
       // A place listed twice (two source rows mapping to one id) keeps its first, larger row.
-      v[x.place] ??= [shareClass(x.share!), formatShare(x.share!), `${amount(x.value!)} ${p.unit}`, x.estimated ? 'estimate' : 0, i + 1];
+      v[x.place] ??= [shareClass(x.share!), shareLabel(x), `${amount(x.value!)} ${p.unit}`, x.estimated ? 'estimate' : 0, i + 1];
     });
     for (const x of withheld(y)) if (x.place) v[x.place] ??= [0, MV.withheld, '', 0, 0];
     const bl: Record<string, string> = {};
@@ -173,7 +173,7 @@ function otherMinerals(p: MineralPage): Record<string, PanelBlock[]> {
     const rows = others.flatMap((m) => {
       const l = listed(m.latest);
       const i = l.findIndex((x) => x.place === id);
-      return i < 0 ? [] : [{ share: l[i].share!, row: { name: m.title, value: formatShare(l[i].share!), href: live(`view:minerals:${m.id}`)?.path, note: `${PT.rankNote(i + 1, l.length)}, ${m.latest.year}` } }];
+      return i < 0 ? [] : [{ share: l[i].share!, row: { name: m.title, value: shareLabel(l[i]), href: live(`view:minerals:${m.id}`)?.path, note: `${PT.rankNote(i + 1, l.length)}, ${m.latest.year}` } }];
     }).sort((a, b) => b.share - a.share).map((x) => x.row);
     if (rows.length) out[id] = [{ label: PT.otherMinerals, caption: PT.otherMineralsCaption, rows }];
   }
