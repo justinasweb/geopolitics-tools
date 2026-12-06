@@ -48,7 +48,7 @@ function oldSentence(grid: Grid, r: ResourceId, c: Cell): string {
   if (c.why === 'e' || c.why === 'x') return DEP_TEXT.exceeded(c.why === 'x', y);
   if (c.why === 'u' || c.v === undefined) return DEP_TEXT.noUse(noun, y);
   const b = bandOf(r, c);
-  if (b === 5 || b === 6 || c.v < 0) return c.x !== undefined ? DEP_TEXT.exports(formatShare(c.x), y) : T.netExporterIn(y);
+  if (b === 5 || b === 6 || c.v < 0) return c.x !== undefined ? DEP_TEXT.exports(formatShare(c.x), y, noun) : T.netExporterIn(y);
   return c.v >= ALL ? DEP_TEXT.importsAll(noun, y) : DEP_TEXT.imports(formatShare(c.v), noun, y);
 }
 
@@ -67,7 +67,11 @@ function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td')
   const said1 = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
   const said2 = said1 && meta?.importsOf && c.t && c.v !== undefined && c.v >= 0 && !c.o ? `${said1}; ${T.supplierOf(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), meta.importsOf)}` : said1;
   const said = said2 && c.o ? `${oldSentence(grid, r, c)}. ${said1}; ${DEP_TEXT.noRecent(Number(c.y))}${gap > 10 ? `; ${DEP_TEXT.partnersLater(Number(c.ty), gap)}` : ''}` : said2;
-  const title = said ? ` title="${esc(said)}"` : quiet ? ` title="${esc(s)}"` : '';
+  // What the share is of: net exports over use in the low-net-trade band (the exporter bands show output), and oil's basis.
+  const exporter = c.v !== undefined && c.v < 0 && !c.o && !c.why;
+  const band = c.v === undefined ? 0 : bandOf(r, c);
+  const of = c.v === undefined || c.o || c.why ? '' : [exporter && typeof band === 'number' && band < 5 ? T.netExports(formatShare(-c.v), c.x !== undefined ? formatShare(c.x) : undefined) : '', T.basis(r, exporter)].filter(Boolean).join('; ');
+  const title = said || of ? ` title="${esc([said, of].filter(Boolean).join('; '))}"` : quiet ? ` title="${esc(s)}"` : '';
   const sub = !s ? '' : quiet ? `<span class="gt-vh">${esc(s)}</span>` : `<span class="gt-dg__s">${esc(s)}</span>`;
   const est = c.est ? tagHtml('estimate') : c.pre ? tagHtml('preliminary') : '';
   return `<${tag} class="gt-dg gt-dg--${bandOf(r, c)}"${title}><span class="gt-dg__v"${quiet ? ' aria-hidden="true"' : ''}>${esc(v)}</span>${sub}${est}</${tag}>`;

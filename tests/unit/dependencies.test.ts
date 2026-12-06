@@ -81,7 +81,7 @@ describe('Dependencies model', () => {
     expect(phoneHtml({ ...DEFAULTS, show: 'commodity', sort: 'oil' }, g)).not.toContain('United Arab Emirates');
     const html = tableHtml(DEFAULTS, g);
     expect(html).toContain('No recent data: the latest balance is from 2008; Main partners are from 2023, 15 years after the balance');
-    expect(html).toContain('title="Imported all of the oil it used in 2008. ');
+    expect(html).toContain('title="Imported all of the oil it used in 2008 (net: EIA use minus output). ');
     const { leadImports, oldNotes } = await import('../../src/lib/dependence.ts');
     const row = { resource: 'wheat', state: 'ok', source: 'faostat', year: 2008, reliance: 1, tag: 'most', partners: ['RUS'], partnersFrom: { source: 'faostat', period: '2023' }, old: true } as const;
     expect(oldNotes({ ...row, partners: [...row.partners] })).toEqual(['No recent data: the latest balance is from 2008', 'Main partners are from 2023, 15 years after the balance']);
@@ -89,10 +89,14 @@ describe('Dependencies model', () => {
   });
 
   it('writes an old balance in the past tense with its year, never as current', async () => {
-    const { DEP_TEXT } = await import('../../src/i18n/pages.en.ts');
+    const { DEP_TEXT, SUMMARY } = await import('../../src/i18n/pages.en.ts');
     expect(DEP_TEXT.imports('41%', 'wheat', 2013)).toBe('Imported 41% of the wheat it used in 2013');
     expect(DEP_TEXT.imports('41%', 'wheat')).toBe('Imports 41% of the wheat it uses');
-    expect(DEP_TEXT.importsAll('oil', 2010)).toBe('Imported all of the oil it used in 2010');
+    expect(DEP_TEXT.importsAll('oil', 2010)).toBe('Imported all of the oil it used in 2010 (net: EIA use minus output)')
+    expect(SUMMARY.imports('It', '68%', 'oil', 'EIA, 2025, preliminary')).toBe('It imports 68% of the oil it uses (net of its own output; EIA, 2025, preliminary).');
+    expect(DEP_TEXT.imports('68%', 'oil')).toBe('Imports 68% of the oil it uses (net: EIA use minus output)')
+    expect(DEP_TEXT.exports('67%', undefined, 'oil')).toBe('Exports 67% of what it produces (net: EIA output minus use)')
+    expect(DEP_TEXT.exports('30%', undefined, 'wheat')).toBe('Exports 30% of what it produces');
     expect(DEP_TEXT.imports('60%', 'potash', 2012)).toBe('Imported 60% of its potash supply in 2012');
     expect(DEP_TEXT.exports('30%', 2011)).toBe('Exported 30% of what it produced in 2011');
     expect(DEP_TEXT.noUse('rice', 2009)).toBe('Used no rice in 2009, by this source');
@@ -117,8 +121,8 @@ describe('Dependencies model', () => {
     expect(cellText(grid, 'wheat', { v: 0.6, t: ['RUS', 0.7] })).toEqual(['60%', 'RUS 70%']);
     const html = tableHtml(DEFAULTS, grid);
     expect(html).toContain('<small class="gt-dgtbl__sub">suppliers: crude oil</small>');
-    expect(html).toContain('For oil, reliance counts all oil liquids (EIA); suppliers are shares of crude-oil imports.');
-    expect(html).toMatch(/title="[^"]*Russia supplies 86% of its crude-oil imports"/);
+    expect(html).toContain('For oil, reliance is EIA’s net imports of all oil liquids (net of its own output; exporters: net of its own use); suppliers are shares of crude-oil imports.');
+    expect(html).toMatch(/title="[^"]*Russia supplies 86% of its crude-oil imports; net of its own output"/);
     expect(spofHtml(DEFAULTS, grid)).toContain('Russia supplies 86% of its crude-oil imports.');
     expect(phoneHtml({ ...DEFAULTS, show: 'country', c: 'HUN' }, grid)).toContain('suppliers are shares of crude-oil imports');
     const g = { ...grid, resources: grid.resources.map((r) => (r.id === 'oil' ? { ...r, csvTop: true } : r)) };

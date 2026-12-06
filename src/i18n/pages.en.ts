@@ -56,6 +56,16 @@ export const RESOURCE_TEXT: Record<string, { label: string; noun: string; import
   arms: { label: 'Arms', noun: 'major arms' }, chips: { label: 'Chips', noun: 'chips' },
 };
 
+/** What oil's dependence share is measured on: EIA's all-liquids output against EIA's all-oil use, not a customs figure.
+ *  Written beside the share wherever it is shown; the other resources' shares are on their own source's figures. */
+export const BASIS: Record<string, { imports: string; exports: string; short: { imports: string; exports: string } }> = {
+  // `short`: where EIA is already named beside it (a source line, a tooltip), so the basis does not name it twice.
+  oil: { imports: 'net: EIA use minus output', exports: 'net: EIA output minus use', short: { imports: 'net of its own output', exports: 'net of its own use' } },
+};
+const basisOf = (noun: string, side: 'imports' | 'exports') => (BASIS[noun] ? ` (${BASIS[noun][side]})` : '');
+/** The basis inside a source line's brackets: "(net: EIA use minus output; EIA, 2025)". */
+const withBasis = (noun: string, src: string) => (BASIS[noun] ? `${BASIS[noun].short.imports}; ${src}` : src);
+
 export const DEP_TEXT = {
   heading: 'Dependencies at a glance',
   tags: { most: 'Imports most', some: 'Imports some', self: 'Low net trade', exp: 'Exporter' } as Record<string, string>,
@@ -66,9 +76,9 @@ export const DEP_TEXT = {
   concentrationTitle: 'Supplier concentration only; share of use not measured',
   /** `old`: the year of a balance marked "No recent data", written in the past tense with it, so it never reads as
    *  current ("Imported 41% of the wheat it used in 2013"). */
-  imports: (share: string, noun: string, old?: number) => (old ? `Imported ${share} of ${ofUse(noun, true)} in ${old}` : `Imports ${share} of ${ofUse(noun)}`),
-  importsAll: (noun: string, old?: number) => (old ? `Imported all of ${ofUse(noun, true)} in ${old}` : `Imports all of ${ofUse(noun)}`),
-  exports: (share: string, old?: number) => (old ? `Exported ${share} of what it produced in ${old}` : `Exports ${share} of what it produces`),
+  imports: (share: string, noun: string, old?: number) => (old ? `Imported ${share} of ${ofUse(noun, true)} in ${old}` : `Imports ${share} of ${ofUse(noun)}`) + basisOf(noun, 'imports'),
+  importsAll: (noun: string, old?: number) => (old ? `Imported all of ${ofUse(noun, true)} in ${old}` : `Imports all of ${ofUse(noun)}`) + basisOf(noun, 'imports'),
+  exports: (share: string, old?: number, noun = '') => (old ? `Exported ${share} of what it produced in ${old}` : `Exports ${share} of what it produces`) + basisOf(noun, 'exports'),
   noUse: (noun: string, old?: number) => (old ? `Used no ${noun} in ${old}, by this source` : `Uses no ${noun}, by this source`),
   /** Net imports more than 10% above recorded use, or exports more than 10% above production plus imports: no share. */
   exceedsUse: 'Imports exceed recorded use',
@@ -198,12 +208,12 @@ export const SUMMARY = {
   estimated: 'estimated',
   people: (c: string, pop: string, popSrc: string, gdp: string | null, gdpSrc: string) =>
     gdp ? `${c} has ${pop} people (${popSrc}) and an economy of ${gdp} a year (${gdpSrc}).` : `${c} has ${pop} people (${popSrc}).`,
-  imports: (c: string, share: string, noun: string, src: string) => `${c} imports ${share} of ${ofUse(noun)} (${src}).`,
-  importsAll: (c: string, noun: string, src: string) => `${c} imports all of ${ofUse(noun)} (${src}).`,
+  imports: (c: string, share: string, noun: string, src: string) => `${c} imports ${share} of ${ofUse(noun)} (${withBasis(noun, src)}).`,
+  importsAll: (c: string, noun: string, src: string) => `${c} imports all of ${ofUse(noun)} (${withBasis(noun, src)}).`,
   /** Several imports in one sentence, each with its own source: "It imports all of the rice it uses (FAOSTAT, 2024) and
    *  95% of the gas it uses (EIA, 2024)." */
   importsMany: (c: string, parts: string[]) => `${c} imports ${list(parts)}.`,
-  importPart: (share: string | null, noun: string, src: string) => `${share === null ? 'all' : share} of ${ofUse(noun)} (${src})`,
+  importPart: (share: string | null, noun: string, src: string) => `${share === null ? 'all' : share} of ${ofUse(noun)} (${withBasis(noun, src)})`,
   hosts: (n: string, src: string) => `It hosts ${n} refugees and others in need of protection (${src}).`,
   fled: (n: string, src: string) => `${n} people from it are refugees or others in need of protection abroad (${src}).`,
   none: (c: string) => `Few of this site’s sources report figures for ${c}.`,
