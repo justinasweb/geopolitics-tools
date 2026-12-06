@@ -5,7 +5,7 @@ import { dependencies } from './dependence.ts';
 import { FLOWS, loadFlows } from '../data/flows.ts';
 import { FLOW_TEXT } from '../i18n/en.ts';
 import { DEP_TEXT, SOURCE_SHORT, inSentence } from '../i18n/pages.en.ts';
-import { CHAIN_TEXT, GAS_SPLIT, chainTitle } from '../i18n/supply-chains.en.ts';
+import { CHAIN_TEXT, CHAINS_TEXT, GAS_SPLIT, chainTitle } from '../i18n/supply-chains.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
 import { amount as energyAmount, gasLeftOutLines, gasNotShown, overFull } from './energy.ts';
 import { licenceOf, refreshed, shared, sourceName } from './data.ts';
@@ -110,6 +110,7 @@ export function chainOf(key: string): Chain {
     ...(split && Object.keys(split).length ? { split } : {}),
     ...(key === 'gas' && notShown ? { notShown } : {}),
     ...(via.length ? { via } : {}),
+    ...(key === 'rice' ? { notes: CHAINS_TEXT.riceBasis } : {}),
     ...(key === 'gas' ? { notes: [...(via.length ? [ENERGY_TEXT.usGas] : []), ENERGY_TEXT.gasConversion(), ENERGY_TEXT.gasVolumes, ENERGY_TEXT.customsRoutes].join(' ') } : {}),
     ...(key === 'oil' ? { notes: [...(via.length ? [ENERGY_TEXT.usImports] : []), ENERGY_TEXT.crudeTonnes].join(' ') } : {}),
     src: f.source, source: via.length ? `${sourceName(f.source)}; ${sourceName('eia')} (${ENERGY_TEXT.usSource(key === 'gas' ? 'gas' : 'oil')})` : sourceName(f.source), credit: SOURCE_SHORT[f.source] ?? sourceName(f.source),

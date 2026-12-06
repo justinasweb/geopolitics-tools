@@ -84,6 +84,8 @@ export const CHAINS_TEXT = {
   latestYear: (period: string) => `${period}, latest available`,
   latestReported: (period: string) => `${period}, ${DEP_TEXT.mostReported}`,
   /** FAOSTAT's trade matrix lags its production and trade totals (2023 against 2024): the label says which it is. */
+  /** Rice: the item and unit of the flows (FAOSTAT's matrix item 30, already milled equivalent: no conversion). */
+  riceBasis: 'Rice flows are FAOSTAT’s item 30, “Rice, paddy (rice milled equivalent)”, in tonnes of milled rice; no conversion is applied.',
   latestMatrix: (period: string) => `Trade between countries: ${period}, the latest year most importers have reported`,
   latestPeriod: (period: string) => `${period}, latest five years available`,
   focus: 'Focus a country',

@@ -92,7 +92,7 @@ export const FOOD_TEXT = {
     const out: string[] = [];
     const fert = c === 'potash' || c === 'phosphate';
     if (fert) out.push('Fertilisers are counted in tonnes of nutrient: potassium oxide (K2O) for potash, phosphorus pentoxide (P2O5) for phosphate. Most fertiliser figures are FAOSTAT’s own estimates, marked e in the table.');
-    if (c === 'rice') out.push('Rice is counted as milled rice: FAOSTAT’s paddy production times 0.67, and trade in milled equivalent.');
+    if (c === 'rice') out.push('Rice is counted as milled rice: the paddy harvest (FAOSTAT item 27) is converted to milled rice at a fixed 67%, and trade is FAOSTAT’s item 30, “Rice, paddy (rice milled equivalent)”, already in tonnes of milled rice.');
     if (layer === 'use' && !fert) out.push('Use is production plus imports minus exports, before changes in stocks. It covers food, animal feed, industrial uses, seed and waste; FAOSTAT’s food balance sheets split use into food, feed and other uses.');
     if (layer === 'use' && fert) out.push('Use is FAOSTAT’s agricultural use: what farmers apply, as countries report it.');
     if (layer === 'trade') out.push(`Net trade is exports minus imports, as each country reports them to FAOSTAT; one country’s exports and its partners’ imports often differ.${flowYear && !fert ? ` Flows on the map are the largest in ${flowYear}${partial ? `, ${DEP_TEXT.mostReported}` : ''}, ${DEP_TEXT.asImporters('them', mirror)}.` : ''}`);
