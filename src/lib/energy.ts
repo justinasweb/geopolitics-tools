@@ -57,6 +57,8 @@ export interface EnergyYear {
   rows: EnergyRow[];
   /** World production, use or reserves (sum of the countries reporting); for trade, the net exports of the exporters. */
   world: number | null;
+  /** The world figure is EIA's own World series, not the sum of the countries shown (production, use). */
+  worldOwn: boolean;
   /** Latest year only: places with a figure in one of the two years before but none yet. */
   notYet: { id: string; year: number; value: number }[];
 }
@@ -150,6 +152,14 @@ export function classFor(p: EnergyPage, v: number, world: number | null): number
   return world ? shareClass(v / world) : 1;
 }
 
+/** A page's layer words for its year: "world" only when the world figure is EIA's own World series, else "the countries
+ *  shown" (the sum of the countries with a figure). */
+export function layerText(p: Pick<EnergyPage, 'layer' | 'byYear' | 'year'>, year = p.year) {
+  const L = ENERGY_TEXT.layer[p.layer];
+  return p.byYear[year]?.worldOwn ? L : { ...L, ...L.shown };
+}
+export const shareHead = (p: Pick<EnergyPage, 'byYear' | 'year'>, year = p.year) => (p.byYear[year]?.worldOwn ? ENERGY_TEXT.share : ENERGY_TEXT.shareShown);
+
 /** A figure's share of the world, for reading ("18%", "under 0.1%"). */
 export const shareOf = (v: number, world: number | null) => (world ? formatShare(v / world) : null);
 
@@ -169,12 +179,14 @@ function buildPage(fuel: FuelId, layer: EnergyLayer): EnergyPage | null {
     const rows = Object.entries(s).filter(([, v]) => v[y] !== undefined).map(([id, v]) => ({ id, value: v[y] }))
       .sort((x, z) => z.value - x.value || x.id.localeCompare(z.id));
     const sum = (rs: number[]) => rs.reduce((t, v) => t + v, 0);
-    const world = layer === 'trade' ? sum(rows.filter((r) => r.value > 0).map((r) => r.value)) : sum(rows.map((r) => r.value));
+    // EIA's own World series where the snapshot has one for the year; else the sum of the countries shown.
+    const own = layer === 'production' || layer === 'consumption' ? f.world?.[layer]?.[y] : undefined;
+    const world = own ?? (layer === 'trade' ? sum(rows.filter((r) => r.value > 0).map((r) => r.value)) : sum(rows.map((r) => r.value)));
     const notYet = y === year
       ? Object.entries(s).filter(([, v]) => v[y] === undefined && (v[y - 1] ?? v[y - 2]) !== undefined)
         .map(([id, v]) => ({ id, year: v[y - 1] !== undefined ? y - 1 : y - 2, value: v[y - 1] ?? v[y - 2] }))
       : [];
-    byYear[y] = { year: y, rows, world: world || null, notYet };
+    byYear[y] = { year: y, rows, world: world || null, worldOwn: own !== undefined, notYet };
   }
   const T = ENERGY_TEXT;
   const edges = layer === 'trade' ? tradeEdges(byYear[year].rows) : SHARE_BINS;
@@ -246,7 +258,7 @@ export function lede(p: EnergyPage, year = p.year): string | null {
     return T.tradeLede(inSentence(nameOf(top.id), true), amount(p.fuel, 'trade', top.value), inSentence(nameOf(imp.id)), amount(p.fuel, 'trade', -imp.value), p.text.name, year);
   }
   const top3 = y.rows.length > 3 ? shareOf(y.rows.slice(0, 3).reduce((s, r) => s + r.value, 0), y.world) : null;
-  return T.lede[p.layer](inSentence(nameOf(top.id), true), shareOf(top.value, y.world) ?? '', p.layer === 'production' ? p.text.produced : p.text.name, year, top3);
+  return T.lede[p.layer](inSentence(nameOf(top.id), true), shareOf(top.value, y.world) ?? '', p.layer === 'production' ? p.text.produced : p.text.name, year, top3, y.worldOwn);
 }
 
 /** The summary paragraphs: the world figure and its change, the top countries, coverage and the caveats. */
@@ -257,7 +269,7 @@ export function summary(p: EnergyPage, year = p.year): string[] {
   const first: string[] = [];
   const ch = worldChange(p, year);
   const change = ch === null || Math.abs(ch) < 0.005 ? null : T.changeIn(formatShare(Math.abs(ch)), ch > 0, year - 1);
-  if (y.world) first.push(T.total[p.layer](a(y.world), p.layer === 'production' ? p.text.produced : p.text.name, year, change));
+  if (y.world) first.push(T.total[p.layer](a(y.world), p.layer === 'production' ? p.text.produced : p.text.name, year, change, y.worldOwn));
   if (p.layer === 'trade') {
     const ex = y.rows.filter((r) => r.value > 0).slice(0, 3);
     const im = [...y.rows].reverse().filter((r) => r.value < 0).slice(0, 3);
@@ -266,7 +278,7 @@ export function summary(p: EnergyPage, year = p.year): string[] {
   } else {
     const top = y.rows.slice(0, 3);
     const together = top.length === 3 ? shareOf(top.reduce((s, r) => s + r.value, 0), y.world) : null;
-    first.push(T.top(top.map((r, i) => T.topPart(inSentence(nameOf(r.id), i === 0), a(r.value), shareOf(r.value, y.world))), together));
+    first.push(T.top(top.map((r, i) => T.topPart(inSentence(nameOf(r.id), i === 0), a(r.value), shareOf(r.value, y.world))), together, y.worldOwn));
   }
   const second = [T.coverage(y.rows.length, year), ...(y.notYet.length ? [T.notYetSentence(y.notYet.length, year)] : []), ...T.caveats(p.fuel, p.layer, p.flowYear, pageMirror(p), p.flowPartial, pageUs(p))];
   return [first.join(' '), second.join(' ')];

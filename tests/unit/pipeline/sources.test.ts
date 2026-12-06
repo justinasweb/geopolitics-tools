@@ -373,6 +373,8 @@ describe('eia', () => {
     [/international\/data/, (url) => {
       const f = (name: string) => decodeURIComponent(url).match(new RegExp(`facets\\[${name}\\]\\[\\]=([^&]+)`))?.[1];
       const [p, a, u] = [f('productId'), f('activityId'), f('unit')];
+      // EIA's own World row, asked for apart from the countries.
+      if (f('countryRegionId') === 'WORL') return { response: { total: 1, data: [{ period: '2024', productId: Number(p), productName: 'x', activityId: Number(a), activityName: a === '1' ? 'Production' : 'Consumption', countryRegionId: 'WORL', countryRegionTypeId: 'w', unit: u, value: '100' }] } };
       if (emptyUse && a === '2' && p === '5') return { response: { total: 0, data: u ? [] : [{ period: '2024', productId: 5, activityId: 2, countryRegionId: 'SAU', unit: 'MBBL', unitName: 'million barrels', value: '3' }] } };
       const data = intl([[p!, a!, u!]]);
       if (p === '57' && a === '1') data.push({ period: '2024', productId: 57, productName: 'x', activityId: 3, activityName: 'Imports', countryRegionId: 'USA', countryRegionTypeId: 'c', unit: 'TBPD', value: '1' });
@@ -396,7 +398,9 @@ describe('eia', () => {
     const r = await eia.fetch({ ...ctxFor(fakeHttp(routes())), now: new Date('2026-02-10T00:00:00Z'), env });
     expect(r.files.map((f) => f.name)).toEqual(['oil_international.json', 'gas_international.json', 'oil_spot_prices.json', 'crude_imports_us.json']);
     const o = JSON.parse(body(r, 'oil_international.json')).response.data;
-    expect(o).toHaveLength(3 * 119);
+    // 119 countries with a value and EIA's World row, per series.
+    expect(o).toHaveLength(3 * 120);
+    expect(o.filter((x: { countryRegionId: string }) => x.countryRegionId === 'WORL')).toHaveLength(3);
     expect(o.some((x: { activityName: string }) => x.activityName === 'Imports')).toBe(false);
     expect(r.dataTo).toBe('2024');
   });

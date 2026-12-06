@@ -21,7 +21,7 @@ import { MAP_TEXT } from '../i18n/map.en';
 import { INDICATOR_TEXT } from '../i18n/en';
 import { ENERGY_TEXT as E } from '../i18n/energy.en';
 import { DEP_TEXT } from '../i18n/pages.en';
-import { ENERGY_LAYERS, FUELS, amount, amountShort, balanceOf, energyKey, energyPage, energyPages, fuelPages, gasLeftOutLines, gasNotShown, isPreliminary, lede, mirrorNames, overNote, pageMirror, pageUs, viaEia, prices, shareOf, shownFlows, summary, unitWords, valueText, worldChange } from '../lib/energy';
+import { ENERGY_LAYERS, FUELS, layerText, shareHead, amount, amountShort, balanceOf, energyKey, energyPage, energyPages, fuelPages, gasLeftOutLines, gasNotShown, isPreliminary, lede, mirrorNames, overNote, pageMirror, pageUs, viaEia, prices, shareOf, shownFlows, summary, unitWords, valueText, worldChange } from '../lib/energy';
 import type { EnergyRow } from '../lib/energy';
 import { refreshed } from '../lib/data';
 import { place } from '../lib/places';
@@ -35,7 +35,7 @@ import { formatDate, formatShare } from '../lib/format';
 interface Props { id: string }
 const p = energyPage(Astro.props.id)!;
 const T = p.text;
-const L = E.layer[p.layer];
+const L = layerText(p);
 const trade = p.layer === 'trade';
 const path = route(energyKey(p))!.path;
 const url = new URL(path, Astro.site).href;
@@ -189,7 +189,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
             ) : (
               <>
                 <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{p.year}</button></th>
-                <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{E.share}</button></th>
+                <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{shareHead(p)}</button></th>
                 {reserves ? (
                   <th scope="col" class="n" data-key="r" data-type="num"><button type="button">{E.reserveYears}</button></th>
                 ) : prev && (

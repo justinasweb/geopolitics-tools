@@ -26,6 +26,18 @@ beforeAll(async () => {
 const FIXTURES = new URL('../fixtures/prototype/', import.meta.url).pathname;
 const raw = rawDir(FIXTURES);
 
+describe('EIA world series', () => {
+  const row = (id: string, activityName: string, value: string) => ({ period: '2024', productId: 5, productName: 'x', activityName, countryRegionId: id, unit: 'TBPD', value });
+  it('keeps EIA’s own World row apart from the countries, and says "world" only with it', () => {
+    const o = parseOil({ response: { data: [row('USA', 'Consumption', '20000'), row('WORL', 'Consumption', '104150'), row('WORL', 'Production', '--')] } });
+    expect(o.consumption).toEqual({ USA: { 2024: 20000 } });
+    expect(o.world).toEqual({ consumption: { 2024: 104150 } });
+    expect(ENERGY_TEXT.lede.consumption('China', '16%', 'oil', 2024, null, false)).toBe('China used 16% of the oil used in the countries shown in 2024.');
+    expect(ENERGY_TEXT.lede.consumption('China', '16%', 'oil', 2024, null, true)).toBe('China used 16% of the world’s oil in 2024.');
+    expect(ENERGY_TEXT.top(['China 16%'], '42%', false)).toBe('China 16%; together, 42% of the countries shown.');
+  });
+});
+
 describe('UN Comtrade adapter', () => {
   it('reads every file, by M49 code or by ISO3, and drops world and "not elsewhere specified" partners', () => {
     const rows = parseComtrade([{ data: [

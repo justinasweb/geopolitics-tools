@@ -22,7 +22,7 @@ import { DISASTERS_TEXT, KIND_TEXT } from '../../i18n/disasters.en.ts';
 import { formatDate, formatPartialDate, formatValue, formatShare } from '../format.ts';
 import { TOP_FLOWS, balanceOf, estimated as foodEstimated, classFor as foodClass, foodPages, mt, netText, placeNotes, shareOf as foodShare, sourceOf, valueText as foodValue, type FoodPage } from '../food.ts';
 import { FOOD_TEXT } from '../../i18n/food.en.ts';
-import { TOP_FLOWS as ENERGY_TOP, amount as energyAmount, balanceOf as energyBalance, balanceYear, classFor as energyClass, energyPages, isPreliminary, pageUs, shareOf as energyShare, viaEia, valueText as energyValue, type EnergyPage } from '../energy.ts';
+import { TOP_FLOWS as ENERGY_TOP, amount as energyAmount, balanceOf as energyBalance, balanceYear, classFor as energyClass, energyPages, isPreliminary, layerText, pageUs, shareHead, shareOf as energyShare, viaEia, valueText as energyValue, type EnergyPage } from '../energy.ts';
 import { ENERGY_TEXT } from '../../i18n/energy.en.ts';
 import { arcXY, toMap } from './projection.ts';
 import { sitesIn, spaceAsOf, workingBy } from '../space.ts';
@@ -908,9 +908,9 @@ function energyLayer(p: EnergyPage): LayerFile {
       const sum = inBloc.reduce((t, r) => t + r.value, 0);
       bl[id] = !inBloc.length ? E.blocNone(name, year)
         : trade ? E.bloc.trade(name, a(Math.abs(sum)), sum >= 0, T.name, year)
-        : E.bloc[p.layer as 'production' | 'consumption' | 'reserves'](name, energyShare(sum, y.world) ?? '', T.name, year);
+        : E.bloc[p.layer as 'production' | 'consumption' | 'reserves'](name, energyShare(sum, y.world) ?? '', T.name, year, y.worldOwn);
     }
-    return { year, ...(pre ? { status: pre } : {}), legend: trade ? E.layer.trade.legend(year, E.tradeUnit[p.fuel]) : L.legend(year), v, order: y.rows.map((r) => r.id), blocs: bl };
+    return { year, ...(pre ? { status: pre } : {}), legend: trade ? E.layer.trade.legend(year, E.tradeUnit[p.fuel]) : layerText(p, year).legend(year), v, order: y.rows.map((r) => r.id), blocs: bl };
   });
   const overlays: Overlay[] = [];
   if (p.flows.length && p.flowYear) {
@@ -930,7 +930,7 @@ function energyLayer(p: EnergyPage): LayerFile {
     source: overlays.length ? `${E.source}; ${E.sourceFlows(p.fuel, pageUs(p))}` : E.source,
     text: {
       ...(c.words as LayerFile['text']),
-      kicker: `${L.title(T.pick)} · {year}`, measure: L.measure, shareLabel: trade ? L.figure : E.share, none: E.notListed(0).replace('0', '{year}'),
+      kicker: `${L.title(T.pick)} · {year}`, measure: layerText(p).measure, shareLabel: trade ? L.figure : shareHead(p), none: E.notListed(0).replace('0', '{year}'),
       withheld: MAP_TEXT.withheldBy, withheldWhy: '', prev: '{year}: {value}', rank: VIEWS_TEXT.rank(0, 1).replace('0', '{rank}').replace('1', '{of}'),
       detailLabel: trade ? undefined : L.figure, rankLabel: E.rank, rankOf: E.rankOf, statusLabel: E.status,
       trend: E.trend(L.figure), trendCaption: E.trendCaption, ranking: E.ranking,

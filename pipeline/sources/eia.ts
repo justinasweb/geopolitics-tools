@@ -83,6 +83,11 @@ const source: Source = {
           check(false, `${name}: product ${p}, activity ${a} (${u}) has only ${n} countries; for Saudi Arabia and the US the API has units ${units}; activities: ${activities}`);
         }
         got.push(...answer.rows);
+        // EIA's own World row (countryRegionId WORL, a "world" type, so outside the countries-only request): the world
+        // figure and shares use it. A series without one is not an error; the pages then say "the countries shown".
+        const world = await all(name, 'international', `frequency=annual&start=${FROM}&facets[productId][]=${p}&facets[activityId][]=${a}&facets[unit][]=${u}&facets[countryRegionId][]=WORL`);
+        ctx.log(`${name}: product ${p}, activity ${a}: ${world.rows.filter(hasNumber).length} World values`);
+        got.push(...world.rows);
         last = answer.last;
       }
       const data = got.filter(keep(kind)).filter(hasNumber);

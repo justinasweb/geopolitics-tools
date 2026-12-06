@@ -20,6 +20,8 @@ export interface Fuel {
   reserves: Series;
   /** Output minus use: total liquids minus consumption for oil, dry gas production minus consumption for gas. */
   net: Series;
+  /** EIA's own World series by year, where the file has it (the fetch asks for it from 10 Dec 2026); not its sum. */
+  world?: Partial<Record<'production' | 'consumption' | 'reserves', Record<number, number>>>;
 }
 export interface Oil extends Fuel { liquids: Series }
 export interface Prices { brent: { date: string; value: number }[]; wti: { date: string; value: number }[] }
@@ -41,6 +43,18 @@ function series(file: File, pick: (r: Row) => keyof Oil | null): Record<string, 
   return out;
 }
 
+/** EIA's World row (countryRegionId WORL) per series, the same units as the countries. */
+function worldRows(file: File, pick: (r: Row) => keyof Oil | null): Record<string, Record<number, number>> {
+  const out: Record<string, Record<number, number>> = {};
+  for (const r of file.response?.data ?? []) {
+    if (String(r.countryRegionId) !== 'WORL') continue;
+    const k = pick(r);
+    const v = num(r.value);
+    if (k && v !== null) (out[k] ??= {})[Number(r.period)] = metric(v, r.unit);
+  }
+  return out;
+}
+
 function minus(a: Series, b: Series): Series {
   const out: Series = {};
   for (const [id, ys] of Object.entries(a)) for (const [y, v] of Object.entries(ys)) {
@@ -53,21 +67,23 @@ function minus(a: Series, b: Series): Series {
 const ACT: Record<string, 'production' | 'consumption' | 'reserves'> = { Production: 'production', Consumption: 'consumption', Reserves: 'reserves' };
 
 export function parseOil(file: File): Oil {
-  const s = series(file, (r) => {
+  const pick = (r: Row) => {
     const a = ACT[String(r.activityName)];
     if (!a) return null;
     // Production comes twice: crude including lease condensate, and all liquids (product 53).
     if (a === 'production' && (String(r.productId) === '53' || /^total petroleum/i.test(String(r.productName)))) return 'liquids';
     return a;
-  });
+  };
+  const s = series(file, pick);
   const o = { production: s.production ?? {}, liquids: s.liquids ?? {}, consumption: s.consumption ?? {}, reserves: s.reserves ?? {} };
-  return { ...o, net: minus(o.liquids, o.consumption) };
+  return { ...o, net: minus(o.liquids, o.consumption), world: worldRows(file, pick) };
 }
 
 export function parseGas(file: File): Fuel {
-  const s = series(file, (r) => (/natural gas/i.test(String(r.productName)) ? ACT[String(r.activityName)] ?? null : null));
+  const pick = (r: Row) => (/natural gas/i.test(String(r.productName)) ? ACT[String(r.activityName)] ?? null : null);
+  const s = series(file, pick);
   const g = { production: s.production ?? {}, consumption: s.consumption ?? {}, reserves: s.reserves ?? {} };
-  return { ...g, net: minus(g.production, g.consumption) };
+  return { ...g, net: minus(g.production, g.consumption), world: worldRows(file, pick) };
 }
 
 export function parsePrices(file: File): Prices {
