@@ -4,7 +4,7 @@
 // reading the diagram.
 import { CHAIN_TEXT, CHAINS_TEXT as T, COVERAGE, SIDES, TOTALS, chainTitle } from '../../i18n/supply-chains.en.ts';
 import { SOURCE_TEXT } from '../../i18n/en.ts';
-import { DEP_TEXT, inSentence } from '../../i18n/pages.en.ts';
+import { DEP_TEXT, RESOURCE_TEXT, inSentence } from '../../i18n/pages.en.ts';
 import { ENERGY_TEXT } from '../../i18n/energy.en.ts';
 import { formatShare } from '../format.ts';
 import { esc } from '../explorer/render.ts';
@@ -134,6 +134,10 @@ const stat = (c: Chain, label: string, v: number, all?: number, allLabel?: strin
 /** The top few, and the rest as Others. */
 const topAndRest = (xs: [string, number][]): [string, number][] => (xs.length > TOP + 1 ? [...xs.slice(0, TOP), [OTHERS, sum(xs.slice(TOP))]] : xs);
 
+// Oil's flows are crude oil only (Comtrade HS 2709, EIA for the United States): the focused side's words say so.
+const oilIns = `${RESOURCE_TEXT.oil.importsOf![0].toUpperCase()}${RESOURCE_TEXT.oil.importsOf!.slice(1)} in the flows shown`;
+const oilInShare = `Suppliers, share of ${RESOURCE_TEXT.oil.importsOf} shown`;
+
 export function panelHtml(c: Chain, s: State): string {
   const w = words(c), sd = sides(c);
   const head = (title: string, clear: boolean) => `<div class="gt-mpanel__head"><span class="gt-kicker">${esc(c.label)} · ${esc(c.period)}</span><h2 class="gt-h3">${esc(title)}</h2>`
@@ -155,9 +159,9 @@ export function panelHtml(c: Chain, s: State): string {
   let body = '';
   if (ins.length) {
     const t = sum(ins);
-    body += stat(c, sd.ins, t, fullBeside(c, id, 1, t), TOTALS[c.kind].allTo);
+    body += stat(c, c.key === 'oil' ? oilIns : sd.ins, t, fullBeside(c, id, 1, t), TOTALS[c.kind].allTo);
     if (c.kind !== 'refugees') body += concHtml(hhi(ins), T.concFocus(inSentence(nameOf(c, ins[0][0]), true), formatShare(ins[0][1] / t), inSentence(nameOf(c, id)), hhi(ins).toLocaleString('en')), c.method);
-    body += barsHtml(c, topAndRest(ins), sd.inShare, t);
+    body += barsHtml(c, topAndRest(ins), c.key === 'oil' ? oilInShare : sd.inShare, t);
   }
   if (outs.length) {
     const t = sum(outs);
