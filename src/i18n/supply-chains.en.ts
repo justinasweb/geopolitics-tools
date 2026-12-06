@@ -44,6 +44,16 @@ export function chainTitle(key: string, label: string): { title: string; sub: st
 }
 
 /** What each source's flows cover, under the diagram; UN Comtrade's names the flows that are the exporter's report. */
+/** Gas: the column of the table, and a row's pipeline gas and LNG apart ("(pipeline 19.3, LNG 2.2)"), the part that is
+ *  the exporter's report said so where the other is the importer's. */
+export const GAS_SPLIT = {
+  head: 'Pipeline gas and LNG, bcm of gas',
+  row: (pipe: string | null, lng: string | null, pipeMirror: boolean, lngMirror: boolean, mixed: boolean) => {
+    const part = (label: string, v: string, m: boolean) => `${label} ${v}${mixed && m ? ' (exporter’s report)' : ''}`;
+    return [pipe !== null ? part('pipeline', pipe, pipeMirror) : null, lng !== null ? part('LNG', lng, lngMirror) : null].filter(Boolean).join(', ');
+  },
+};
+
 export const COVERAGE: Record<string, (mirror: string[], us?: boolean) => string> = {
   faostat: () => 'FAOSTAT’s detailed trade matrix, as importers report it, cut to each importer’s main suppliers, so the totals are of the flows shown, not of all trade.',
   comtrade: (mirror, us) => `${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)} The main flows only, so the totals are of the flows shown, not of all trade. Potash and phosphate are in tonnes of product, not of nutrient.`,

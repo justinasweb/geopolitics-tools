@@ -12,7 +12,9 @@ import { registry, type Format } from './indicators.ts';
 /** `mirror`: the amount is the exporter's report of the flow (UN Comtrade mirror data; src/adapters/comtrade.ts).
  *  `output`: oil and gas, the exporter's own production in the same year (EIA), when the flow is larger.
  *  `via`: the amount is from another source than the flow's (oil: EIA's US crude imports). */
-export interface Pair { from: string; to: string; amount: number; mirror?: true; output?: number; via?: 'eia' }
+export interface Pair { from: string; to: string; amount: number; mirror?: true; output?: number; via?: 'eia'; parts?: Parts }
+/** Gas: a pair's pipeline gas and LNG apart, with the parts that are the exporter's report. */
+export interface Parts { pipe?: number; lng?: number; mirror?: ('pipe' | 'lng')[] }
 /** `partial`: UN Comtrade's latest year is not yet complete, so `period` is the year before (completeYear). */
 export interface Flows { key: string; source: string; format: Format; period: string; pairs: Pair[]; partial?: true; cover?: { in: Record<string, number>; out: Record<string, number> } }
 
@@ -25,7 +27,7 @@ export interface FlowDef {
 
 /** Rows summed per pair; a pair is `mirror` when most of its amount is the exporter's report (gas: a pair's pipeline
  *  and LNG rows are summed, and a few cubic metres of one should not label the other). */
-export function sumPairs<T extends { from: string; to: string; mirror?: true; via?: 'eia' }>(rows: T[], amount: (r: T) => number): Pair[] {
+export function sumPairs<T extends { from: string; to: string; mirror?: true; via?: 'eia'; kind?: 'pipe' | 'lng' }>(rows: T[], amount: (r: T) => number): Pair[] {
   const by = new Map<string, Pair>();
   const mirrored = new Map<string, number>();
   for (const r of rows) {
@@ -35,6 +37,12 @@ export function sumPairs<T extends { from: string; to: string; mirror?: true; vi
     if (p) p.amount += amount(r);
     else by.set(k, { from: r.from, to: r.to, amount: amount(r), ...(r.via ? { via: r.via } : {}) });
     if (r.mirror) mirrored.set(k, (mirrored.get(k) ?? 0) + amount(r));
+    if (r.kind) {
+      const q = by.get(k)!;
+      const parts = (q.parts ??= {});
+      parts[r.kind] = (parts[r.kind] ?? 0) + amount(r);
+      if (r.mirror && !parts.mirror?.includes(r.kind)) (parts.mirror ??= []).push(r.kind);
+    }
   }
   for (const [k, m] of mirrored) if (m > by.get(k)!.amount / 2) by.get(k)!.mirror = true;
   return [...by.values()].filter((p) => p.amount > 0).sort((a, b) => b.amount - a.amount);

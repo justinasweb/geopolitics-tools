@@ -250,6 +250,16 @@ describe('UN Comtrade’s flows', () => {
   });
 });
 
+describe('gas supply chain rows', () => {
+  it('give the pipeline gas and LNG apart, naming the exporter’s report only where the parts differ', async () => {
+    const { GAS_SPLIT } = await import('../../src/i18n/supply-chains.en.ts');
+    expect(GAS_SPLIT.head).toBe('Pipeline gas and LNG, bcm of gas');
+    expect(GAS_SPLIT.row('19.3', '2.1', false, false, false)).toBe('pipeline 19.3, LNG 2.1');
+    expect(GAS_SPLIT.row('68.3', '0.2', false, true, true)).toBe('pipeline 68.3, LNG 0.2 (exporter’s report)');
+    expect(GAS_SPLIT.row(null, '26.6', false, false, false)).toBe('LNG 26.6');
+  });
+});
+
 describe('Supply chains from the sample files', () => {
   it('builds each live flow for one period only, with pairs and places', async () => {
     const { chainOf, liveChains } = await import('../../src/lib/supply-chains.ts');

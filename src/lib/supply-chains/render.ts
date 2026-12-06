@@ -2,7 +2,7 @@
 // page with no country focused so it reads without scripts, and the browser script, which redraws for a focus.
 // Every band is named at both ends with its amount, and the table below lists every flow, so nothing depends on
 // reading the diagram.
-import { CHAIN_TEXT, CHAINS_TEXT as T, COVERAGE, SIDES, TOTALS, chainTitle } from '../../i18n/supply-chains.en.ts';
+import { CHAIN_TEXT, CHAINS_TEXT as T, COVERAGE, GAS_SPLIT, SIDES, TOTALS, chainTitle } from '../../i18n/supply-chains.en.ts';
 import { SOURCE_TEXT } from '../../i18n/en.ts';
 import { coverBand } from '../dependencies/model.ts';
 import { DEP_TEXT, RESOURCE_TEXT, inSentence } from '../../i18n/pages.en.ts';
@@ -214,10 +214,11 @@ export function tableHtml(c: Chain, s: State): string {
   const over = (f: string, t: string) => (c.over?.[`${f}>${t}`] ? `<span class="gt-caption gt-flowmark">${esc(c.over[`${f}>${t}`])}</span>` : '');
   const eia = new Set(c.via ?? []);
   const via = (f: string, t: string) => (eia.has(DEP_TEXT.flow(c.places[f]?.n ?? f, c.places[t]?.n ?? t)) ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.usMark)}</span>` : c.key === 'oil' && c.src === 'comtrade' ? `<span class="gt-caption gt-flowmark">${esc(ENERGY_TEXT.convertedMark)}</span>` : '');
-  const body = rows.map(([f, t, v]) => `<tr><th scope="row">${cell(f)}</th><td>${cell(t)}${mark(f, t)}${via(f, t)}${over(f, t)}</td><td class="n" data-v="${v}">${esc(amount(v, c))}</td></tr>`).join('');
+  const split = (f: string, t: string) => (c.split?.[`${f}>${t}`] ? `<span class="gt-caption gt-flowmark">(${esc(c.split[`${f}>${t}`])})</span>` : '');
+  const body = rows.map(([f, t, v]) => `<tr><th scope="row">${cell(f)}</th><td>${cell(t)}${mark(f, t)}${via(f, t)}${over(f, t)}</td><td class="n" data-v="${v}">${esc(amount(v, c))}${split(f, t)}</td></tr>`).join('');
   return `<div class="gt-tablewrap" style="--gt-table-h:360px" tabindex="0" role="region" aria-label="${esc(T.tableLabel(c.label))}">`
     + `<table class="gt-table" data-gt-sort><caption class="gt-caption">${esc(T.tableCaption(w.unit, c.period, rows.length))}</caption>`
-    + `<thead><tr>${th('from', sd.from)}${th('to', sd.to)}${th('v', c.count ? w.amount : `${w.amount}, ${w.short}`, true, true)}</tr></thead><tbody>${body}</tbody></table></div>`
+    + `<thead><tr>${th('from', sd.from)}${th('to', sd.to)}${th('v', c.count ? w.amount : c.key === 'gas' ? GAS_SPLIT.head : `${w.amount}, ${w.short}`, true, true)}</tr></thead><tbody>${body}</tbody></table></div>`
     + (c.csv ? `<button class="gt-btn gt-btn--quiet gt-showall" type="button" data-sk-csv>${ICON.download}${esc(T.download)}</button>` : `<p class="gt-caption">${esc(T.noDownload(c.credit))}</p>`);
 }
 

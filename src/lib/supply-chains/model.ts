@@ -32,6 +32,8 @@ export interface Chain {
   full?: { from: Record<string, number>; to: Record<string, number> };
   /** Gas: the flows left out for want of a reported quantity, as a sentence under the diagram. */
   notShown?: string;
+  /** Gas: each pair's pipeline gas and LNG apart, as the row writes it ("pipeline 19.3, LNG 2.2"), keyed "from>to". */
+  split?: Record<string, string>;
   /** Oil and gas: how much of each place's net imports (`in`) or net exports (`out`, for a net exporter) the flows cover,
    *  in whole per cent, with the known missing routes (`miss`, keyed "in:ID" or "out:ID"): below half no supplier or
    *  buyer is named, below 80% the coverage is said beside the shares (src/lib/dependencies/model.ts, COVER). */

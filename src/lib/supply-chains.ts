@@ -5,7 +5,7 @@ import { dependencies } from './dependence.ts';
 import { FLOWS, loadFlows } from '../data/flows.ts';
 import { FLOW_TEXT } from '../i18n/en.ts';
 import { DEP_TEXT, SOURCE_SHORT, inSentence } from '../i18n/pages.en.ts';
-import { CHAIN_TEXT, chainTitle } from '../i18n/supply-chains.en.ts';
+import { CHAIN_TEXT, GAS_SPLIT, chainTitle } from '../i18n/supply-chains.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
 import { amount as energyAmount, gasLeftOutLines, gasNotShown } from './energy.ts';
 import { licenceOf, refreshed, shared, sourceName } from './data.ts';
@@ -77,6 +77,14 @@ export function chainOf(key: string): Chain {
   const over = Object.fromEntries(fuel ? f.pairs.filter((p) => p.output !== undefined).map((p) => [`${p.from}>${p.to}`,
     ENERGY_TEXT.overOutput(fuel, inSentence(places[p.from].n), inSentence(places[p.to].n), Number(f.period), energyAmount(fuel, 'production', p.output!), p.mirror === true)]) : []);
   const notShown = key === 'gas' ? [ENERGY_TEXT.notShown(...Object.values(gasNotShown(Number(f.period))) as [string[], string[]]), ...gasLeftOutLines(Number(f.period))].filter(Boolean).join(' ') || null : null;
+  // Gas: each pair's pipeline gas and LNG apart; the part that is the exporter's report is named where the other is not.
+  const fmt = (v: number) => new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
+  const split = key === 'gas' ? Object.fromEntries(f.pairs.filter((p) => p.parts).map((p) => {
+    const q = p.parts!;
+    const m = (k: 'pipe' | 'lng') => Boolean(q.mirror?.includes(k));
+    const both = q.pipe !== undefined && q.lng !== undefined;
+    return [`${p.from}>${p.to}`, GAS_SPLIT.row(q.pipe === undefined ? null : fmt(q.pipe), q.lng === undefined ? null : fmt(q.lng), m('pipe'), m('lng'), both && m('pipe') !== m('lng'))];
+  })) : null;
   const cover: NonNullable<Chain['cover']> = { in: {}, out: {}, miss: {} };
   if (fuel) {
     for (const id of Object.keys(places)) {
@@ -96,6 +104,7 @@ export function chainOf(key: string): Chain {
     ...(Object.keys(over).length ? { over } : {}),
     ...(full ? { full } : {}),
     ...(fuel ? { cover } : {}),
+    ...(split && Object.keys(split).length ? { split } : {}),
     ...(key === 'gas' && notShown ? { notShown } : {}),
     ...(via.length ? { via } : {}),
     ...(key === 'oil' ? { notes: [...(via.length ? [ENERGY_TEXT.usImports] : []), ENERGY_TEXT.crudeTonnes].join(' ') } : {}),
