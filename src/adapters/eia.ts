@@ -23,7 +23,9 @@ export interface Fuel {
   /** EIA's own World series by year, where the file has it (the fetch asks for it from 10 Dec 2026); not its sum. */
   world?: Partial<Record<'production' | 'consumption' | 'reserves', Record<number, number>>>;
 }
-export interface Oil extends Fuel { liquids: Series }
+/** `crudeImports`, `crudeExports`: EIA's crude oil (with lease condensate) imports and exports by country, thousand barrels
+ *  a day; empty in a snapshot fetched before 6 Dec 2026. */
+export interface Oil extends Fuel { liquids: Series; crudeImports: Series; crudeExports: Series }
 export interface Prices { brent: { date: string; value: number }[]; wti: { date: string; value: number }[] }
 
 const BCF_TO_BCM = 0.0283168;
@@ -68,6 +70,8 @@ const ACT: Record<string, 'production' | 'consumption' | 'reserves'> = { Product
 
 export function parseOil(file: File): Oil {
   const pick = (r: Row) => {
+    // Crude trade: product 57 only (the all-liquids and consumption series have no such rows).
+    if (String(r.productId) === '57' && /^(imports|exports)$/i.test(String(r.activityName))) return /^imports/i.test(String(r.activityName)) ? 'crudeImports' : 'crudeExports';
     const a = ACT[String(r.activityName)];
     if (!a) return null;
     // Production comes twice: crude including lease condensate, and all liquids (product 53).
@@ -75,7 +79,7 @@ export function parseOil(file: File): Oil {
     return a;
   };
   const s = series(file, pick);
-  const o = { production: s.production ?? {}, liquids: s.liquids ?? {}, consumption: s.consumption ?? {}, reserves: s.reserves ?? {} };
+  const o = { production: s.production ?? {}, liquids: s.liquids ?? {}, consumption: s.consumption ?? {}, reserves: s.reserves ?? {}, crudeImports: s.crudeImports ?? {}, crudeExports: s.crudeExports ?? {} };
   return { ...o, net: minus(o.liquids, o.consumption), world: worldRows(file, pick) };
 }
 

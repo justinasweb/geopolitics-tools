@@ -98,14 +98,15 @@ export function dossierFacts(id: string, buildYear = Number(data().snapshot.crea
     // The tag is the balance's (its production or use figure): it goes with the import and export shares, not the supplier's share.
     const tagged = { ...base, ...(status ? { status } : {}) };
     // Oil's shares are EIA's output against EIA's use (all liquids), not a customs figure.
-    const basis = noun === 'oil' ? ' (EIA: all-liquids output against all-oil use, not customs figures)' : '';
+    const basis = noun === 'oil' ? ' (EIA: all-liquids output against all-oil use, not customs figures)'
+      : noun === 'gas' ? ' (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out)' : '';
     const st = status ? ` (${status})` : '';
     if (r.reliance !== undefined && r.reliance >= 0) facts.push({ id: `imports-${r.resource}`, statement: `${theirs} net imports of ${noun} as a share of ${onSupply(noun) ? `its ${noun} supply (production plus net imports)` : 'its use'}${basis}${st}.`, value: round(r.reliance * 100), unit: '%', share: true, unitAliases: [`${noun} use`, `${noun} it uses`, `of its ${noun}`, `${noun} imports`, ...(onSupply(noun) ? [`${noun} supply`] : [])], ...tagged });
     if (r.exportShare !== undefined && r.reliance !== undefined && r.reliance < 0) facts.push({ id: `exports-${r.resource}`, statement: `${theirs} net exports of ${noun} as a share of its production${basis}${st}.`, value: round(r.exportShare * 100), unit: '%', share: true, unitAliases: [`${noun} production`, `${noun} it produces`, `of its ${noun}`, `${noun} exports`], ...tagged });
     const main = r.main ?? r.top;
     if (main && place(main.id)) {
       countries.add(main.id);
-      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the main supplier of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
+      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the main supplier of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}${r.coverage ? `, as a share of the flows covered${r.coverage.band === 'partial' ? `, which are ${Math.round(r.coverage.share * 100)}% of its net imports` : ''}` : ''}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
     }
   }
   for (const x of m.minerals) {

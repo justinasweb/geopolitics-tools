@@ -7,7 +7,7 @@ import { formatShare } from '../format.ts';
 import { esc } from '../explorer/render.ts';
 import { tagHtml } from '../tags.ts';
 import {
-  ALL, CONCENTRATION, RESOURCE_IDS, SPOF_PHONE, SPOF_SHOWN, bandOf, foundRow, resIndex, rowsOf, spofs, sortValue,
+  ALL, CONCENTRATION, RESOURCE_IDS, SPOF_PHONE, SPOF_SHOWN, bandOf, coverBand, foundRow, resIndex, rowsOf, spofs, sortValue,
   type Cell, type Grid, type ResourceId, type State,
 } from './model.ts';
 
@@ -36,6 +36,13 @@ export function cellText(grid: Grid, r: ResourceId, c: Cell): [string, string] {
   if (b === 5 || b === 6) return [T.exports, c.x !== undefined ? T.ofOutput(formatShare(c.x)) : ''];
   if (c.v < 0) return [pct(c.v), T.netExporter];
   // Supplier shares of narrower imports than the reliance say so (oil: "RUS 60% of crude").
+  // Oil and gas importers: the supplier's share is of the flows covered, with the coverage beside it when partial; with
+  // under half of the net imports covered, no supplier is named.
+  if (c.k !== undefined) {
+    const band = coverBand(c.k / 100);
+    if (band === 'thin') return [pct(c.v), T.incomplete(c.k)];
+    return [pct(c.v), c.t ? (band === 'partial' ? T.supplierPartial(iso(grid, c.t[0]), formatShare(c.t[1]), c.k) : `${iso(grid, c.t[0])} ${formatShare(c.t[1])} ${DEP_TEXT.cover.flows.replace('the ', '')}`) : ''];
+  }
   const of = T.scope[r] ? ` ${T.scope[r].short}` : '';
   return [pct(c.v), c.t ? `${iso(grid, c.t[0])} ${formatShare(c.t[1])}${of}` : ''];
 }
@@ -65,7 +72,15 @@ function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td')
   // An old balance says so, and that its partners are from a much later year.
   const gap = c.y && c.ty ? Number(c.ty) - Number(c.y) : 0;
   const said1 = said0 && c.pu ? `${said0}; ${DEP_TEXT.usgsProduction}` : said0;
-  const said2 = said1 && meta?.importsOf && c.t && c.v !== undefined && c.v >= 0 && !c.o ? `${said1}; ${T.supplierOf(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), meta.importsOf)}` : said1;
+  // Oil and gas: who supplies how much of the flows covered, or why no supplier is named.
+  const covered = c.k !== undefined && c.v !== undefined && c.v >= 0 && !c.o ? (() => {
+    const band = coverBand(c.k! / 100);
+    if (band === 'thin') return `${DEP_TEXT.cover.thin(c.k!, r)}${c.m ? `; ${c.m}` : ''}`;
+    return c.t ? DEP_TEXT.cover.supplies(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), r, band === 'partial' ? c.k! : null) : '';
+  })() : '';
+  // A cell with no coverage figure keeps the older words: oil's supplier share is of its crude-oil imports.
+  const older = !covered && c.k === undefined && meta?.importsOf && c.t && c.v !== undefined && c.v >= 0 && !c.o ? T.supplierOf(grid.places[c.t[0]]?.n ?? c.t[0], formatShare(c.t[1]), meta.importsOf) : '';
+  const said2 = said1 && (covered || older) ? `${said1}; ${covered || older}` : said1;
   const said = said2 && c.o ? `${oldSentence(grid, r, c)}. ${said1}; ${DEP_TEXT.noRecent(Number(c.y))}${gap > 10 ? `; ${DEP_TEXT.partnersLater(Number(c.ty), gap)}` : ''}` : said2;
   // What the share is of: net exports over use in the low-net-trade band (the exporter bands show output), and oil's basis.
   const exporter = c.v !== undefined && c.v < 0 && !c.o && !c.why;
@@ -91,7 +106,7 @@ export function spofHtml(s: State, grid: Grid): string {
     const r = grid.resources[resIndex(x.r)];
     const supplier = grid.places[x.t[0]]?.n ?? x.t[0];
     return `<li><div class="gt-spof__h"><b>${nameHtml(grid, x.id)}</b><span class="gt-deptag gt-deptag--most">${ICON.most}${esc(r.label)}</span></div>`
-      + `<p>${esc(T.spofItem(x.v >= ALL ? null : formatShare(x.v), r.noun, supplier, formatShare(x.t[1]), r.importsOf))}</p></li>`;
+      + `<p>${esc(T.spofItem(x.v >= ALL ? null : formatShare(x.v), r.noun, supplier, formatShare(x.t[1]), r.importsOf, x.k !== undefined))}</p></li>`;
   }).join('');
   const more = all.length > SPOF_PHONE
     ? `<button class="gt-btn gt-btn--quiet" type="button" data-d-all aria-expanded="${s.all}">${esc(s.all ? T.showFewer : T.showAll(all.length))}</button>` : '';
@@ -197,6 +212,7 @@ export function gridCsv(s: State, grid: Grid): { csv: string; note: string } {
     if (r.csvTop) {
       cols.push({ head: T.csvTop(r.label) + tag(r.flowCredit), i, get: (c) => (c.t ? iso(grid, c.t[0]) : '') });
       cols.push({ head: T.csvTopShare(r.label, r.importsOf) + tag(r.flowCredit), i, get: (c) => share(c.t?.[1]) });
+      if (r.id === 'oil' || r.id === 'gas') cols.push({ head: T.csvCover(r.label) + tag(r.flowCredit), i, get: (c) => (c.k === undefined ? '' : share(c.k / 100)) });
       if (conc) cols.push({ head: T.csvYear(r.label), i, get: (c) => c.y ?? '' });
     } else left.push(conc ? `${r.label.toLowerCase()} (${r.flowCredit})` : T.csvTopOf(r.label.toLowerCase(), r.flowCredit));
   });

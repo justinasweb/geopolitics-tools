@@ -79,8 +79,8 @@ describe('leads carry their figure’s status', () => {
 
   it('keep Hungary’s two figures apart, each with its year, source and status', async () => {
     const { HOME_TEXT: T } = await import('../../src/i18n/home.en.ts');
-    expect(`73% ${T.gas.lead('Hungary', 'Russia', '2025')}`).toBe('73% of Hungary’s gas imports came from Russia in 2025 (UN Comtrade)');
-    expect(T.gas.net('Hungary', '80%', 2024, true)).toBe('Hungary imported 80% of the gas it used in 2024 (EIA, preliminary). Net imports: imports minus exports, as a share of what the country uses.');
+    expect(`73% ${T.gas.lead('Hungary', 'Russia', '2025')}`).toBe('73% of Hungary’s gas imports in these UN Comtrade flows came from Russia (2025)');
+    expect(T.gas.net('Hungary', '80%', 2024, true)).toBe('Hungary imported 80% of the gas it used in 2024 (net: EIA use minus output; EIA, preliminary). Net imports: imports minus exports, as a share of what the country uses. Storage changes are left out.');
   });
 });
 

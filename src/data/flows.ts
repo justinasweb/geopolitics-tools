@@ -2,7 +2,7 @@
 // (exporter, origin), to = buyer (importer, host), amounts summed per pair. Ported from the
 // prototype's src/data/flows.js; words are in src/i18n/<lang>.ts.
 import type { Raw } from '../adapters/core.ts';
-import { chipFlows, comtrade, completeYear, crudeFlows, fertiliserFlows, gasFlows, withUsImports, type Commodity, type Flow, type TradeRow } from '../adapters/comtrade.ts';
+import { chipFlows, comtrade, completeYear, crudeCover, crudeFlows, crudeWorld, fertiliserFlows, gasFlows, withUsImports, type Commodity, type Flow, type TradeRow } from '../adapters/comtrade.ts';
 import { usCrude } from '../adapters/eia.ts';
 import { food } from '../adapters/faostat.ts';
 import { OTHER_SUPPLIER, arms } from '../adapters/sipri.ts';
@@ -14,12 +14,12 @@ import { registry, type Format } from './indicators.ts';
  *  `via`: the amount is from another source than the flow's (oil: EIA's US crude imports). */
 export interface Pair { from: string; to: string; amount: number; mirror?: true; output?: number; via?: 'eia' }
 /** `partial`: UN Comtrade's latest year is not yet complete, so `period` is the year before (completeYear). */
-export interface Flows { key: string; source: string; format: Format; period: string; pairs: Pair[]; partial?: true }
+export interface Flows { key: string; source: string; format: Format; period: string; pairs: Pair[]; partial?: true; cover?: { in: Record<string, number>; out: Record<string, number> } }
 
 export interface FlowDef {
   source: string;
   format: Format;
-  load?: (raw: Raw) => { period: string; pairs: Pair[]; partial?: true };
+  load?: (raw: Raw) => { period: string; pairs: Pair[]; partial?: true; cover?: { in: Record<string, number>; out: Record<string, number> } };
   pending?: string;
 }
 
@@ -97,7 +97,8 @@ const checked = (label: string, production: string, format: Format, cs: Commodit
     try { prod = registry(raw, { reset: false }).get(production); } catch { /* no EIA files in this snapshot: nothing to check against */ }
     for (const w of checkFlows(label, Number(l.period), l.pairs, prod)) if (!warned.has(w)) { warned.add(w); console.warn(`flows: ${w}`); }
     for (const p of l.pairs) { const o = overOutput(prod, p.from, Number(l.period), p.amount); if (o !== null) p.output = o; }
-    return l;
+    // Crude: what the flows cover of each country's crude imports and exports, by value (crudeCover).
+    return label === 'oil' && l.pairs.length ? { ...l, cover: crudeCover(rows, crudeWorld(raw), Number(l.period), l.pairs) } : l;
   },
 });
 

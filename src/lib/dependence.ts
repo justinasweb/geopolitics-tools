@@ -11,7 +11,8 @@ import { shared } from './data.ts';
 import { place } from './places.ts';
 import { DEP_TEXT, RESOURCE_TEXT, SOURCE_SHORT, inSentence, onSupply } from '../i18n/pages.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
-import { amount as energyAmount, gasLeftOutLines } from './energy.ts';
+import { amount as energyAmount, gasLeftOutLines, gasMissing } from './energy.ts';
+import { coverBand, type CoverBand } from './dependencies/model.ts';
 
 export const RESOURCES = ['oil', 'gas', 'wheat', 'maize', 'rice', 'soy', 'potash', 'phosphate', 'arms', 'chips'] as const;
 export type Resource = (typeof RESOURCES)[number];
@@ -60,6 +61,10 @@ export interface DepRow {
   estimated?: true;
   /** Oil and gas: the row's year is EIA's latest, which EIA marks preliminary: the Preliminary label. */
   preliminary?: true;
+  /** Oil and gas: how much of the net imports (net exports, for buyers) the flows reported for the place cover, and what
+   *  that makes of the supplier list: shown (full), shown with the coverage (partial), or not named (thin: `top` and
+   *  `partners` are then empty, and `missing` names the routes known to be left out). */
+  coverage?: { share: number; band: CoverBand; missing: string[] };
   /** Where the partners and the main supplier come from, when it is a trade source with its own period; `mirror`:
    *  the flows shown whose amount is the exporter's report (mirror data), named ("United States → Mexico"). */
   partnersFrom?: { source: string; period: string; mirror?: string[]; over?: string[]; leftOut?: string[]; via?: string[] };
@@ -154,6 +159,20 @@ export function fromBalance(resource: Resource, b: Balance | undefined, id: stri
     row.partners = f.pairs.filter((p) => (buyers ? p.from === id : p.to === id)).slice(0, 3).map((p) => (buyers ? p.to : p.from));
     const t = !buyers && ((row.reliance ?? 0) > 0 || row.excess === 'imports') ? topSupplier(f, id) : null;
     if (t) row.top = { id: t.from, share: t.share };
+    // Oil and gas: the supplier list is only as good as the flows reported against the net imports (or net exports).
+    if ((resource === 'oil' || resource === 'gas') && net !== 0 && (buyers || row.top)) {
+      // Gas: the flows against the net imports (EIA use minus output). Oil: crude flows against the country's own crude
+      // imports from all partners, by value (crudeCover), as the flows are crude only.
+      const total = f.pairs.filter((p) => (buyers ? p.from === id : p.to === id)).reduce((s, p) => s + p.amount, 0);
+      // EIA's crude imports (exports) for the flows' year where the snapshot has them; else UN Comtrade's value.
+      const eia = resource === 'oil' ? (fuels.oil() as Oil | null)?.[buyers ? 'crudeExports' : 'crudeImports']?.[id]?.[Number(f.period)] : undefined;
+      const share = resource === 'oil' ? (eia && eia > 0 ? total / eia : f.cover?.[buyers ? 'out' : 'in'][id]) : total / Math.abs(net);
+      const band = share === undefined ? null : coverBand(share);
+      if (share !== undefined && band) {
+        row.coverage = { share, band, missing: band === 'thin' && resource === 'gas' ? gasMissing(Number(f.period), id, buyers).slice(0, 3) : [] };
+        if (band === 'thin') { delete row.top; row.partners = []; }
+      }
+    }
     // The partners shown whose flow is the exporter's report: named in the row's source line.
     const shown = (p: { from: string; to: string }) => (buyers ? p.from === id && row.partners.includes(p.to) : p.to === id && (row.partners.includes(p.from) || row.top?.id === p.from));
     const mirror = f.pairs.filter((p) => p.mirror && shown(p)).map((p) => DEP_TEXT.flow(place(p.from)?.name ?? p.from, place(p.to)?.name ?? p.to));

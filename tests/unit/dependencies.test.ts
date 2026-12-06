@@ -67,7 +67,7 @@ describe('Dependencies model', () => {
   it('finds reliance on one supplier: half of use imported, half of that from one supplier', () => {
     expect(spofs(grid.rows).map((x) => `${x.id} ${x.r}`)).toEqual(['HUN oil', 'EGY wheat']);
     const html = spofHtml(DEFAULTS, grid);
-    expect(html).toContain('Imports 84% of the oil it uses; Russia supplies 86% of its crude-oil imports.');
+    expect(html).toContain('Imports 84% of the oil it uses (net: EIA use minus output); Russia supplies 86% of its crude-oil imports.');
     expect(html).toContain('2 found in this table.');
   });
 
@@ -108,6 +108,21 @@ describe('Dependencies model', () => {
     expect(cellText(grid, 'potash', { why: 'e', y: '2009', o: 1 as const })).toEqual(['Imports exceeded', '2009, no recent data']);
     const g: Grid = { ...grid, rows: [{ id: 'ARE', cells: cells(wheat, wheat, { why: 'i' }) }], places: { ...grid.places, ARE: { n: 'United Arab Emirates', c: 'ARE' } } };
     expect(phoneHtml({ ...DEFAULTS, show: 'country', c: 'ARE' }, g)).toContain('Imported 41% of the wheat it used in 2013.');
+  });
+
+  it('names an oil or gas supplier by how much of the net imports the flows cover: all, with the coverage, or none', async () => {
+    const { coverBand, COVER } = await import('../../src/lib/dependencies/model.ts');
+    expect([0.8, 0.79, 0.5, 0.49, 1.22].map(coverBand)).toEqual(['full', 'partial', 'partial', 'thin', 'full']);
+    expect(COVER).toEqual({ full: 0.8, partial: 0.5 });
+    const cell = (k: number, t = true) => ({ v: 0.36, ...(t ? { t: ['AUS', 0.28] as [string, number] } : {}), k });
+    expect(cellText(grid, 'gas', cell(100))).toEqual(['36%', 'AUS 28% of flows covered']);
+    expect(cellText(grid, 'gas', cell(63))).toEqual(['36%', 'AUS 28% of flows (63% covered)']);
+    expect(cellText(grid, 'gas', cell(38, false))).toEqual(['36%', 'supplier data incomplete (38%)']);
+    const row = { v: 0.8, t: ['RUS', 0.73] as [string, number], y: '2024' };
+    const g: Grid = { ...grid, rows: [{ id: 'HUN', cells: [{ ...row, k: 63 }, { ...row, k: 90 }, ...cells({}, {}, {}).slice(2)] }], places: { ...grid.places, HUN: { n: 'Hungary', c: 'HUN' }, RUS: { n: 'Russia', c: 'RUS' } } };
+    // Only the well-covered pair counts as reliance on one supplier.
+    expect(spofs(g.rows).map((x) => x.r)).toEqual(['gas']);
+    expect(tableHtml(DEFAULTS, g)).toContain('Russia supplies 73% of its crude-oil imports in the flows covered, which are 63% of its crude-oil imports');
   });
 
   it('marks the found row and the sorted column', () => {

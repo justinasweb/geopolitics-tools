@@ -111,6 +111,14 @@ export function gasNotShown(year: number): Record<'pipe' | 'lng', string[]> {
   return out;
 }
 
+/** Gas routes into (or, for buyers, out of) a place that UN Comtrade has records of but only with estimated weights
+ *  (gasUnreported), largest estimate first, by name: the routes a thin supplier list is missing. */
+export function gasMissing(year: number, id: string, buyers = false): string[] {
+  const d = flowData();
+  return (d?.unreported ?? []).filter((f) => f.year === year && (buyers ? f.from === id : f.to === id))
+    .sort((a, b) => b.amount - a.amount).map((f) => DEP_TEXT.flow(nameOf(f.from), nameOf(f.to)));
+}
+
 /** A flow larger than its exporter's own output in the flow's year (EIA; overOutput), as the note on it says; else null. */
 export function overNote(p: EnergyPage, f: EnergyPage['flows'][number]): string | null {
   const o = overOutput(p.data.production, f.from, f.year, f.amount);

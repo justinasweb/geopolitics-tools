@@ -61,6 +61,8 @@ export const RESOURCE_TEXT: Record<string, { label: string; noun: string; import
 export const BASIS: Record<string, { imports: string; exports: string; short: { imports: string; exports: string } }> = {
   // `short`: where EIA is already named beside it (a source line, a tooltip), so the basis does not name it twice.
   oil: { imports: 'net: EIA use minus output', exports: 'net: EIA output minus use', short: { imports: 'net of its own output', exports: 'net of its own use' } },
+  // Dry gas: storage changes are left out.
+  gas: { imports: 'net: EIA use minus output', exports: 'net: EIA output minus use', short: { imports: 'net of its own output', exports: 'net of its own use' } },
 };
 const basisOf = (noun: string, side: 'imports' | 'exports') => (BASIS[noun] ? ` (${BASIS[noun][side]})` : '');
 /** The basis inside a source line's brackets: "(net: EIA use minus output; EIA, 2025)". */
@@ -118,6 +120,20 @@ export const DEP_TEXT = {
    *  "as importers report them, except United States → Mexico and Spain → Morocco, as the exporter reports them". */
   asImporters: (them: 'it' | 'them', flows: string[] = [], to = '') =>
     `as importers report ${them}${to}${flows.length ? `, except ${DEP_TEXT.flowList(flows)}, as the exporter reports ${flows.length === 1 ? 'it' : 'them'}` : ''}`,
+  /** Oil and gas supplier (or buyer) lists against the net imports (net exports) the reported flows cover, by band
+   *  (COVER in src/lib/dependencies/model.ts). `k`: the coverage in per cent. */
+  cover: {
+    flows: 'of the flows covered',
+    /** What the coverage is of: gas, the net imports (EIA use minus output); oil, the crude imports, as its flows are crude. */
+    what: (resource: string, buyers = false) => (resource === 'oil' ? `crude-oil ${buyers ? 'exports' : 'imports'}` : `net ${buyers ? 'exports' : 'imports'}`),
+    /** "Australia supplies 28% of its gas imports in the flows covered, which are 63% of its net imports". */
+    supplies: (name: string, share: string, resource: string, k: number | null, buyers = false) =>
+      `${name} ${buyers ? 'buys' : 'supplies'} ${share} of its ${resource === 'oil' ? `crude-oil ${buyers ? 'exports' : 'imports'}` : `${resource} ${buyers ? 'exports' : 'imports'}`} in the flows covered${k === null ? '' : `, which are ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}`}`,
+    /** The list's line on a country page, for the partial band. */
+    partial: (k: number, resource: string, buyers = false) => `The reported flows cover ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}.`,
+    thin: (k: number, resource: string, buyers = false) => `${buyers ? 'Buyer' : 'Supplier'} data incomplete: the reported flows cover ${k}% of its ${DEP_TEXT.cover.what(resource, buyers)}`,
+    missing: (routes: string[]) => `known missing: ${list(routes)}`,
+  },
   /** The whole method of a UN Comtrade flow, in one sentence; `us`: oil, whose flows into the United States are EIA's. */
   method: (us = false) =>
     `Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”)${us ? '; flows into the United States from EIA' : ''}.`,

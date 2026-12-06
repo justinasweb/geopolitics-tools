@@ -19,7 +19,8 @@ export const DEPS_TEXT = {
   spofTitle: 'Reliance on one supplier',
   spofRule: 'Countries that import at least half of what they use, with at least half of those imports from one supplier (for oil, of crude-oil imports).',
   /** `share` null: imports all (99.5% up to the 10% above use that still gets a share). */
-  spofItem: (share: string | null, noun: string, supplier: string, top: string, importsOf?: string) => `Imports ${share ?? 'all'} of ${ofUse(noun)}; ${supplier} supplies ${top} of ${importsOf ? `its ${importsOf}` : 'those imports'}.`,
+  /** `covered`: oil and gas, whose supplier shares are of the flows covered (at least 80% of the net imports). */
+  spofItem: (share: string | null, noun: string, supplier: string, top: string, importsOf?: string, covered = false) => `Imports ${share ?? 'all'} of ${ofUse(noun)}${BASIS[noun] ? ` (${BASIS[noun].imports})` : ''}; ${supplier} supplies ${top} of ${covered ? `its ${importsOf ?? `${noun} imports`} in the flows covered` : importsOf ? `its ${importsOf}` : 'those imports'}.`,
   spofCount: (n: number, shown: number) => (n > shown ? `${n} found in this table; ${shown} with the largest share from one supplier shown.` : `${n} found in this table.`),
   spofNone: 'None in this table.',
   showAll: (n: number) => `Show all ${n}`,
@@ -45,7 +46,7 @@ export const DEPS_TEXT = {
   /** Cut-offs that do not overlap: each band includes its lower edge. The exporter bands are on exports' share of output. */
   bands: ['Imports 75% or more', 'Imports 50% to under 75%', 'Imports 15% to under 50%', 'Low net trade (−15% to under 15%)', 'Exports up to 50% of output', 'Exports over 50% of output'],
   concentration: 'Supplier concentration only',
-  legendNote: `Under each value: the main supplier and its share of imports (ISO code, e.g. RUS 48%; for oil, of crude-oil imports). Arms and chips show supplier concentration only; arms shares are of five-year totals in SIPRI’s trend-indicator value, ${TIV_NOTE}.`,
+  legendNote: `Under each value: the main supplier and its share (ISO code, e.g. RUS 48%). For oil and gas, reliance is EIA’s use minus output (gas storage changes are left out), and shares are of the flows covered, with the coverage beside them under 80% of the net imports and no supplier named under 50%. Arms and chips show supplier concentration only; arms shares are of five-year totals in SIPRI’s trend-indicator value, ${TIV_NOTE}.`,
   tableLabel: 'Import reliance by country and commodity',
   caption: (years: string, sortedBy: string, asc: boolean) => `Latest year each country reports (${years}). Sorted by ${sortedBy}${asc ? ', lowest first' : ''}.`,
   exports: 'Exports',
@@ -64,6 +65,9 @@ export const DEPS_TEXT = {
    *  exporter bands and the country page show them over output, so the cell gives both. */
   netExports: (ofUse: string, ofOutput?: string) => `Net exports: ${ofUse} of use${ofOutput ? `, ${ofOutput} of output` : ''}`,
   basis: (resource: string, exporter: boolean) => (BASIS[resource] ? BASIS[resource].short[exporter ? 'exports' : 'imports'] : ''),
+  /** Oil and gas cells: the supplier named with the coverage beside it, or no supplier. */
+  supplierPartial: (iso: string, share: string, k: number) => `${iso} ${share} of flows (${k}% covered)`,
+  incomplete: (k: number) => `supplier data incomplete (${k}%)`,
   noData: 'no data yet',
   noRow: 'not reported',
   noUse: 'not used',
@@ -94,6 +98,7 @@ export const DEPS_TEXT = {
   csvStatus: (label: string) => `${label} status`,
   csvTop: (label: string) => `${label} main supplier`,
   csvTopShare: (label: string, importsOf?: string) => `${label} main supplier share of ${importsOf ?? 'imports'}`,
+  csvCover: (label: string) => `${label} flows covered (share of net imports; supplier named from 50%)`,
   csvTopOf: (label: string, credit: string) => `the main ${label} supplier (${credit})`,
   csvLeftOut: (parts: string) => `The download leaves out ${parts}: their sources do not allow them to be passed on.`,
 };

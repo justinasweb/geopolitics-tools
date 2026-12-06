@@ -154,6 +154,47 @@ export function comtrade(raw: Raw): TradeRow[] {
   return parseComtrade(files);
 }
 
+/** Each reporter's own total for HS 2709 from or to all partners ("World", partner code 0), in US dollars, by year and
+ *  flow: the rows parseComtrade leaves out. Keyed "year|M|IDN" (imports) or "year|X|IDN" (exports). */
+export function crudeWorld(raw: Raw): Map<string, number> {
+  const byCode = matcher('comtrade', 'm49');
+  const byIso = matcher('comtrade', 'iso3');
+  const out = new Map<string, number>();
+  for (const f of filesOf(raw)) {
+    for (const r of f.data ?? []) {
+      if (String(r.cmdCode) !== '2709' || (r.flowCode !== 'M' && r.flowCode !== 'X') || !(String(r.partnerCode) === '0' || String(r.partnerISO) === 'W00')) continue;
+      const id = r.reporterCode !== undefined && r.reporterCode !== null && r.reporterCode !== '' ? byCode.match(String(r.reporterCode)) : byIso.match(String(r.reporterISO ?? ''));
+      const v = num(r.primaryValue);
+      if (id && v !== null && v > 0) out.set(`${r.period}|${r.flowCode}|${id}`, v);
+    }
+  }
+  return out;
+}
+
+/**
+ * How much of each country's crude trade the flows shown cover, by value (so rows with no usable quantity still count
+ * in the total): the value of the flows into a country over its own imports from all partners, and of the flows out of
+ * it over its exports to all partners. A flow's value is the importer's row, else the exporter's. Without a "World"
+ * row the reporter's partner rows are summed. Whole shares, 1 = every dollar.
+ */
+export function crudeCover(rows: TradeRow[], world: Map<string, number>, year: number, flows: { from: string; to: string }[]): { in: Record<string, number>; out: Record<string, number> } {
+  const crude = rows.filter((r) => r.year === year && r.cmd === '2709' && !r.leftOut);
+  const m = new Map(crude.filter((r) => r.flow === 'M').map((r) => [`${r.reporter}<${r.partner}`, r.usd ?? 0]));
+  const x = new Map(crude.filter((r) => r.flow === 'X').map((r) => [`${r.reporter}>${r.partner}`, r.usd ?? 0]));
+  const sum = (flow: 'M' | 'X', id: string) => crude.filter((r) => r.flow === flow && r.reporter === id).reduce((t, r) => t + (r.usd ?? 0), 0);
+  const covered = { in: new Map<string, number>(), out: new Map<string, number>() };
+  for (const f of flows) {
+    const v = m.get(`${f.to}<${f.from}`) || x.get(`${f.from}>${f.to}`) || 0;
+    covered.in.set(f.to, (covered.in.get(f.to) ?? 0) + v);
+    covered.out.set(f.from, (covered.out.get(f.from) ?? 0) + v);
+  }
+  const share = (side: 'in' | 'out') => Object.fromEntries([...covered[side]].flatMap(([id, v]) => {
+    const total = world.get(`${year}|${side === 'in' ? 'M' : 'X'}|${id}`) ?? sum(side === 'in' ? 'M' : 'X', id);
+    return total > 0 ? [[id, v / total]] : [];
+  }));
+  return { in: share('in'), out: share('out') };
+}
+
 const imports = (rows: TradeRow[], c: Commodity) => {
   const codes: readonly string[] = CODES[c];
   return rows.filter((r) => r.flow === 'M' && codes.includes(r.cmd) && !r.leftOut);

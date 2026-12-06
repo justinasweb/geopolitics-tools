@@ -4,6 +4,7 @@
 // reading the diagram.
 import { CHAIN_TEXT, CHAINS_TEXT as T, COVERAGE, SIDES, TOTALS, chainTitle } from '../../i18n/supply-chains.en.ts';
 import { SOURCE_TEXT } from '../../i18n/en.ts';
+import { coverBand } from '../dependencies/model.ts';
 import { DEP_TEXT, RESOURCE_TEXT, inSentence } from '../../i18n/pages.en.ts';
 import { ENERGY_TEXT } from '../../i18n/energy.en.ts';
 import { formatShare } from '../format.ts';
@@ -157,15 +158,29 @@ export function panelHtml(c: Chain, s: State): string {
   const ins = totals(c.pairs.filter((p) => p[1] === id), 0);
   const outs = totals(c.pairs.filter((p) => p[0] === id), 1);
   let body = '';
+  // Oil and gas: what the flows cover of the net imports (net exports) decides whether suppliers (buyers) are named.
+  const kin = c.cover?.in[id], kout = c.cover?.out[id];
+  const covered = (k: number | undefined, side: 'in' | 'out') => {
+    if (k === undefined) return { thin: false, note: '' };
+    const band = coverBand(k / 100);
+    if (band === 'full') return { thin: false, note: '' };
+    const m = c.cover!.miss[`${side}:${id}`];
+    return { thin: band === 'thin', note: band === 'thin' ? `${DEP_TEXT.cover.thin(k, c.key, side === 'out')}${m ? `; ${m}` : ''}` : DEP_TEXT.cover.partial(k, c.key, side === 'out') };
+  };
+  const cin = covered(kin, 'in'), cout = covered(kout, 'out');
+  const note = (n: string) => (n ? `<p class="gt-caption">${esc(n)}</p>` : '');
   if (ins.length) {
     const t = sum(ins);
     body += stat(c, c.key === 'oil' ? oilIns : sd.ins, t, fullBeside(c, id, 1, t), TOTALS[c.kind].allTo);
-    if (c.kind !== 'refugees') body += concHtml(hhi(ins), T.concFocus(inSentence(nameOf(c, ins[0][0]), true), formatShare(ins[0][1] / t), inSentence(nameOf(c, id)), hhi(ins).toLocaleString('en')), c.method);
-    body += barsHtml(c, topAndRest(ins), c.key === 'oil' ? oilInShare : sd.inShare, t);
+    if (cin.thin) body += note(cin.note);
+    else {
+      if (c.kind !== 'refugees') body += concHtml(hhi(ins), T.concFocus(inSentence(nameOf(c, ins[0][0]), true), formatShare(ins[0][1] / t), inSentence(nameOf(c, id)), hhi(ins).toLocaleString('en')), c.method);
+      body += barsHtml(c, topAndRest(ins), c.key === 'oil' ? oilInShare : sd.inShare, t) + note(cin.note);
+    }
   }
   if (outs.length) {
     const t = sum(outs);
-    body += stat(c, sd.outs, t, fullBeside(c, id, 0, t), TOTALS[c.kind].allFrom) + barsHtml(c, topAndRest(outs), sd.outShare, t);
+    body += stat(c, sd.outs, t, fullBeside(c, id, 0, t), TOTALS[c.kind].allFrom) + (cout.thin ? note(cout.note) : barsHtml(c, topAndRest(outs), sd.outShare, t) + note(cout.note));
   }
   const p = c.places[id];
   const link = p?.h ? `<a class="gt-cpsec__link" href="${esc(p.h)}">${esc(T.countryPage(nameOf(c, id)))} <span aria-hidden="true">→</span></a>` : '';

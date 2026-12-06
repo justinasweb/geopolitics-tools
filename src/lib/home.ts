@@ -105,7 +105,7 @@ export function gasCard(id = 'HUN'): QCard | null {
   const r = live('tool:dependencies');
   const row = dependencies(id).find((d) => d.resource === 'gas');
   const imports = liveChains().includes('gas') ? chainOf('gas').period : null;
-  if (!r || !row || row.state !== 'ok' || !row.top || row.reliance === undefined || row.reliance <= 0 || row.year === undefined || !imports) return null;
+  if (!r || !row || row.state !== 'ok' || !row.top || row.coverage?.band !== 'full' || row.reliance === undefined || row.reliance <= 0 || row.year === undefined || !imports) return null;
   const country = nameOf(id);
   const supplier = nameOf(row.top.id);
   const share = formatShare(row.top.share);

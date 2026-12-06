@@ -1,6 +1,7 @@
 // The Supply chains tool's flows, worked out at build time from the flows module (src/data/flows.ts): one flow per
 // page, for the latest year its source reports (SIPRI: the latest five-year total), never mixing years. A flow is
 // live once its source is in the snapshot with at least one pair; the rest stay hidden.
+import { dependencies } from './dependence.ts';
 import { FLOWS, loadFlows } from '../data/flows.ts';
 import { FLOW_TEXT } from '../i18n/en.ts';
 import { DEP_TEXT, SOURCE_SHORT, inSentence } from '../i18n/pages.en.ts';
@@ -76,6 +77,17 @@ export function chainOf(key: string): Chain {
   const over = Object.fromEntries(fuel ? f.pairs.filter((p) => p.output !== undefined).map((p) => [`${p.from}>${p.to}`,
     ENERGY_TEXT.overOutput(fuel, inSentence(places[p.from].n), inSentence(places[p.to].n), Number(f.period), energyAmount(fuel, 'production', p.output!), p.mirror === true)]) : []);
   const notShown = key === 'gas' ? [ENERGY_TEXT.notShown(...Object.values(gasNotShown(Number(f.period))) as [string[], string[]]), ...gasLeftOutLines(Number(f.period))].filter(Boolean).join(' ') || null : null;
+  const cover: NonNullable<Chain['cover']> = { in: {}, out: {}, miss: {} };
+  if (fuel) {
+    for (const id of Object.keys(places)) {
+      const row = dependencies(id).find((d) => d.resource === fuel);
+      const c = row?.coverage;
+      if (!row || !c) continue;
+      const side = row.buyers ? 'out' : 'in';
+      cover[side][id] = Math.round(c.share * 100);
+      if (c.missing.length) cover.miss[`${side}:${id}`] = DEP_TEXT.cover.missing(c.missing);
+    }
+  }
   const chain: Chain = {
     key, label: FLOW_TEXT[key].label, kind: CHAIN_TEXT[key].kind, period: f.period, ...(f.partial ? { partial: true as const } : {}),
     pairs: f.pairs.map((p) => [p.from, p.to, Number(p.amount.toPrecision(6))]),
@@ -83,6 +95,7 @@ export function chainOf(key: string): Chain {
     ...(mirror.length ? { mirrored: DEP_TEXT.asReported(mirror, true), mirror } : {}),
     ...(Object.keys(over).length ? { over } : {}),
     ...(full ? { full } : {}),
+    ...(fuel ? { cover } : {}),
     ...(key === 'gas' && notShown ? { notShown } : {}),
     ...(via.length ? { via } : {}),
     ...(key === 'oil' ? { notes: [...(via.length ? [ENERGY_TEXT.usImports] : []), ENERGY_TEXT.crudeTonnes].join(' ') } : {}),

@@ -21,7 +21,8 @@ interface Answer { response?: { total?: number | string; data?: Row[]; dateForma
 // Proved reserves (activity 6) are no longer in the API: its activities are now production, consumption, imports
 // and OECD stocks only, so the reserves pages wait for another source.
 export const SERIES = {
-  oil: [['57', '1', 'TBPD'], ['53', '1', 'TBPD'], ['5', '2', 'TBPD']],
+  // Crude imports and exports (activities 3 and 4) measure what the Comtrade crude flows cover of a country's trade.
+  oil: [['57', '1', 'TBPD'], ['53', '1', 'TBPD'], ['5', '2', 'TBPD'], ['57', '3', 'TBPD'], ['57', '4', 'TBPD']],
   gas: [['26', '1', 'BCM'], ['26', '2', 'BCM']],
 } as const;
 

@@ -33,12 +33,12 @@ export const HOME_TEXT = {
     q: (country: string, supplier: string) => `What share of ${country}’s gas imports comes from ${supplier}?`,
     measure: 'Gas imports by supplier, and imports against use',
     /** Each figure with its own year, source and status: never one tag for the card. */
-    lead: (country: string, supplier: string, year: string) => `of ${country}’s gas imports came from ${supplier} in ${year} (UN Comtrade)`,
+    lead: (country: string, supplier: string, year: string) => `of ${country}’s gas imports in these UN Comtrade flows came from ${supplier} (${year})`,
     others: 'Other suppliers',
     /** The dependence share with its definition beside it, as on the country page's table. */
-    net: (country: string, share: string, year: number, preliminary: boolean) => `${country} imported ${share} of the gas it used in ${year} (EIA${preliminary ? ', preliminary' : ''}). Net imports: imports minus exports, as a share of what the country uses.`,
+    net: (country: string, share: string, year: number, preliminary: boolean) => `${country} imported ${share} of the gas it used in ${year} (net: EIA use minus output; EIA${preliminary ? ', preliminary' : ''}). Net imports: imports minus exports, as a share of what the country uses. Storage changes are left out.`,
     label: (country: string, supplier: string, share: string, year: string, net: string, useYear: number, preliminary: boolean) =>
-      `${supplier} supplied ${share} of ${country}’s gas imports in ${year} (UN Comtrade); ${country} imported ${net} of the gas it used in ${useYear} (EIA${preliminary ? ', preliminary' : ''})`,
+      `${supplier} supplied ${share} of ${country}’s gas imports in these UN Comtrade flows, ${year}; ${country} imported ${net} of the gas it used in ${useYear} (net: EIA use minus output; EIA${preliminary ? ', preliminary' : ''})`,
     source: 'UN Comtrade; EIA',
     parts: (imports: string, use: number) => [`imports ${imports}`, `use ${use}`],
     go: 'Open in the Dependencies tool',
