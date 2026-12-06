@@ -88,7 +88,7 @@ function cellHtml(grid: Grid, r: ResourceId, c: Cell, tag: 'td' | 'span' = 'td',
   // What the share is of: net exports over use in the low-net-trade band (the exporter bands show output), and oil's basis.
   const exporter = c.v !== undefined && c.v < 0 && !c.o && !c.why;
   const band = c.v === undefined ? 0 : bandOf(r, c);
-  const of = c.v === undefined || c.o || c.why ? '' : [exporter && typeof band === 'number' && band < 5 ? T.netExports(formatShare(-c.v), c.x !== undefined ? formatShare(c.x) : undefined) : '', T.basis(r, exporter)].filter(Boolean).join('; ');
+  const of = c.v === undefined || c.o || c.why ? '' : [exporter && typeof band === 'number' && band < 5 ? T.netExports(formatShare(-c.v), c.x !== undefined ? formatShare(c.x) : undefined, onSupply(r)) : '', T.basis(r, exporter)].filter(Boolean).join('; ');
   const title = said || of ? ` title="${esc([said, of].filter(Boolean).join('; '))}"` : quiet ? ` title="${esc(s)}"` : '';
   const sub = !s ? '' : quiet ? `<span class="gt-vh">${esc(s)}</span>` : `<span class="gt-dg__s">${esc(s)}</span>`;
   const est = c.est ? tagHtml('estimate') : c.pre ? tagHtml('preliminary') : '';

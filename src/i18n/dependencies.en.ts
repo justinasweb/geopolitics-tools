@@ -63,7 +63,7 @@ export const DEPS_TEXT = {
   supplierOf: (name: string, share: string, importsOf: string) => `${name} supplies ${share} of its ${importsOf}`,
   /** A cell's tooltip: what the share is of. Net exporters in the low-net-trade band show net exports over use; the
    *  exporter bands and the country page show them over output, so the cell gives both. */
-  netExports: (ofUse: string, ofOutput?: string) => `Net exports: ${ofUse} of use${ofOutput ? `, ${ofOutput} of output` : ''}`,
+  netExports: (ofUse: string, ofOutput?: string, supply = false) => `Net exports: ${ofUse} of ${supply ? 'supply' : 'use'}${ofOutput ? `, ${ofOutput} of output` : ''}`,
   basis: (resource: string, exporter: boolean) => (BASIS[resource] ? BASIS[resource].short[exporter ? 'exports' : 'imports'] : ''),
   /** Oil and gas cells: the supplier named with the coverage beside it, or no supplier. */
   supplierPartial: (iso: string, share: string, k: number) => `${iso} ${share} of flows (${k}% covered)`,

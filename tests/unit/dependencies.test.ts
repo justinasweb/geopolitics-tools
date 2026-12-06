@@ -135,6 +135,14 @@ describe('Dependencies model', () => {
     expect(spofs(g.rows)).toEqual([]);
   });
 
+  it('names both denominators for a net exporter in the low-net-trade band, for every resource (India rice, potash)', () => {
+    const exporter = { v: -0.14, x: 0.12, y: '2024' };
+    const g: Grid = { ...grid, rows: [{ id: 'IND', cells: [{}, {}, exporter, {}, {}, {}, exporter, {}, {}, {}] }], places: { ...grid.places, IND: { n: 'India', c: 'IND' } } };
+    const html = tableHtml(DEFAULTS, g);
+    expect(html).toContain('Net exports: 14% of use, 12% of output');
+    expect(html).toContain('Net exports: 14% of supply, 12% of output');
+  });
+
   it('marks the found row and the sorted column', () => {
     const html = tableHtml({ ...DEFAULTS, find: 'nor' }, grid);
     expect(html).toContain('<tr data-id="NOR" class="is-found">');
