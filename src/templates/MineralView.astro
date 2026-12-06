@@ -170,7 +170,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
                 {x.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : <td class="n" data-v={x.value}>{amount(x.value!)}{eMark(x, y) && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td>}
                 {x.share === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={x.share}>{shareLabel(x, shareExact)}</td>}
                 {prev && (q?.withheld ? <td class="n gt-na" data-v="">{T.withheld}</td> : q?.value != null ? <td class="n" data-v={q.value}>{amount(q.value)}{eMark(q, prev) && <abbr class="gt-yr" title={T.estTitle}>e</abbr>}</td> : <td class="n gt-na" data-v="">–</td>)}
-                {prev && (ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{ch > 0 ? '+' : ch < 0 ? '−' : ''}{new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(ch * 100))}%</span></td>)}
+                {prev && (ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{ch > 0 ? '+' : ch < 0 ? '−' : ''}{formatShare(Math.abs(ch))}</span></td>)}
               </tr>
             ))}
           </tbody>
@@ -186,7 +186,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
               <tr>
               <td>{T.worldRow}</td><td class="n">{amount(y.world)}</td><td class="n">100%</td>
               {prev && <td class="n">{prev.world ? amount(prev.world) : '–'}</td>}
-              {prev && <td class="n">{worldChange(y) !== null ? `${worldChange(y)! >= 0 ? '+' : '−'}${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(worldChange(y)! * 100))}%` : '–'}</td>}
+              {prev && <td class="n">{worldChange(y) !== null ? `${worldChange(y)! >= 0 ? '+' : '−'}${formatShare(Math.abs(worldChange(y)!))}` : '–'}</td>}
               </tr>
             </tfoot>
           )}

@@ -92,6 +92,8 @@ export function excludesNote(y: MineralYear): string | null {
   const m = /^excludes\s+(.+?)\s+(?:production|output)\b/i.exec(y.worldNote ?? '');
   return m ? MINERAL_TEXT_NOTES.excludes(m[1].replace(/^U\.S\.$/, 'US')) : null;
 }
+/** Who the world total leaves out, as a short name ("US"), for "both years exclude US output". */
+export const excludedWho = (y: MineralYear) => /^USGS excludes (.+) output$/.exec(excludesNote(y) ?? '')?.[1] ?? null;
 /** Withheld countries in a year (USGS's "W": output not published, to protect company data), by name. */
 
 /** The one-sentence answer under the title. */
@@ -116,9 +118,10 @@ export function summary(p: MineralPage, y = p.latest): string[] {
   const ch = worldChange(y);
   const first: string[] = [];
   if (y.world) {
-    const change = ch === null ? null : Math.abs(ch) < 0.005 ? null : T.changeIn(formatShare(Math.abs(ch)), ch > 0, y.year - 1);
-    first.push(T.total(count(y.world), unit, p.name, p.basis, y.year, change, y.estimated).replace(/\.$/, excludesNote(y) ? ` (${excludesNote(y)}).` : '.'));
+    first.push(T.total(count(y.world), unit, p.name, p.basis, y.year, null, y.estimated).replace(/\.$/, excludesNote(y) ? ` (${excludesNote(y)}).` : '.'));
   }
+  // The change on the year before, in its own sentence: the earlier figure is the one this release gives, revised.
+  if (ch !== null && Math.abs(ch) >= 0.005) first.push(T.changeSentence(y.estimated, formatShare(Math.abs(ch)), ch > 0, y.year - 1, excludedWho(y)));
   const top = l.slice(0, 3);
   if (top.length) {
     const together = top.length === 3 && l.length > 3 ? formatShare(top.reduce((s, x) => s + (x.share ?? 0), 0)) : null;

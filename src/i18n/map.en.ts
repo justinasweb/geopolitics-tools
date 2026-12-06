@@ -128,6 +128,9 @@ export const MINERALS_VIEW = {
   /** The summary paragraph. Parts are already formatted. */
   total: (world: string, unit: string, mineral: string, basis: string | null, year: number, change: string | null, estimated: boolean) =>
     `The world mined about ${world} ${unit} of ${mineral}${basis ? ` (${basis})` : ''} in ${year}${change ? `, ${change}` : ''}${estimated ? ', according to USGS estimates' : ', according to USGS'}.`,
+  /** The change on the year before, from USGS's own world totals for both years (the earlier one as the same release revises it). */
+  changeSentence: (estimated: boolean, pct: string, more: boolean, prev: number, excludes: string | null) =>
+    `${estimated ? 'Estimated output' : 'Output'} was ${pct} ${more ? 'higher' : 'lower'} than in ${prev}, using revised ${prev} figures${excludes ? `; both years exclude ${excludes} output` : ''}.`,
   changeIn: (pct: string, more: boolean, prev: number) => `${pct} ${more ? 'more' : 'less'} than in ${prev}`,
   top: (parts: string[], together: string | null) => `${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}${together ? `; together they mined ${together}` : ''}.`,
   topPart: (name: string, value: string, unit: string, share: string, first: boolean) => `${name} ${first ? 'mined ' : ''}${value} ${unit} (${share})`,
