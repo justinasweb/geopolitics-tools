@@ -187,6 +187,12 @@ export const FOOD_TEXT = {
   /** The source line and citation of a page showing USGS's figure for some places. */
   sourceWithUsgs: (base: string, names: string[]) => `${base}; USGS Mineral Commodity Summaries (mine production for ${list(names)})`,
   citationUsgs: (names: string[]) => `Production for ${list(names)}: U.S. Geological Survey, Mineral Commodity Summaries (public domain).`,
+  /** Before the date on the source lines: when the site fetched the file. */
+  fetched: 'Fetched',
+  /** The FAOSTAT domain a page's table reads: crops from QCL (production) and TCL (trade), fertilisers from RFN. */
+  domainOf: (crop: boolean, layer: string) => (!crop ? 'FAOSTAT domain RFN (fertilizers by nutrient)'
+    : layer === 'production' ? 'FAOSTAT domain QCL (production)' : layer === 'trade' ? 'FAOSTAT domain TCL (trade)' : 'FAOSTAT domains QCL (production) and TCL (trade)'),
+  domainMatrix: 'FAOSTAT domain TM (detailed trade matrix)',
   sourceCrops: 'FAOSTAT (FAO)',
   sourceFertilisers: 'FAOSTAT (FAO), fertilisers by nutrient',
   sourceFertFlows: 'UN Comtrade, imports by partner (HS 3103, 3104, 310530, 310540)',

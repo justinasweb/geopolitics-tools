@@ -52,6 +52,8 @@ const nameOf = (id: string) => place(id)?.name ?? id;
 const yearsText = p.years.length > 1 ? `${p.years[0]}–${p.years.at(-1)}` : String(p.year);
 const version = (data().snapshot.sources.faostat?.changed ?? updated ?? data().snapshot.created).slice(0, 10);
 const usgsCited = p.layer === 'production' ? usgsNames(p) : [];
+// Each table names the FAOSTAT domain it reads (QCL production, TCL trade, RFN fertilisers).
+const domain = [{ text: F.domainOf(p.crop, p.layer) }];
 const citation = `${F.citation(p.crop ? F.domainsCrops : F.domainsFertilisers, yearsText, url.replace(/^https:\/\//, ''), version)}${usgsCited.length ? ` ${F.citationUsgs(usgsCited)}` : ''}`;
 const first = foodPages()[0];
 const crumbs: { label: string; href?: string }[] = [hubCrumb('resources'), { label: F.section, href: route(key(first.id))!.path }, { label: title }];
@@ -97,7 +99,7 @@ const bars = (rs: FoodRow[], max: number) => rs.map((r) => ({ id: r.id, text: mt
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{title} <span class="gt-mvhead__sub">{sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, yr))} hidden={!answer}>{answer}</p>
-    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} citation={citation} />
+    <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={F.fetched} after={domain} citation={citation} />
   </div>
 
   <MapControls pickerLabel={F.commodityLabel} picker={picker} picker2={picker2} years={p.years} year={p.year} />
@@ -146,7 +148,7 @@ const bars = (rs: FoodRow[], max: number) => rs.map((r) => ({ id: r.id, text: mt
         <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
         <Notice>
           <p>{F.caveats(p.commodity, p.layer, p.flowYear, pageMirror(p), p.flowPartial).join(' ')}</p>
-          <SourceLine source={source} parts={[yearsText]} updated={updated} />
+          <SourceLine source={source} parts={[yearsText]} updated={updated} updatedLabel={F.fetched} after={domain} />
         </Notice>
       </div>
     </div>
@@ -156,7 +158,7 @@ const bars = (rs: FoodRow[], max: number) => rs.map((r) => ({ id: r.id, text: mt
     <div class="gt-mvbelow__main">
       <h2 class="gt-h2" id="mv-sum">{F.summary}</h2>
       <div class="gt-prose" data-by-year={byYear(p.years, (yr) => summary(p, yr))}>{summary(p).map((s) => <p>{s}</p>)}</div>
-      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} citation={citation} />
+      <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={F.fetched} after={domain} citation={citation} />
       <h2 class="gt-h2" id="table">{F.all}</h2>
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={F.tableLabel(title)}>
         <table class="gt-table" data-gt-sort>
@@ -237,7 +239,7 @@ const bars = (rs: FoodRow[], max: number) => rs.map((r) => ({ id: r.id, text: mt
           )}
         </table>
       </div>
-      <SourceLine source={source} parts={[prev && !balanceCols ? `${prev.year} and ${p.year}` : String(p.year)]} updated={updated} />
+      <SourceLine source={source} parts={[prev && !balanceCols ? `${prev.year} and ${p.year}` : String(p.year)]} updated={updated} updatedLabel={F.fetched} after={domain} />
       {notes.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{F.notes}</h3>
@@ -272,7 +274,7 @@ const bars = (rs: FoodRow[], max: number) => rs.map((r) => ({ id: r.id, text: mt
               </tbody>
             </table>
           </div>
-          <SourceLine source={flowSourceOf(p)} parts={[String(p.flowYear)]} updated={flowsUpdated} />
+          <SourceLine source={flowSourceOf(p)} parts={[String(p.flowYear)]} updated={flowsUpdated} updatedLabel={F.fetched} after={p.crop ? [{ text: F.domainMatrix }] : undefined} />
         </>
       )}
     </div>

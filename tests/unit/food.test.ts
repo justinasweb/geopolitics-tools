@@ -170,3 +170,12 @@ describe('FAOSTAT crops: no production, and estimates from partners', () => {
     expect(w.estimated.imports.BLR?.[2024]).toBeUndefined();
   });
 });
+
+describe('FAOSTAT source lines', () => {
+  it('say Fetched and name the domain each table reads', () => {
+    expect(FOOD_TEXT.fetched).toBe('Fetched');
+    expect(FOOD_TEXT.domainOf(true, 'production')).toBe('FAOSTAT domain QCL (production)');
+    expect(FOOD_TEXT.domainOf(true, 'trade')).toBe('FAOSTAT domain TCL (trade)');
+    expect(FOOD_TEXT.domainOf(false, 'production')).toBe('FAOSTAT domain RFN (fertilizers by nutrient)');
+  });
+});
