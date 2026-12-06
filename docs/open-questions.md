@@ -393,3 +393,9 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
   Exception lists name the three largest flows from the exporter's report and count the rest, marked in the table.
 - **Topic hubs: lead card and intro labels.** Decided 29 Oct 2026: the lead card is the family's main view; approved
   hub intros carry no AI label.
+
+## Oil: World series, release date and Thailand (6 Dec 2026)
+
+- EIA's World row is fetched from the next data run. Until then the oil and gas production and consumption pages say "the countries shown". After the run, check that production's sum equals EIA's World (the outside review found it does for 2024 and 2025) and that consumption's differs by about 0.06 m b/d (104.09 against 104.15).
+- The EIA release date: the stored files carry none, so the source lines say "Fetched {date}" only. Where the API gives one for the price series (25 Nov 2026) has not been found; it needs a look at the route metadata with a key.
+- The Comtrade quantity fallback (kg in the first or second quantity when net weight is blank) also added Mexico's potash imports (USA, Canada, China, Germany, Spain) and Brazil → United States gas (0.0025 bcm).
