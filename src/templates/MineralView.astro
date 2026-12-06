@@ -162,7 +162,7 @@ const yearStatus = Object.fromEntries(p.years.filter(est).map((yr) => [yr, 'esti
           <thead><tr>
             <th scope="col" data-key="n"><button type="button">{T.country}</button></th>
             <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{y.estimated ? T.yearEstimate(y.year) : y.year}</button></th>
-            <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{T.share}</button></th>
+            <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{T.shareOfYear(y.year)}</button></th>
             {prev && <th scope="col" class="n" data-key="q" data-type="num"><button type="button">{prev.estimated ? T.yearEstimate(prev.year) : prev.year}</button></th>}
             {prev && <th scope="col" class="n" data-key="c" data-type="num"><button type="button">{T.change2}</button></th>}
           </tr></thead>

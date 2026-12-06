@@ -131,6 +131,8 @@ export const MINERALS_VIEW = {
   worldExcludes: (names: string, parts: string) => `World totals exclude ${names}: ${parts}.`,
   country: 'Country',
   share: 'Share',
+  /** The table's share column, named by the data year. */
+  shareOfYear: (year: number) => `${year} share`,
   change2: 'Change',
   related: 'Related',
   sameView: 'Same view, another mineral',
@@ -226,6 +228,9 @@ const basisedUnit = (unit: string, basis: string | null) => {
 
 /** What "primary gallium" is: USGS counts low-purity gallium recovered while ore is processed, not mined output. */
 export const PRIMARY_GALLIUM = 'Low-purity gallium recovered during ore processing';
+
+/** How the set is described: not every critical mineral is here. */
+export const MINERAL_SET = 'Eight selected minerals and mineral groups from the EU and US critical lists';
 
 /** What a mineral's figures leave out, said in its summary: graphite is natural graphite only. */
 export const MINERAL_SCOPE_NOTES: Record<string, string> = {

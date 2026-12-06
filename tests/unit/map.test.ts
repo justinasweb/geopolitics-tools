@@ -256,6 +256,15 @@ describe('USGS minerals, real format (MCS 2026)', () => {
     expect(MINERAL_SCOPE_NOTES.graphite).toBe('Natural graphite, mined. Synthetic graphite, made from petroleum coke, is not included.');
   });
 
+  it('names the minerals page’s share column by the data year, and the set as selected minerals', async () => {
+    const { MINERALS_VIEW, MINERAL_SET } = await import('../../src/i18n/map.en.ts');
+    expect(MINERALS_VIEW.shareOfYear(2025)).toBe('2025 share');
+    expect(MINERAL_SET).toBe('Eight selected minerals and mineral groups from the EU and US critical lists');
+    const { HUB_TEXT } = await import('../../src/i18n/hubs.en.ts');
+    expect(HUB_TEXT.mineralsExplorer).toBe('Compare other measures in Explorer');
+    expect(HUB_TEXT.mineralsReliance).toBe('See import reliance for covered products');
+  });
+
   it('keeps USGS’s 2024 estimate marks: gallium Japan and Russia, graphite Russia, nickel China (and not Indonesia’s unmarked nickel)', () => {
     expect(p('gallium', 'JPN', 2024)!.estimated).toBe(true);
     expect(p('gallium', 'RUS', 2024)!.estimated).toBe(true);

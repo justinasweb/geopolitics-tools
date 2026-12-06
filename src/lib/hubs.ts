@@ -59,6 +59,8 @@ export interface HubCard {
   /** When the site last refreshed the source. */
   updated?: string;
   chips: Link[];
+  /** Links beyond the layers, for the minerals card: other measures in the Explorer, import reliance for covered products. */
+  links: Link[];
   /** `pattern` names the patterns it uses (withheld hatching, not-yet dots), defined in the card's own SVG. */
   thumb: { width: number; height: number; paths: { d: string; fill: string }[]; label: string; pattern: string; withheld: boolean; notyet: boolean;
     /** The hatch class's colour, when the layer has one (pattern `${pattern}-h`). */
@@ -188,6 +190,7 @@ function cardOf(family: string, lead: boolean): HubCard | null {
     sub: family === 'minerals' ? H.mineralsSub(y.year) : y.legend, source: f.source, period, estimated: y.status === 'estimate',
     updated: def.source ? refreshed(def.source) : undefined,
     chips: chipsOf(family),
+    links: family === 'minerals' ? [live('tool:explorer') ? { label: H.mineralsExplorer, href: live('tool:explorer')!.path } : null, live('tool:dependencies') ? { label: H.mineralsReliance, href: live('tool:dependencies')!.path } : null].filter((x): x is Link => !!x) : [],
     thumb: {
       width: map.width, height: map.height, label: H.thumb(y.legend), pattern,
       paths: map.paths.map((p) => ({ d: p.d, fill: fillOf(f, p.id ? y.v[p.id]?.[0] : undefined, pattern) })),

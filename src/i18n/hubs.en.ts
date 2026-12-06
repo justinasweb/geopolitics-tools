@@ -11,6 +11,8 @@ export const HUB_TEXT = {
   /** A card's name where the menu's short one would claim more than the figures measure (UNHCR's count includes
    *  asylum seekers and others in need of protection; "critical" names whose lists the minerals are on). */
   /** The minerals card's line: gallium is primary production, not mined. */
+  mineralsExplorer: 'Compare other measures in Explorer',
+  mineralsReliance: 'See import reliance for covered products',
   mineralsSub: (year: number) => `Share of world mine output and primary gallium production, ${year}`,
   cardKicker: { refugees: 'Refugees and others in need of protection', minerals: 'Critical minerals (EU and US lists)' } as Record<string, string>,
   /** The page title (SEO plan: "{Hub}: maps and data"). */
