@@ -1,0 +1,368 @@
+{
+  "id": "week:2026-49",
+  "kind": "week",
+  "subject": "week 49 of 2026 (30 November 2026 to 6 December 2026)",
+  "countries": [],
+  "names": [
+    "GDACS",
+    "UCDP",
+    "IODA",
+    "IPC",
+    "Cadre Harmonisé",
+    "IPC Phase 5",
+    "Phase 5",
+    "Pink Sheet",
+    "SDN",
+    "Entity List",
+    "UK Sanctions List",
+    "Consolidated Screening List",
+    "Rice, Thai 5%",
+    "Thai 5%",
+    "Thai rice with 5% broken grains",
+    "US hard red winter",
+    "million British thermal units",
+    "Specially Designated Nationals",
+    "consolidated financial sanctions list"
+  ],
+  "generated": "scripts/week.ts, from the frozen week 2026-49 (data/raw/weeks/2026-49.json, made 2026-12-07T00:41:29.381Z)",
+  "facts": [
+    {
+      "id": "week",
+      "statement": "This summary covers ISO week 49 of 2026, from 30 November 2026 to 6 December 2026.",
+      "value": 49,
+      "unit": "week",
+      "source": "geopolitics.tools, This week",
+      "link": "https://geopolitics.tools/this-week/2026-49",
+      "date": "2026-12-07"
+    },
+    {
+      "id": "alerts",
+      "statement": "GDACS issued no new orange or red disaster alerts in the week: alerts that began, or rose to orange or red, in the week.",
+      "value": 0,
+      "unit": "alerts",
+      "source": "GDACS",
+      "link": "https://www.gdacs.org/",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "price-ngas-eur",
+      "statement": "Natural gas, Europe: 28.37 $/MMBtu, the monthly average for November 2026.",
+      "value": 28.37,
+      "unit": "$/MMBtu",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-ngas-eur-month",
+      "statement": "Natural gas, Europe was down 0.5% in November 2026 on October 2026.",
+      "value": -0.5,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-ngas-eur-year",
+      "statement": "Natural gas, Europe was up 172.3% in November 2026 on November 2025.",
+      "value": 172.3,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-wheat-us-hrw",
+      "statement": "Wheat, US hard red winter: 281 $/tonne, the monthly average for November 2026.",
+      "value": 281,
+      "unit": "$/tonne",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-wheat-us-hrw-month",
+      "statement": "Wheat, US hard red winter was down 11.4% in November 2026 on October 2026.",
+      "value": -11.4,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-wheat-us-hrw-year",
+      "statement": "Wheat, US hard red winter was up 14.3% in November 2026 on November 2025.",
+      "value": 14.3,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-maize",
+      "statement": "Maize: 211.8 $/tonne, the monthly average for November 2026.",
+      "value": 211.8,
+      "unit": "$/tonne",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-maize-month",
+      "statement": "Maize was down 3.9% in November 2026 on October 2026.",
+      "value": -3.9,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-maize-year",
+      "statement": "Maize was up 4.9% in November 2026 on November 2025.",
+      "value": 4.9,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-rice-05",
+      "statement": "Rice, Thai 5%: 512 $/tonne, the monthly average for November 2026.",
+      "value": 512,
+      "unit": "$/tonne",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-rice-05-month",
+      "statement": "Rice, Thai 5% was up 4.7% in November 2026 on October 2026.",
+      "value": 4.7,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-rice-05-year",
+      "statement": "Rice, Thai 5% was up 39.1% in November 2026 on November 2025.",
+      "value": 39.1,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-copper",
+      "statement": "Copper: 13109 $/tonne, the monthly average for November 2026.",
+      "value": 13109,
+      "unit": "$/tonne",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-copper-month",
+      "statement": "Copper was down 9.6% in November 2026 on October 2026.",
+      "value": -9.6,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-copper-year",
+      "statement": "Copper was up 21.2% in November 2026 on November 2025.",
+      "value": 21.2,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-gold",
+      "statement": "Gold: 3821 $/troy oz, the monthly average for November 2026.",
+      "value": 3821,
+      "unit": "$/troy oz",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-gold-month",
+      "statement": "Gold was down 6.9% in November 2026 on October 2026.",
+      "value": -6.9,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "price-gold-year",
+      "statement": "Gold was down 6.5% in November 2026 on November 2025.",
+      "value": -6.5,
+      "unit": "%",
+      "period": "2026-11",
+      "source": "World Bank Pink Sheet",
+      "link": "https://www.worldbank.org/en/research/commodity-markets",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "food-phase5",
+      "statement": "1 country has people in catastrophic hunger (IPC Phase 5) in the IPC and Cadre Harmonisé analyses in force on 6 December 2026.",
+      "value": 1,
+      "unit": "countries",
+      "period": "2026-12-06",
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "food-sdn",
+      "statement": "The IPC analysis of Sudan for October 2026 to January 2027 counts 71424 people in Phase 5 (catastrophe).",
+      "value": 71424,
+      "unit": "people",
+      "period": "2026-10–2027-01",
+      "places": [
+        "SDN"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "food-sdn-analysed",
+      "statement": "The IPC analysis of Sudan for October 2026 to January 2027 covered 8289617 people, part of the country.",
+      "value": 8289617,
+      "unit": "people",
+      "period": "2026-10–2027-01",
+      "places": [
+        "SDN"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "food-new-1",
+      "statement": "A new IPC analysis of Burundi was published in the week, for January 2027 to March 2027.",
+      "period": "2027-01–2027-03",
+      "places": [
+        "BDI"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "food-new-2",
+      "statement": "A new IPC analysis of Ecuador was published in the week, for August 2026 to December 2026.",
+      "period": "2026-08–2026-12",
+      "places": [
+        "ECU"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "sanctions-us-sdn-added",
+      "statement": "1 entry was added to and none removed from the US Specially Designated Nationals (SDN) sanctions list.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United States: SDN list",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-03",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-entity-removed",
+      "statement": "1 entry was removed from and none added to the US Entity List for export controls.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United States: Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-03",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-added",
+      "statement": "1 entry was added in total to the US SDN list and the US Entity List.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-03",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-removed",
+      "statement": "1 entry was removed in total from the US SDN list and the US Entity List.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-03",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-eu-none",
+      "statement": "No entries were added to or removed from the EU’s consolidated financial sanctions list.",
+      "value": 0,
+      "unit": "entries",
+      "source": "European Union: Consolidated financial sanctions list",
+      "link": "https://webgate.ec.europa.eu/fsd/fsf",
+      "date": "2026-12-03",
+      "places": []
+    },
+    {
+      "id": "sanctions-uk-added",
+      "statement": "17 entries were added to and none removed from the UK Sanctions List.",
+      "value": 17,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-03",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-places",
+      "statement": "The countries named most often in the new entries, by address or nationality, are Russia, the United Arab Emirates and Togo. An entry can be a person, company, ship or aircraft; the figures count entries, not how strict the measures are.",
+      "places": [
+        "RUS",
+        "ARE",
+        "TGO"
+      ],
+      "source": "US Consolidated Screening List; EU FSF; UK Sanctions List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-03"
+    }
+  ]
+}
