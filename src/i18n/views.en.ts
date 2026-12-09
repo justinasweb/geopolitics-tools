@@ -570,7 +570,7 @@ export const VIEWS_TEXT = {
   /** The heading over every indicator table: its rows include territories, and only places with a figure. */
   table: 'Countries and territories with data',
   tableLabel: (title: string) => `${title}, every country and territory with data`,
-  caption: (y: number, prev: number | null) => `Every country and territory with a figure for ${y}${prev ? `, with ${prev} for comparison` : ''}.`,
+  caption: (y: number | string, prev: number | string | null) => `Every country and territory with a figure for ${y}${prev ? `, with ${prev} for comparison` : ''}.`,
   country: 'Country',
   share: 'Share of world',
   change: 'Change',

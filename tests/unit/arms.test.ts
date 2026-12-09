@@ -219,4 +219,38 @@ describe('arms transfers', () => {
     expect(windowPairs(a.pairs, 2025).some((p) => p.to === OTHER_RECIPIENT)).toBe(false);
     expect(totalsBy(w, 'from')[OTHER_SUPPLIER]).toBeUndefined();
   });
+
+  it('says the period the figures use on the panel, the cards, the table and the caption: the US on 2020–2024', async () => {
+    const L = await import('../../src/lib/map/layers.ts');
+    const { countryPanelHtml } = await import('../../src/scripts/map/panel.ts');
+    const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+    const IndicatorView = (await import('../../src/templates/IndicatorView.astro')).default;
+    const exp = V.viewPage('armsexp5')!;
+    const earlier = exp.years.at(-2)!; // 2024: the period 2020–2024
+    const latest = exp.years.at(-1)!;
+    const f = L.layerFile('arms-armsexp5');
+    const panel = countryPanelHtml(f, f.data.findIndex((d) => d.year === earlier), 'USA');
+    const period = `${earlier - 4}–${earlier}`;
+    const other = `${latest - 4}–${latest}`;
+    // The heading, the partner list and the other-measures card all name 2020–2024, and none names 2021–2025.
+    const kicker = panel.match(/<span class="gt-kicker">([^<]*)<\/span>/)![1];
+    expect(kicker).toContain(period);
+    expect(panel).toContain(`Main recipients, ${period}`);
+    expect(panel).toMatch(new RegExp(`Arms imports[\\s\\S]*?${period}, `));
+    // (The trend names every period it draws, so it is left out of this check.)
+    expect(panel.replace(/<div class="gt-pblock"><div class="gt-pblock__head">[\s\S]*?<\/p><\/div>/, '')).not.toContain(other);
+    // The card's figure is the US's imports in that period, not the default one.
+    const imp = V.viewPage('armsimp5')!;
+    const usImports = (end: number) => imp.byYear[end].rows.find((r) => r.id === 'USA')!.value;
+    expect(usImports(earlier)).not.toBe(usImports(latest));
+    expect(panel).toContain(V.valueText(imp, usImports(earlier)));
+    // The table and its caption: one for each period, the earlier one with its own period in the caption and the heading.
+    const html = await (await AstroContainer.create({ astroConfig: { site: 'https://geopolitics.tools' } as never })).renderToString(IndicatorView, { props: { id: 'armsexp5' } });
+    const block = html.split('<div class="gt-mvyear"').find((b) => b.includes(`data-for-year="${earlier}"`) && b.includes('<caption'))!;
+    expect(block).toContain(`${period}`);
+    expect(block).toMatch(new RegExp(`<caption class="gt-caption">Every country and territory with a figure for ${period}, with ${earlier - 9}–${earlier - 5} for comparison`));
+    expect(block).not.toContain(`for ${other}`);
+    const lastBlock = html.split('<div class="gt-mvyear"').find((b) => b.includes(`data-for-year="${latest}"`) && b.includes('<caption'))!;
+    expect(lastBlock).toContain(`figure for ${other}, with ${latest - 9}–${latest - 5} for comparison`);
+  });
 });

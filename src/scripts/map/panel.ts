@@ -169,7 +169,7 @@ export function countryPanelHtml(f: LayerFile, yearIndex: number, id: string, op
   const sheet = !!o.sheet;
   const y = f.data[yearIndex];
   // Periods count different alert levels, so a shorter one is no "before" to compare with.
-  const prev = yearIndex > 0 && f.axis !== 'days' ? f.data[yearIndex - 1] : null;
+  const prev = yearIndex >= (f.span ?? 1) && f.axis !== 'days' ? f.data[yearIndex - (f.span ?? 1)] : null;
   const e = y.v[id];
   const name = nameOf(f, id, y);
   const t = textAt(f, y);

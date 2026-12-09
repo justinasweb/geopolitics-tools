@@ -109,7 +109,9 @@ function tableFor(yr: number) {
   const gaps = p.family.id === 'electricity' ? powerGaps(yr) : [];
   return { yr, Y, prev: before, rows, hasParts, notes, unreported, gaps, noteNo, noteId };
 }
-const tables = (food ? p.years : [p.year]).map(tableFor);
+// The food crises views and period totals (arms) have a table for each year or period, shown with the control.
+const perYear = food || !!p.layer.span;
+const tables = (perYear ? p.years : [p.year]).map(tableFor);
 const top = y.rows.slice(0, 3);
 const related = [
   ...(indicatorHref(p.id) ? [{ href: indicatorHref(p.id)!, name: indicatorLabel(p), note: W.indicatorPage }] : []),
@@ -120,7 +122,7 @@ const related = [
 const mapLabel = (yr: number) => {
   const rs = p.byYear[yr].rows;
   const top = (div ? [...rs.slice(0, 2), ...rs.slice(-2)] : rs.slice(0, 3)).map((r) => `${nameOf(r.id)} ${valueText(p, r.value)}`).join(', ');
-  return `${legendOf(p, yr)}. ${top}. ${W.caption(yr, null)}`;
+  return `${legendOf(p, yr)}. ${top}. ${W.caption(yearText(p, yr), null)}`;
 };
 // A still-running year counted on one day (satellites) says "as of {date}" (src/lib/as-of.ts).
 const sourceYears = p.years.map((yr) => ({ year: yr, parts: [asOfDate(p.loaded.indicator.id, yr) ? `as of ${asOfDate(p.loaded.indicator.id, yr)}` : p.family.id === 'food-crises' ? HG.covers(yr) : yearText(p, yr)] }));
@@ -146,12 +148,15 @@ const projects = p.family.id === 'chinese-lending' ? largestProjects(20, p.id ==
 const money = (v: number) => formatValue(v, { kind: 'money' });
 // Water: the disputed river pages.
 const rivers = p.family.id === 'water' ? riverIds().filter((r) => live(`view:rivers:${r}`)).map((r) => ({ href: live(`view:rivers:${r}`)!.path, name: RV.name[r] ?? r })) : [];
-// Arms: the largest flows of the period, with each flow's share of what the recipient imported.
-const armsNow = p.family.id === 'arms' ? armsPeriods().find((x) => x.end === p.year)?.pairs ?? [] : [];
-const flows = armsNow.slice(0, 20).map((x) => {
-  const into = armsNow.filter((q) => q.to === x.to).reduce((t, q) => t + q.amount, 0);
-  return { ...x, share: into ? formatValue(x.amount / into, { kind: 'share' }) : '' };
-});
+// Arms: the largest flows of each period, with each flow's share of what the recipient imported.
+const flowsOf = (end: number) => {
+  const now = armsPeriods().find((x) => x.end === end)?.pairs ?? [];
+  return now.slice(0, 20).map((x) => {
+    const into = now.filter((q) => q.to === x.to).reduce((t, q) => t + q.amount, 0);
+    return { ...x, share: into ? formatValue(x.amount / into, { kind: 'share' }) : '' };
+  });
+};
+const flowTables = p.family.id === 'arms' ? p.years.map((end) => ({ end, flows: flowsOf(end) })).filter((f) => f.flows.length) : [];
 const tiv = (v: number) => formatValue(v, { kind: 'number' });
 // Cyber incidents: the year's state and country pairs with the most incidents, with who attributed them.
 const cyber = p.id === 'cyber' ? cyberData() : null;
@@ -230,10 +235,10 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
       <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} after={after} />
       <h2 class="gt-h2" id="table">{W.table}</h2>
       {tables.map((t) => (
-        <div class="gt-mvyear" data-for-year={food ? t.yr : undefined} hidden={t.yr !== p.year}>
+        <div class="gt-mvyear" data-for-year={perYear ? t.yr : undefined} hidden={t.yr !== p.year}>
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={W.tableLabel(T.title)}>
         <table class="gt-table" data-gt-sort>
-          <caption class="gt-caption">{W.caption(t.yr, t.prev?.year ?? null)}{T.totalOf?.caveat && ` ${T.totalOf.caveat}`}</caption>
+          <caption class="gt-caption">{W.caption(yearText(p, t.yr), t.prev ? yearText(p, t.prev.year) : null)}{T.totalOf?.caveat && ` ${T.totalOf.caveat}`}</caption>
           <thead><tr>
             <th scope="col" data-key="n"><button type="button">{W.country}</button></th>
             <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{yearText(p, t.yr)}</button></th>
@@ -287,7 +292,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
         </table>
       </div>
       {p.family.id === 'arms' && <p class="gt-caption">{RX.totalsNote}</p>}
-      <SourceLine source={source} parts={[t.prev ? `${t.prev.year} and ${t.yr}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} after={after} />
+      <SourceLine source={source} parts={[t.prev ? `${yearText(p, t.prev.year)} and ${yearText(p, t.yr)}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} after={after} />
       {t.notes.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{W.notes}</h3>
@@ -415,20 +420,24 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
           <SourceLine source={source} parts={['2000–2021']} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
-      {flows.length > 0 && (
+      {flowTables.length > 0 && (
         <>
           <h2 class="gt-h2" id="flows">{RX.largest}</h2>
-          <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={RX.largest}>
-            <table class="gt-table">
-              <caption class="gt-caption">{RX.largestCaption(flows.length, armsPeriod(p.year))}</caption>
-              <thead><tr>
-                <th scope="col"><span class="gt-th">{RX.supplier}</span></th><th scope="col"><span class="gt-th">{RX.recipient}</span></th>
-                <th scope="col" class="n"><span class="gt-th">{RX.amount}</span></th><th scope="col" class="n"><span class="gt-th">{RX.share}</span></th>
-              </tr></thead>
-              <tbody>{flows.map((x) => <tr><th scope="row">{nameOf(x.from)}</th><td>{nameOf(x.to)}</td><td class="n">{tiv(x.amount)}</td><td class="n">{x.share}</td></tr>)}</tbody>
-            </table>
-          </div>
-          <SourceLine source={source} parts={[armsPeriod(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
+          {flowTables.map(({ end, flows }) => (
+            <div class="gt-mvyear" data-for-year={end} hidden={end !== p.year}>
+              <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={RX.largest}>
+                <table class="gt-table">
+                  <caption class="gt-caption">{RX.largestCaption(flows.length, armsPeriod(end))}</caption>
+                  <thead><tr>
+                    <th scope="col"><span class="gt-th">{RX.supplier}</span></th><th scope="col"><span class="gt-th">{RX.recipient}</span></th>
+                    <th scope="col" class="n"><span class="gt-th">{RX.amount}</span></th><th scope="col" class="n"><span class="gt-th">{RX.share}</span></th>
+                  </tr></thead>
+                  <tbody>{flows.map((x) => <tr><th scope="row">{nameOf(x.from)}</th><td>{nameOf(x.to)}</td><td class="n">{tiv(x.amount)}</td><td class="n">{x.share}</td></tr>)}</tbody>
+                </table>
+              </div>
+              <SourceLine source={source} parts={[armsPeriod(end)]} updated={updated} updatedLabel={updatedLabel} after={after} />
+            </div>
+          ))}
         </>
       )}
       {ixps.length > 0 && (

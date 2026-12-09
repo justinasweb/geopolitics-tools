@@ -14,7 +14,7 @@ import { countryHref, live } from '../routes.ts';
 import { amount, excludesNote, listed, mineralPages, shareClass, shareLabel, withheld, nameOf, type MineralPage } from '../minerals.ts';
 import { list, inSentence } from '../../i18n/pages.en.ts';
 import { EXCHANGE_TEXT, ICT_TEXT, OUTAGE_TEXT, PARTS_TEXT as PX, VIEW_TEXT, VIEWS_TEXT } from '../../i18n/views.en.ts';
-import { classFor, creditOf, familyPages, legendOf, partsOf, yearNote, placeNote, shareOf, unreportedIn, unreportedText, valueText, viewPages, type ViewPage } from '../views.ts';
+import { classFor, creditOf, familyPages, legendOf, partsOf, yearNote, placeNote, shareOf, unreportedIn, unreportedText, valueText, viewPages, yearText, type ViewPage } from '../views.ts';
 import { creditName, data, indicator, shared } from '../data.ts';
 import { loadFlows } from '../../data/flows.ts';
 import { countClass, daysText, disasterPages, type DisasterPage } from '../disasters.ts';
@@ -253,7 +253,13 @@ function indicatorLayer(p: ViewPage): LayerFile {
         rows: [{ name: PX.refugees, value: f(x.refugees) }, { name: PX.asylum, value: f(x.asylum), note: PX.asylumNote }, { name: PX.oipShort, value: f(x.oip) }],
       }];
     }
-    if (p.family.id === 'arms') Object.assign(more, armsBlocks(p.id === 'armsexp5', year, y.rows.map((r) => r.id)));
+    if (p.family.id === 'arms') {
+      const blocks = armsBlocks(p.id === 'armsexp5', year, y.rows.map((r) => r.id));
+      for (const id of new Set([...Object.keys(blocks), ...y.rows.map((r) => r.id)])) {
+        const other = otherMeasuresIn(p, year, id);
+        if (blocks[id] || other) more[id] = [...(blocks[id] ?? []), ...(other ? [other] : [])];
+      }
+    }
     if (p.id === 'ictexp') Object.assign(more, ictShares(year, y.rows.map((r) => r.id)));
     if (p.id === 'cyber') Object.assign(more, cyberBlocks(year));
     // The panel's notes for the year; on the food crises views as on main, with the area an analysis covers ("Gaza Strip
@@ -275,15 +281,15 @@ function indicatorLayer(p: ViewPage): LayerFile {
     if (n) notes[id] = notes[id] ? `${notes[id]} ${n}` : n;
   }
   return {
-    id: `${p.family.id}-${p.id}`, name: p.text.title, scale: p.layer.scale, years: p.years, year: p.year, ticks: p.ticks, ends: p.text.ends,
+    id: `${p.family.id}-${p.id}`, ...(p.layer.span ? { span: p.layer.span } : {}), name: p.text.title, scale: p.layer.scale, years: p.years, year: p.year, ticks: p.ticks, ends: p.text.ends,
     missing: { none: p.text.none ?? VIEW_TEXT[p.family.id].none ?? W.noData, ...(unreported ? { withheld: unreported.label } : {}), ...(p.family.id === 'food-crises' ? { partial: HUNGER_TEXT.partialLegend } : {}) }, source: creditOf(p), ...(p.layer.neutral ? { unranked: true, caveat: p.text.caveat } : {}),
     text: {
       ...(c.words as LayerFile['text']),
-      kicker: `${p.text.title} · ${p.text.period ? p.text.period(p.year) : '{year}'}`, measure: p.text.measure, shareLabel: p.text.figureLabel, none: p.text.noneIn?.('{year}') ?? W.notListed(0).replace('0', '{year}'),
+      kicker: `${p.text.title} · {year}`, measure: p.text.measure, shareLabel: p.text.figureLabel, none: p.text.noneIn?.('{year}') ?? W.notListed(0).replace('0', '{year}'),
       withheld: unreported?.label ?? MAP_TEXT.withheldBy, withheldWhy: unreported?.why ?? '', prev: W.prevYear(0, '{value}').replace('0', '{year}'),
       rank: W.rank(0, 1).replace('0', '{rank}').replace('1', '{of}'),
       detailLabel: p.layer.sums ? PT.share : undefined, rankLabel: PT.rank, rankOf: PT.rankOf, statusLabel: PT.status,
-      trend: PT.figureTrend(p.text.figureLabel), trendCaption: PT.trendCaption, ranking: PT.ranking,
+      trend: p.layer.span ? PT.periodTrend(p.text.figureLabel, p.layer.span) : PT.figureTrend(p.text.figureLabel), trendCaption: PT.trendCaption, ranking: PT.ranking,
       ...(p.text.barsLabel ? { bars: `${p.text.barsLabel}, {year}` } : {}),
     },
     tags: { ...c.tags, ...areaTags }, names: c.names, hrefs: c.hrefs, slugs: c.slugs, notes, blocs: c.blocs, data,
@@ -627,10 +633,21 @@ function withExchanges(more: Record<string, PanelBlock[]>): Record<string, Panel
   return out;
 }
 
+/** A place's figures on the family's other layers for the same period, named by it ("2021–2025"), for views of period totals. */
+function otherMeasuresIn(p: ViewPage, year: number, id: string): PanelBlock | null {
+  const rows = familyPages(p.family.id).filter((o) => o.id !== p.id && o.byYear[year]).flatMap((o) => {
+    const y = o.byYear[year];
+    const i = y.rows.findIndex((r) => r.id === id);
+    return i < 0 ? [] : [{ name: o.text.title, value: valueText(o, y.rows[i].value), href: live(`view:${o.family.id}:${o.id}`)?.path, note: `${yearText(o, year)}, ${VIEWS_TEXT.rank(i + 1, y.rows.length).toLowerCase()}` }];
+  });
+  return rows.length ? { label: PT.otherMeasures, caption: PT.otherMeasuresCaption, rows } : null;
+}
+
 /** For each place on a registry view: its figures on the family's other layers, and for refugees its main partners. */
 function viewMore(p: ViewPage): Record<string, PanelBlock[]> {
   const out: Record<string, PanelBlock[]> = {};
-  const others = familyPages(p.family.id).filter((o) => o.id !== p.id);
+  // A view of period totals (arms) shows its other measures per period, beside the period's own blocks (otherMeasuresIn).
+  const others = p.layer.span ? [] : familyPages(p.family.id).filter((o) => o.id !== p.id);
   const fl = refugeeFlows();
   const ids = new Set(p.years.flatMap((y) => p.byYear[y].rows.map((r) => r.id)));
   for (const id of ids) {

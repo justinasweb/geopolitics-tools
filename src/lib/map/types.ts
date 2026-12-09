@@ -96,6 +96,8 @@ export type Overlay = { id: string; label: string; year?: number } & (
 
 export interface LayerFile {
   id: string;
+  /** Each step is a total over this many years (arms: five): the figure "before" is the step that many back, not the one next to it. */
+  span?: number;
   /** The layer's own name, as its view's title and kicker say it ("Lithium", "Wheat production"): the Atlas lists it. */
   name: string;
   scale: 'seq' | 'div';
