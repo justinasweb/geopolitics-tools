@@ -21,7 +21,7 @@ import '../styles/atlas/country.css';
 import { INDICATORS } from '../data/indicators';
 import { INDICATOR_TEXT } from '../i18n/en';
 import { ANSWER, DEFINITION, INDICATOR_PAGE as T, RELATED, SOURCE_NOTE, list } from '../i18n/pages.en';
-import { answerFor, breaksFor, csvAllowed, indicatorModel, labelsAt, tagsAt } from '../lib/indicator';
+import { answerFor, breaksFor, csvAllowed, indicatorModel, labelsAt, tagsAt, textAt } from '../lib/indicator';
 import FigureLabels from '../components/FigureLabels.astro';
 import { HUNGER_TEXT } from '../i18n/hunger.en';
 import { creditLine, creditName, licenceOf, refreshed } from '../lib/data';
@@ -123,7 +123,7 @@ const description = indicatorDescription(id);
                   <tr data-name={nameOf(r.id).toLowerCase()}>
                     <td class="n gt-rk" data-v={r.rank || ''}>{r.rank || ''}</td>
                     <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#ind-note-${noteNo(r.id)}`} aria-label={T.noteLabel(noteNo(r.id))}>{noteNo(r.id)}</a></sup>}</th>
-                    <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{formatValue(r.value, fmt)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
+                    <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{textAt(ind, r.id, r.year, r.value)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
                     {!ind.static && <td class="n" data-v={r.year}><span class:list={['gt-yr', { 'gt-oldyr': r.year < m.year }]}>{r.year}</span><FigureLabels tags={labelsAt(ind, r.id, r.year).tags} area={labelsAt(ind, r.id, r.year).area} period={labelsAt(ind, r.id, r.year).period} /></td>}
                   </tr>
                 ))}
@@ -144,7 +144,7 @@ const description = indicatorDescription(id);
         </figure>
       )}
       <Notice>
-        <p>{ind.static ? T.coverageStatic(m.reporting) : ind.zeroUnranked ? <b>{T.coverageEvents(creditName(m.source), m.possible, m.common.filter((r) => r.rank > 0).length, m.year)}</b> : <><b>{T.coverage(m.reporting, m.possible, m.year)}</b> {m.reporting < m.possible && T.coverageRest}</>}{text.uncovered && ` ${T.uncovered(text.uncovered)}`}</p>
+        <p>{ind.static ? T.coverageStatic(m.reporting) : ind.zeroUnranked ? <b>{T.coverageEvents(creditName(m.source), m.possible, m.common.filter((r) => r.rank > 0).length, m.year)}</b> : <><b>{T.coverage(m.reporting, m.possible, m.year)}</b> {m.reporting < m.possible && T.coverageRest}</>}{text.uncovered && ` ${T.uncovered(text.uncovered, text.zeroRecorded && `${text.zeroRecorded} where SIPRI’s table is blank`)}`}</p>
         {m.preliminary.length > 0 && <p>{T.preliminary(list(m.preliminary.map(String)))}</p>}
         {ind.projectedAfter !== undefined && <p>{T.projections(ind.projectedAfter)}{estimated > 0 && ` ${T.estimates(estimated, ind.projectedAfter)}`}</p>}
       </Notice>

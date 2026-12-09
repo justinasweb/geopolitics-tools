@@ -48,6 +48,8 @@ export const EXPLORER_TEXT = {
   csvNone: 'None of the chosen measures can be downloaded: their sources do not allow it.',
   /** An indexed series' column in the over-time download. */
   csvIndex: (year: number) => `index, ${year} = 100`,
+  /** The CSV's status for a 0 the source printed as under its threshold (SIPRI: under 0.5 million TIV). */
+  csvUnderHalf: 'under 0.5 million TIV',
   found: (name: string) => `${name} is highlighted.`,
   notFound: (q: string) => `No country matches "${q}".`,
   noRows: 'No country in this selection has any of these figures.',

@@ -45,7 +45,12 @@ export function explorerData(id: string): MeasureData {
     const flagged = Object.keys(ys).map(Number).filter((y) => v[p]?.[y - from] != null).sort((a, b) => a - b);
     if (flagged.length) e[p] = flagged;
   }
-  const out: MeasureData = Object.keys(e).length ? { from, v, e } : { from, v };
+  const u: NonNullable<MeasureData['u']> = {};
+  for (const [p, ys] of Object.entries(m.indicator.underHalfBy ?? {})) {
+    const flagged = Object.keys(ys).map(Number).filter((y) => v[p]?.[y - from] === 0).sort((a, b) => a - b);
+    if (flagged.length) u[p] = flagged;
+  }
+  const out: MeasureData = { from, v, ...(Object.keys(e).length ? { e } : {}), ...(Object.keys(u).length ? { u } : {}) };
   dataCache.set(id, out);
   return out;
 }

@@ -59,7 +59,8 @@ export interface Meta {
 
 /** One measure's values, place by place, from year `from` (null where the source has none). */
 /** `e`: the years each place's figure is flagged by the source as an estimate (FAOSTAT), when there are any. */
-export interface MeasureData { from: number; v: Record<string, (number | null)[]>; e?: Record<string, number[]> }
+/** `u`: the years each place's 0 is one the source printed as under its threshold (SIPRI's printed 0), when there are any. */
+export interface MeasureData { from: number; v: Record<string, (number | null)[]>; e?: Record<string, number[]>; u?: Record<string, number[]> }
 
 export interface State {
   view: View;
@@ -257,6 +258,9 @@ export function sharedYears(a: MeasureData | undefined, ma: MeasureMeta, b: Meas
 export const statusOf = (m: MeasureMeta, id: string, y: number, d?: MeasureData): 'estimate' | 'projection' | 'preliminary' | undefined =>
   m.projectedAfter !== undefined && y > m.projectedAfter ? 'projection' : (m.own?.[id] !== undefined && y > m.own[id]) || d?.e?.[id]?.includes(y) ? 'estimate'
     : m.pre !== undefined && y >= m.pre ? 'preliminary' : undefined;
+
+/** A 0 the source printed as under its threshold (SIPRI: under 0.5 million TIV), not as none. */
+export const underOf = (id: string, y: number, d?: MeasureData) => Boolean(d?.u?.[id]?.includes(y));
 
 export const lastActual = (m: MeasureMeta) => (m.projectedAfter !== undefined ? Math.min(m.to, m.projectedAfter) : m.to);
 

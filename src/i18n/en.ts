@@ -11,6 +11,8 @@ export interface IndicatorText {
   uncovered?: string;
   /** For a measure with `zeroUnranked`: the words in place of a 0 in its ranking ("No deaths recorded"). */
   zero?: string;
+  /** For a measure that says its zero in words (the format's `words`): what the places with a figure have where none was recorded. */
+  zeroRecorded?: string;
 }
 
 export const GROUP_TEXT: Record<string, string> = {
@@ -67,8 +69,8 @@ export const INDICATOR_TEXT: Record<string, IndicatorText> = {
   milpct: { label: 'Military spending, share of GDP', short: 'Military, % GDP', unit: '% of GDP' },
   milusd: { label: 'Military spending', unit: 'US$' },
   conflictdeaths: { label: 'Deaths in organised violence', short: 'Conflict deaths', unit: 'deaths', note: 'Best estimate of deaths in state-based, non-state and one-sided violence; 0 where UCDP recorded none. A year from UCDP’s monthly Candidate release is marked Preliminary.', uncovered: 'Not covered by UCDP', zero: 'No deaths recorded' },
-  armsimp: { label: 'Arms imports', unit: 'TIV m', note: 'SIPRI trend-indicator value (TIV): SIPRI’s measure of military capability delivered, not price or number of weapons.' },
-  armsexp: { label: 'Arms exports', unit: 'TIV m', note: 'SIPRI trend-indicator value (TIV): SIPRI’s measure of military capability delivered, not price or number of weapons.' },
+  armsimp: { label: 'Arms imports', unit: 'TIV m', uncovered: 'Not listed by SIPRI as a recipient', zeroRecorded: 'no deliveries identified', note: 'SIPRI trend-indicator value (TIV): SIPRI’s measure of military capability delivered, not price or number of weapons.' },
+  armsexp: { label: 'Arms exports', unit: 'TIV m', uncovered: 'Not listed by SIPRI as a supplier', zeroRecorded: 'no deliveries identified', note: 'SIPRI trend-indicator value (TIV): SIPRI’s measure of military capability delivered, not price or number of weapons.' },
   hunger: { label: 'People in food crisis or worse', short: 'Food crisis (IPC 3+)', unit: 'people' },
   hungershare: { label: 'Share of people analysed in Phase 3 or worse', rate: '% of people analysed', short: 'Food crisis share', unit: 'share' },
   satellites: { label: 'Satellites in orbit', unit: 'satellites' },

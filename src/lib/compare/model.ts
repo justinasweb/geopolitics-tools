@@ -86,8 +86,9 @@ export const pairQuery = (a: string, b: string) => `a=${encodeURIComponent(a)}${
 /** Where a pair is shown: its static page, or `page` (/compare) with the pair in the query. */
 export const pairHref = (pairs: Pair[], page: string, a: string, b: string) => staticPair(pairs, a, b)?.path ?? `${page}?${pairQuery(a, b)}`;
 
-/** A figure: value, year and, when it has one, its tag (Estimate, Projection, Preliminary). */
-export type Fig = [number, number] | [number, number, 'estimate' | 'projection' | 'preliminary' | 'partial'];
+/** A figure: value, year and, when it has one, its tag (Estimate, Projection, Preliminary). A fourth entry, 1, marks a 0
+ *  the source printed as under its threshold (SIPRI: under 0.5 million TIV); the tag is then '' when it has none. */
+export type Fig = [number, number] | [number, number, 'estimate' | 'projection' | 'preliminary' | 'partial' | ''] | [number, number, 'estimate' | 'projection' | 'preliminary' | 'partial' | '', 1];
 
 export interface Row {
   m: MeasureMeta;

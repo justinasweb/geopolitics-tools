@@ -1,7 +1,7 @@
 // Rankings, the default year and coverage, the same way on every page (spec, "Rules the rebuild keeps"):
 // compare one common period by default; "latest available" may reach back two years, always labelled with its
 // year; rank by the number shown; say how many places reported.
-import type { Loaded } from '../data/indicators.ts';
+import { isUnderHalf, type Loaded } from '../data/indicators.ts';
 import { notReported } from '../data/not-reported.ts';
 import { place } from './places.ts';
 
@@ -12,7 +12,11 @@ export const ranked = (id: string) => {
 };
 
 /** `rank` 0: not ranked (a 0 on a measure with `zeroUnranked`), listed after the ranked rows. */
-export interface Row { id: string; value: number; year: number; rank: number }
+export interface Row {
+  id: string; value: number; year: number; rank: number;
+  /** The value is a 0 the source printed as "under" its threshold (SIPRI: under 0.5 million TIV): it ranks above the blank 0s. */
+  under?: true;
+}
 
 /** How many ranked places have a value in each year, projections excluded. */
 export function counts(l: Loaded): Map<number, number> {
@@ -50,13 +54,14 @@ export const preliminaryYears = (l: Loaded) => {
   return d === undefined || l.indicator.static ? [] : [...counts(l).keys()].filter((y) => y > d).sort((a, b) => a - b);
 };
 
-/** Competition ranking (1, 2, 2, 4) by value, largest first. */
+/** Competition ranking (1, 2, 2, 4) by value, largest first; among equal values, an "under" 0 comes before a blank one. */
 function rankRows(rows: Omit<Row, 'rank'>[]): Row[] {
-  const sorted = [...rows].sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
-  let prev: number | null = null;
+  const sorted = [...rows].sort((a, b) => b.value - a.value || Number(Boolean(b.under)) - Number(Boolean(a.under)) || a.id.localeCompare(b.id));
+  let prev: string | null = null;
   let rank = 0;
   return sorted.map((r, i) => {
-    if (r.value !== prev) { rank = i + 1; prev = r.value; }
+    const key = `${r.value}${r.under ? 'u' : ''}`;
+    if (key !== prev) { rank = i + 1; prev = key; }
     return { ...r, rank };
   });
 }
@@ -75,7 +80,7 @@ export function ranking(l: Loaded, year: number, fallback = 0): Row[] {
       continue;
     }
     for (let y = year; y >= year - fallback; y--) {
-      if (s[y] !== undefined) { rows.push({ id, value: s[y], year: y }); break; }
+      if (s[y] !== undefined) { rows.push({ id, value: s[y], year: y, ...(isUnderHalf(l.indicator, id, y) ? { under: true as const } : {}) }); break; }
     }
   }
   // A 0 that says "none recorded" (UCDP) is a figure but not a place in a ranking: those rows come last, unranked.
@@ -85,7 +90,7 @@ export function ranking(l: Loaded, year: number, fallback = 0): Row[] {
 
 /** A place's value at the default year (or up to two years before), with its rank among places reporting that year
  *  (rank 0 and `of` the ranked places only, for a 0 on a measure with `zeroUnranked`). */
-export function figureFor(l: Loaded, id: string): { value: number; year: number; rank: number; of: number } | null {
+export function figureFor(l: Loaded, id: string): { value: number; year: number; rank: number; of: number; under?: true } | null {
   const d = defaultYear(l);
   if (d === undefined) return null;
   const s = l.values[id];
@@ -95,7 +100,7 @@ export function figureFor(l: Loaded, id: string): { value: number; year: number;
   if (year === undefined) return null;
   const rows = ranking(l, year);
   const row = rows.find((r) => r.id === id);
-  return row ? { value: row.value, year, rank: row.rank, of: rows.filter((r) => r.rank > 0).length } : null;
+  return row ? { value: row.value, year, rank: row.rank, of: rows.filter((r) => r.rank > 0).length, ...(row.under ? { under: true as const } : {}) } : null;
 }
 
 /** The median of the ranked places' values in a year. */

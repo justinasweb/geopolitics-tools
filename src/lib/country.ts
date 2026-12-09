@@ -34,7 +34,7 @@ export const MINERAL_SHARE = 0.1;
 /** Fewer figures than this, and the profile is built but not indexed (the indexing rule; ThinProfile design). */
 export const THIN_BELOW = 4;
 
-export interface Figure { id: string; value: number; year: number; rank: number; of: number; source: string }
+export interface Figure { id: string; value: number; year: number; rank: number; of: number; source: string; /** A 0 the source printed as under its threshold (SIPRI). */ under?: true }
 export interface MineralShare { id: string; label: string; share: number; capped: boolean; /** "USGS excludes US output": what the world total leaves out. */ excludes: string | null; year: number; estimated: boolean; rank: number; of: number; measure: 'mine' | 'primary' }
 
 const mineralsData = shared(loadMinerals);

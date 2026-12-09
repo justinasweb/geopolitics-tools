@@ -74,7 +74,7 @@ export function compareData(id: string): CountryData {
     const x = figure(m.id, id);
     if (!x) continue;
     const tag = statusAt(INDICATORS[m.id], id, x.year);
-    f[m.id] = tag ? [sig(x.value), x.year, tag] : [sig(x.value), x.year];
+    f[m.id] = x.under ? [sig(x.value), x.year, tag ?? '', 1] : tag ? [sig(x.value), x.year, tag] : [sig(x.value), x.year];
   }
   const s: CountryData['s'] = {};
   for (const m of CHARTS) {

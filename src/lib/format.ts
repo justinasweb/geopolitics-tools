@@ -24,6 +24,8 @@ export function underIfZero(v: number, text: string): string {
 
 export function formatValue(v: number | null | undefined, f: Format, locale = 'en'): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '–';
+  // A measure with words for its zero (SIPRI's blank cell) says them, never "0".
+  if (f.kind === 'number' && f.words && v === 0) return f.words.zero;
   // A true zero is "0", never "0.0": decimals would read as a small amount rounded down. A tiny value keeps its format.
   const zero = v === 0;
   const n = (x: number, digits: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: zero ? 0 : digits, minimumFractionDigits: zero ? 0 : digits }).format(x);
@@ -142,6 +144,7 @@ export function formatPartialDate(d: string, locale = 'en-US'): string {
  * `unit` is the indicator's unit text for percentages and plain numbers. Each value picks its own scale.
  */
 export function formatParts(v: number, f: Format, unit = '', locale = 'en'): { num: string; unit: string } {
+  if (f.kind === 'number' && f.words && v === 0) return { num: f.words.zero, unit: '' };
   const p = formatPartsRaw(v, f, unit, locale);
   if (p.num.startsWith('under')) return p;
   // As formatValue: a value that rounds to zero has no sign, and a positive one says what it is under ("under 0.1" "bcm").

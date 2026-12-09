@@ -1,6 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { KINDS } from '../../pipeline/sources/imported.ts';
-import { OTHER_SUPPLIER, parseSipriTiv } from '../../src/adapters/sipri.ts';
+import { OTHER_RECIPIENT, OTHER_SUPPLIER, annualTiv, parseSipriTiv } from '../../src/adapters/sipri.ts';
+import { INDICATORS, isUnderHalf, type Loaded } from '../../src/data/indicators.ts';
+import { formatValue } from '../../src/lib/format.ts';
+import { textAt } from '../../src/lib/indicator.ts';
+import { ranking } from '../../src/lib/stats.ts';
 import { groupOf, periodEnds, supplierMix, totalsBy, windowPairs } from '../../src/lib/arms.ts';
 
 // The arms views: five-year totals from SIPRI's Import/Export values download.
@@ -126,5 +130,77 @@ describe('arms transfers', () => {
     expect(p.text.period!(p.year)).toBe(`${p.year - 4}–${p.year}`);
     const exp = V.viewPage('armsexp5')!;
     expect(exp.byYear[exp.year].world).toBeCloseTo(p.byYear[p.year].world!);
+  });
+
+  // SIPRI's cell has three readings: blank (no deliveries identified), a printed 0 (under 0.5), a number.
+  const TABLE = 'Supplier,Recipient,2023,2024,2025,Total\n'
+    + 'Jordan,Pakistan,3,10,,13\nNorth Macedonia,Ukraine,90,,,90\nCroatia,Ukraine,,96,,96\nSaudi Arabia,Yemen,3,,,3\n'
+    + 'France,Germany,5,0,,5\nUnited States,Jordan,,,,\nUnited States,Pakistan,100,200,300,600\nFrance,NATO**,10,20,30,60\n';
+  const exports = () => {
+    const a = parseSipriTiv(TABLE);
+    const { values, underHalf } = annualTiv(a, 'from');
+    return { a, values, underHalf, loaded: { indicator: { ...INDICATORS.armsexp, underHalfBy: underHalf }, values, years: [2023, 2024, 2025] } as unknown as Loaded };
+  };
+
+  it('keeps a blank cell, a printed 0 and a number apart', () => {
+    const { a } = exports();
+    expect(a.pairs.some((p) => p.from === 'FRA' && p.to === 'DEU' && p.year === 2024)).toBe(false);
+    expect(a.under).toEqual([{ year: 2024, from: 'FRA', to: 'DEU', tiv: 0 }]);
+    expect(a.pairs.find((p) => p.from === 'JOR')).toEqual({ year: 2023, from: 'JOR', to: 'PAK', tiv: 3 });
+    expect(a.other).toEqual([
+      { year: 2023, from: 'FRA', to: OTHER_RECIPIENT, tiv: 10 }, { year: 2024, from: 'FRA', to: OTHER_RECIPIENT, tiv: 20 }, { year: 2025, from: 'FRA', to: OTHER_RECIPIENT, tiv: 30 },
+    ]);
+    expect(a.exporters).toContain('JOR');
+    expect(a.importers).not.toContain(OTHER_RECIPIENT);
+  });
+
+  it('gives every exporter a value for 2025, 0 where SIPRI is blank: Jordan, North Macedonia, Croatia and Saudi Arabia export nothing in 2025', () => {
+    const { values } = exports();
+    for (const id of ['JOR', 'MKD', 'HRV', 'SAU']) expect(values[id][2025]).toBe(0);
+    expect(values.JOR[2024]).toBe(10);
+    expect(values.HRV[2024]).toBe(96);
+    expect(values.FRA[2024]).toBe(20); // a printed 0 to Germany adds nothing to the 20 to NATO
+  });
+
+  it('ranks everyone on 2025 with no older figure carried forward, the printed 0 above the blanks', () => {
+    const { loaded } = exports();
+    const rows = ranking(loaded, 2025, 2);
+    expect(rows.every((r) => r.year === 2025)).toBe(true);
+    expect(rows.map((r) => r.id).slice(0, 2)).toEqual(['USA', 'FRA']);
+    for (const id of ['JOR', 'MKD', 'HRV', 'SAU']) expect(rows.find((r) => r.id === id)!.value).toBe(0);
+    expect(formatValue(0, INDICATORS.armsexp.format)).toBe('No deliveries identified');
+    expect(formatValue(81, INDICATORS.armsexp.format)).toBe('81 TIV m');
+  });
+
+  it('ranks a printed 0 above a blank cell, and says "Under 0.5 million TIV" for it, with its value still 0', () => {
+    const a = parseSipriTiv('Supplier,Recipient,2024,2025,Total\nJordan,Pakistan,3,0,3\nCroatia,Ukraine,4,,4\nUnited States,Pakistan,5,5,10\n');
+    const { values, underHalf } = annualTiv(a, 'from');
+    expect(values.JOR[2025]).toBe(0);
+    expect(underHalf.JOR[2025]).toBe(1);
+    expect(underHalf.HRV).toBeUndefined();
+    const ind = { ...INDICATORS.armsexp, underHalfBy: underHalf };
+    const rows = ranking({ indicator: ind, values, years: [2024, 2025] } as unknown as Loaded, 2025);
+    expect(rows.map((r) => [r.id, r.rank])).toEqual([['USA', 1], ['JOR', 2], ['HRV', 3]]);
+    expect(textAt(ind, 'JOR', 2025, 0)).toBe('Under 0.5 million TIV');
+    expect(textAt(ind, 'HRV', 2025, 0)).toBe('No deliveries identified');
+    expect(isUnderHalf(ind, 'JOR', 2024)).toBe(false);
+  });
+
+  it('lets no made-up 0.25 reach a value, a ranking, a text, the Explorer or Compare', async () => {
+    const a = parseSipriTiv('Supplier,Recipient,2023,2024,2025,Total\nJordan,Pakistan,3,0,0,3\nCroatia,Ukraine,4,0,,4\nUnited States,Pakistan,5,5,5,15\n');
+    for (const side of ['from', 'to'] as const) {
+      const { values } = annualTiv(a, side);
+      expect(Object.values(values).flatMap((ys) => Object.values(ys)).some((v) => v === 0.25)).toBe(false);
+    }
+    const { values, underHalf } = annualTiv(a, 'from');
+    const ind = { ...INDICATORS.armsexp, underHalfBy: underHalf };
+    const rows = ranking({ indicator: ind, values, years: [2023, 2024, 2025] } as unknown as Loaded, 2025);
+    expect(JSON.stringify(rows)).not.toContain('0.25');
+    for (const r of rows) expect(textAt(ind, r.id, r.year, r.value)).not.toMatch(/0\.25|0\.3/);
+    // The sample snapshot's arms figures, through the Explorer's data and Compare's figures.
+    const E = await import('../../src/lib/explorer.ts');
+    const C = await import('../../src/lib/compare.ts');
+    for (const id of ['armsexp', 'armsimp']) expect(JSON.stringify(E.explorerData(id))).not.toMatch(/(^|[^\d.])0\.25([^\d]|$)/);
+    expect(JSON.stringify(C.compareData('USA'))).not.toMatch(/(^|[^\d.])0\.25([^\d]|$)/);
   });
 });
