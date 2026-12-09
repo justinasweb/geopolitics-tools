@@ -24,6 +24,8 @@ export interface MeasureMeta {
   unit: string;
   group: string;
   format: Format;
+  /** One line on what the measure is, under the table where it is shown (SIPRI's TIV). */
+  note?: string;
   static?: boolean;
   projectedAfter?: number;
   /** Each place's own last actual year, when earlier ones are estimates (WEO). */

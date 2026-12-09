@@ -4,6 +4,12 @@
 /** What SIPRI's trend-indicator value is, beside every SIPRI share or TIV figure. */
 export const TIV_NOTE = 'SIPRI’s measure of military capability delivered, not price or number of weapons';
 
+/** The unit of every SIPRI figure: written out, and in column headings rather than in the cells (Format `headUnit`). */
+export const TIV_UNIT = 'million TIV';
+
+/** One line beside the first figure on every arms page, and under the Explorer's arms measures. */
+export const TIV_LINE = 'TIV measures military capability delivered, not price. Covers actual deliveries of major conventional weapons; excludes orders, small arms, ammunition and services.';
+
 export const ARMS_TEXT = {
   buyers: (period: string) => `Main recipients, ${period}`,
   suppliers: (period: string) => `Main suppliers, ${period}`,
@@ -25,5 +31,6 @@ export const ARMS_TEXT = {
   arcTip: (from: string, to: string, value: string, period: string) => `${from} → ${to}: ${value}, ${period}`,
   largest: 'Largest flows',
   largestCaption: (n: number, period: string) => `The ${n} largest flows of major arms from one country to another, ${period}, in millions of SIPRI’s trend-indicator value (TIV): ${TIV_NOTE}.`,
-  supplier: 'Supplier', recipient: 'Recipient', amount: 'TIV millions', share: 'Share of recipient’s imports',
+  tivLine: TIV_LINE,
+  supplier: 'Supplier', recipient: 'Recipient', amount: 'Million TIV', share: 'Share of recipient’s imports',
 };

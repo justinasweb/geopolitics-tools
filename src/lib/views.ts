@@ -21,7 +21,7 @@ import { analysisIn, analysisNote, coverageChangedAt, coverageNote } from './hun
 import { cyberData, undated, yearSplit, yearTotal } from './cyber.ts';
 import { CYBER_TEXT } from '../i18n/cyber.en.ts';
 import { POWER_TEXT } from '../i18n/electricity.en.ts';
-import { edgeTexts, formatValue, SHARE_SMALL } from './format.ts';
+import { bare, edgeTexts, formatValue, SHARE_SMALL } from './format.ts';
 import { seqSteps } from './map/steps.ts';
 import { place } from './places.ts';
 import { breaks, classOf, counts, defaultYear, ranking, type Row } from './stats.ts';
@@ -66,6 +66,9 @@ export function valueText(p: ViewPage, v: number): string {
   const s = formatValue(v, p.format);
   return p.layer.scale === 'div' && v > 0 ? `+${s}` : s;
 }
+
+/** A value as a table cell writes it: without a unit that the column heading gives (`headUnit`). */
+export const cellText = (p: ViewPage, v: number): string => (p.format.kind === 'number' && p.format.headUnit ? formatValue(v, bare(p.format)) : valueText(p, v));
 
 /** The colour class of a value: 1–5 sequential; 1–7 diverging, 1 at the "consumes more" end. */
 export function classFor(p: ViewPage, v: number): number {

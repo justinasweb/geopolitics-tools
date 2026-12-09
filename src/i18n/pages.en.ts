@@ -273,7 +273,7 @@ export const BLOCK_TEXT = {
   lent: (from: number, to: number) => `committed by Chinese state lenders, ${from}–${to}`,
   lendingLink: 'Chinese loans and grants map',
   arms: 'Arms',
-  armsImp: (period: string) => `arms imports, ${period}, TIV millions`,
+  armsImp: (period: string) => `arms imports, ${period}, million TIV`,
   armsLink: 'Arms transfers map',
 };
 

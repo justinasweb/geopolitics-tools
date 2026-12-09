@@ -16,6 +16,7 @@ import { food, CROPS } from '../adapters/faostat.ts';
 import { demography, WPP_LAST_ESTIMATE } from '../adapters/wpp.ts';
 import { displacement } from '../adapters/unhcr.ts';
 import { annualTiv, arms } from '../adapters/sipri.ts';
+import { TIV_UNIT } from '../i18n/arms.en.ts';
 import { water } from '../adapters/water.ts';
 import { lending } from '../adapters/aiddata.ts';
 import { weo, weoOwnLastActual, weoRelease, worldBank } from '../adapters/worldbank.ts';
@@ -34,7 +35,9 @@ export const GROUPS: Group[] = ['economy', 'people', 'energy', 'food', 'climate'
 /** Money with `millions` writes any sum under a million dollars as "under $1 m" (totals, not amounts per person). */
 export type Format = { kind: 'money'; millions?: boolean } | { kind: 'count' } | { kind: 'percent'; digits?: number } | { kind: 'share' }
   /** `small`: below 1, the decimals two significant figures need ("0.011 Mt", not "0 Mt"). */
-  | { kind: 'number'; digits?: number; unit?: string; small?: boolean; words?: { zero: string; under: string } }
+  | { kind: 'number'; digits?: number; unit?: string; small?: boolean; words?: { zero: string; under: string };
+    /** The unit belongs in column headings, not in table cells (SIPRI: "million TIV"): `bare` writes the cell without it. */
+    headUnit?: boolean }
   /** Million tonnes, written in tonnes below one million ("148 Mt", "12.3 Mt", "540,000 t"). */
   | { kind: 'mt' };
 
@@ -118,7 +121,7 @@ const staticYear = (values: Record<string, number | null>, year: number): Series
   return out;
 };
 /** SIPRI's blank cell is "no deliveries identified": a 0. Its printed 0, "under 0.5 million TIV", is a 0 too, flagged (`underHalf`). */
-const tiv: Format = { kind: 'number', unit: 'TIV m', digits: 0, words: { zero: 'No deliveries identified', under: 'Under 0.5 million TIV' } };
+const tiv: Format = { kind: 'number', unit: TIV_UNIT, headUnit: true, digits: 0, words: { zero: 'No deliveries identified', under: 'Under 0.5 million TIV' } };
 const armsBy = (side: 'from' | 'to') => (raw: Raw): Series => annualTiv(arms(raw), side).values;
 const armsUnder = (side: 'from' | 'to') => (raw: Raw): Series => annualTiv(arms(raw), side).underHalf;
 

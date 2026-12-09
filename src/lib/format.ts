@@ -22,6 +22,9 @@ export function underIfZero(v: number, text: string): string {
   return `under ${text.slice(0, m.index)}${step}${text.slice(m.index + m[0].length)}`;
 }
 
+/** A format for table cells: without its unit where the unit is in the column heading (`headUnit`). */
+export const bare = (f: Format): Format => (f.kind === 'number' && f.headUnit ? { ...f, unit: undefined } : f);
+
 export function formatValue(v: number | null | undefined, f: Format, locale = 'en'): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return '–';
   // A measure with words for its zero (SIPRI's blank cell) says them, never "0".

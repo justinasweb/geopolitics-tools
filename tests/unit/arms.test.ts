@@ -169,7 +169,7 @@ describe('arms transfers', () => {
     expect(rows.map((r) => r.id).slice(0, 2)).toEqual(['USA', 'FRA']);
     for (const id of ['JOR', 'MKD', 'HRV', 'SAU']) expect(rows.find((r) => r.id === id)!.value).toBe(0);
     expect(formatValue(0, INDICATORS.armsexp.format)).toBe('No deliveries identified');
-    expect(formatValue(81, INDICATORS.armsexp.format)).toBe('81 TIV m');
+    expect(formatValue(81, INDICATORS.armsexp.format)).toBe('81 million TIV');
   });
 
   it('ranks a printed 0 above a blank cell, and says "Under 0.5 million TIV" for it, with its value still 0', () => {
@@ -272,5 +272,38 @@ describe('arms transfers', () => {
     expect(html).not.toContain('median of reporting countries');
     const imp = await c.renderToString(IndicatorPage, { props: { id: 'armsimp' } });
     expect(imp).toMatch(/<a href="\/arms\/importers">Compare five-year totals<\/a>/);
+  });
+
+  it('writes "million TIV" in the column headings and totals, not "TIV m" in the cells, and gives the TIV line on every arms page', async () => {
+    const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+    const c = await AstroContainer.create({ astroConfig: { site: 'https://geopolitics.tools' } as never });
+    const { TIV_LINE } = await import('../../src/i18n/arms.en.ts');
+    const E = await import('../../src/lib/explorer.ts');
+    const R = await import('../../src/lib/explorer/render.ts');
+    const IndicatorView = (await import('../../src/templates/IndicatorView.astro')).default;
+    const IndicatorPage = (await import('../../src/templates/IndicatorPage.astro')).default;
+    const exp = V.viewPage('armsexp5')!;
+    const map = await c.renderToString(IndicatorView, { props: { id: 'armsexp5' } });
+    expect(map).toContain(TIV_LINE);
+    expect(map).toMatch(/Deliveries totalled [\d,]+ million TIV between \d{4} and \d{4}\./);
+    expect(map).not.toMatch(/TIV m\b/);
+    expect(map).not.toContain('major arms worth');
+    expect(map).toMatch(/<button type="button">\d{4}–\d{4}<small class="gt-th__unit"> · million TIV<\/small>/);
+    // A table cell is the number alone.
+    const top = exp.byYear[exp.year].rows[0];
+    expect(map).toContain(`data-v="${top.value}">${V.cellText(exp, top.value)}`);
+    expect(V.cellText(exp, top.value)).not.toContain('TIV');
+    const page = await c.renderToString(IndicatorPage, { props: { id: 'armsexp' } });
+    expect(page).toContain(TIV_LINE);
+    expect(page).toMatch(/Arms exports<small class="gt-th__unit"> · million TIV<\/small>/);
+    expect(page).not.toMatch(/TIV m\b/);
+    // The Explorer: the line under the table with its arms measures, the unit under the column, the cells bare.
+    const meta = E.explorerMeta();
+    const data = Object.fromEntries(['gdp', 'armsexp'].map((id) => [id, E.explorerData(id)]));
+    const html = R.tableHtml({ view: 'table', m: ['gdp', 'armsexp'], sort: 'armsexp', dir: 'desc', bloc: '', year: null, find: '', c: [], index: null, log: null, x: '', y: '', size: '', pin: [] }, meta, data);
+    expect(html).toContain(TIV_LINE);
+    expect(html).toContain('million TIV');
+    expect(html).not.toMatch(/TIV m\b/);
+    expect(html).not.toMatch(/\d million TIV<\/td>/);
   });
 });

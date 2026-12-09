@@ -400,18 +400,18 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
     layers: {
       armsexp5: {
         pick: 'Exporters', title: 'Arms exports', sub: 'by supplier, five-year totals', period: armsPeriod, measure: 'exported', figureLabel: 'Major arms exported',
-        legend: (y) => `Major arms exported, ${armsPeriod(y)}, SIPRI trend-indicator value (millions)`, worldLabel: 'Total, all suppliers',
+        legend: (y) => `Major arms exported, ${armsPeriod(y)}, SIPRI trend-indicator value (million TIV)`, worldLabel: 'Total, all suppliers',
         lede: ({ top, share, top3, year }) => `${top} supplied ${share} of the major arms delivered between ${year - 4} and ${year}${top3 ? `; the top three exporters supplied ${top3}` : ''}.`,
-        total: (v, y) => `Countries delivered major arms worth ${v} in SIPRI’s trend-indicator value (TIV) between ${y - 4} and ${y}; TIV is ${TIV_NOTE}.`,
+        total: (v, y) => `Deliveries totalled ${v} between ${y - 4} and ${y}. TIV is SIPRI’s trend-indicator value: ${TIV_NOTE}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} supplied ${s} of them, ${armsPeriod(y)}.`,
         caveat: armsCaveat,
         description: (y) => `Arms exports by country, ${armsPeriod(y)}: five-year totals of major weapons delivered, on a map and in a table, with the largest flows. Source: SIPRI.`,
       },
       armsimp5: {
         pick: 'Importers', title: 'Arms imports', sub: 'by recipient, five-year totals', period: armsPeriod, measure: 'imported', figureLabel: 'Major arms imported',
-        legend: (y) => `Major arms imported, ${armsPeriod(y)}, SIPRI trend-indicator value (millions)`, worldLabel: 'Total, all recipients',
+        legend: (y) => `Major arms imported, ${armsPeriod(y)}, SIPRI trend-indicator value (million TIV)`, worldLabel: 'Total, all recipients',
         lede: ({ top, share, top3, year }) => `${top} received ${share} of the major arms delivered between ${year - 4} and ${year}${top3 ? `; the top three importers received ${top3}` : ''}.`,
-        total: (v, y) => `Countries received major arms worth ${v} in SIPRI’s trend-indicator value (TIV) between ${y - 4} and ${y}; TIV is ${TIV_NOTE}.`,
+        total: (v, y) => `Deliveries totalled ${v} between ${y - 4} and ${y}. TIV is SIPRI’s trend-indicator value: ${TIV_NOTE}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} received ${s} of them, ${armsPeriod(y)}.`,
         caveat: armsCaveat,
         description: (y) => `Arms imports by country, ${armsPeriod(y)}: five-year totals of major weapons received, with each country’s main suppliers, on a map and in a table. Source: SIPRI.`,

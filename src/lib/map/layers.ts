@@ -40,7 +40,7 @@ import { riverIds, riverPage } from '../rivers.ts';
 import { viewPage } from '../views.ts';
 import { anchors, boxOf } from './basemap.ts';
 import { armsPeriod, armsPeriods, supplierMix, SPAN } from '../arms.ts';
-import { ARMS_TEXT } from '../../i18n/arms.en.ts';
+import { ARMS_TEXT, TIV_UNIT } from '../../i18n/arms.en.ts';
 import { type Tally, affecting, attributedTo, basesOf, cyberData, ownState, pairs as cyberPairs, placeOf } from '../cyber.ts';
 import { CYBER_TEXT } from '../../i18n/cyber.en.ts';
 import { groupsOf, mixOf } from '../electricity.ts';
@@ -373,7 +373,7 @@ function armsBlocks(exports: boolean, end: number, ids: string[]): Record<string
   const now = periods.find((x) => x.end === end)?.pairs;
   if (!now) return {};
   const before = periods.find((x) => x.end === end - SPAN)?.pairs;
-  const f = (v: number) => formatValue(v, { kind: 'number', unit: 'TIV m' });
+  const f = (v: number) => formatValue(v, { kind: 'number', unit: TIV_UNIT });
   const pct = (v: number) => shareOf(v, 1) ?? '';
   const out: Record<string, PanelBlock[]> = {};
   for (const id of ids) {
@@ -468,7 +468,7 @@ function armsArcs(p: ViewPage): Overlay {
     const bit = 2 ** p.years.indexOf(x.end);
     return x.pairs.filter((q: Pair) => at[q.from] && at[q.to]).slice(0, 15).map((q) => ({
       p: arcXY(at[q.from], at[q.to]), w: q.amount, m: bit,
-      tip: ARMS_TEXT.arcTip(nameOf2(q.from), nameOf2(q.to), formatValue(q.amount, { kind: 'number', unit: 'TIV m' }), armsPeriod(x.end)),
+      tip: ARMS_TEXT.arcTip(nameOf2(q.from), nameOf2(q.to), formatValue(q.amount, { kind: 'number', unit: TIV_UNIT }), armsPeriod(x.end)),
     }));
   });
   return { id: 'arms', kind: 'arcs', label: ARMS_TEXT.arcs, items };

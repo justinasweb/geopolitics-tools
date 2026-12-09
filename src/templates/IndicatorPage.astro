@@ -29,7 +29,7 @@ import { edgeTexts, formatValue } from '../lib/format';
 import { ownNotes, place } from '../lib/places';
 import { breaks, classOf, type Row } from '../lib/stats';
 import { seqEdges } from '../lib/views';
-import { ARMS_TEXT } from '../i18n/arms.en';
+import { ARMS_TEXT, TIV_LINE } from '../i18n/arms.en';
 import { seqSteps } from '../lib/map/steps';
 import { countryHref, indicatorHref, live, paths } from '../lib/routes';
 import { indicatorCrumbs, indicatorDescription, indicatorLd } from '../lib/jsonld';
@@ -41,6 +41,7 @@ const ind = m.indicator;
 const text = INDICATOR_TEXT[id];
 const fmt = ind.format;
 // Charts and the median line write 0 as a number: the words for it belong to a country's own row.
+const headUnit = fmt.kind === 'number' && fmt.headUnit;
 const plain = fmt.kind === 'number' && fmt.words ? { ...fmt, words: undefined } : fmt;
 const label = text.label;
 // The unit after the title, unless it is one the title says already ("…, share of service exports" + "share").
@@ -103,6 +104,7 @@ const description = indicatorDescription(id);
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-tlhead__t">{label}{showUnit && <span class="gt-mvhead__sub"> {text.unit}</span>}</h1>
     {answer && <p class="gt-lede gt-tlhead__a">{answer}{leadTags.map((t) => <> <StatusTag status={t} small /></>)}</p>}
+    {ind.source === 'sipri' && <p class="gt-caption gt-tliv">{TIV_LINE}</p>}
     <p class="gt-tldef"><b>{T.definition}</b> {DEFINITION[id] ?? text.note} <a href={paths.page('methodology')}>{T.methodology}</a></p>
     <SourceLine source={credit} parts={ind.static ? [] : [ind.source === 'ipc' ? HUNGER_TEXT.covers(yearText) : yearText]} updated={updated} updatedLabel={ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : undefined} status={projected(m.year) ? 'projection' : undefined} />
   </header>
@@ -124,7 +126,7 @@ const description = indicatorDescription(id);
               <thead><tr>
                 <th scope="col" class="n" data-key="rank" data-type="num"><button type="button">{T.rank}</button></th>
                 <th scope="col" data-key="country"><button type="button">{T.country}</button></th>
-                <th scope="col" class="n" data-key="value" data-type="num" aria-sort="descending"><button type="button">{text.short ?? label}</button></th>
+                <th scope="col" class="n" data-key="value" data-type="num" aria-sort="descending"><button type="button">{text.short ?? label}{headUnit && <small class="gt-th__unit"> · {text.unit}</small>}</button></th>
                 {!ind.static && <th scope="col" class="n" data-key="year" data-type="num"><button type="button">{T.year}</button></th>}
               </tr></thead>
               <tbody>
@@ -132,7 +134,7 @@ const description = indicatorDescription(id);
                   <tr data-name={nameOf(r.id).toLowerCase()}>
                     <td class="n gt-rk" data-v={r.rank || ''}>{r.rank || ''}</td>
                     <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{fiveYearHref(r.id) && <> <a class="gt-caption" href={fiveYearHref(r.id)} aria-label={ARMS_TEXT.fiveYearOf(nameOf(r.id))}>{ARMS_TEXT.fiveYearRow}</a></>}{noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#ind-note-${noteNo(r.id)}`} aria-label={T.noteLabel(noteNo(r.id))}>{noteNo(r.id)}</a></sup>}</th>
-                    <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{textAt(ind, r.id, r.year, r.value)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
+                    <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{textAt(ind, r.id, r.year, r.value, true)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
                     {!ind.static && <td class="n" data-v={r.year}><span class:list={['gt-yr', { 'gt-oldyr': r.year < m.year }]}>{r.year}</span><FigureLabels tags={labelsAt(ind, r.id, r.year).tags} area={labelsAt(ind, r.id, r.year).area} period={labelsAt(ind, r.id, r.year).period} /></td>}
                   </tr>
                 ))}

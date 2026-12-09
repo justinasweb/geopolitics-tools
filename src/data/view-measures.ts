@@ -2,6 +2,7 @@
 // view's notable models, US Entity List counts and chip imports, each sanctions list on its own,
 // internet outages, exchange points, cyber incidents, electricity from gas and nuclear, water stress in 2050, Chinese lending by sector and five-year arms totals. Same shape as the registry (./indicators.ts); `load` also gets
 // the year the source was fetched, for lists that hold only what is current.
+import { TIV_UNIT } from '../i18n/arms.en.ts';
 import type { Raw, Series } from '../adapters/core.ts';
 import { put } from '../adapters/core.ts';
 import { ai } from '../adapters/epoch.ts';
@@ -102,8 +103,8 @@ export const VIEW_MEASURES: Record<string, ViewMeasure> = {
   lendindustry: { id: 'lendindustry', group: 'influence', source: 'aiddata', format: money, scale: 'log', static: true, load: lent('industry') },
   lendbanking: { id: 'lendbanking', group: 'influence', source: 'aiddata', format: money, scale: 'log', static: true, load: lent('banking') },
   lendother: { id: 'lendother', group: 'influence', source: 'aiddata', format: money, scale: 'log', static: true, load: lent('other') },
-  armsexp5: { id: 'armsexp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: 'TIV m' }, scale: 'log', load: fiveYears('from') },
-  armsimp5: { id: 'armsimp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: 'TIV m' }, scale: 'log', load: fiveYears('to') },
+  armsexp5: { id: 'armsexp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true }, scale: 'log', load: fiveYears('from') },
+  armsimp5: { id: 'armsimp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true }, scale: 'log', load: fiveYears('to') },
   sanctionsus: { id: 'sanctionsus', group: 'influence', source: 'csl', format: { kind: 'count' }, scale: 'log', static: true, load: onList('US') },
   sanctionseu: { id: 'sanctionseu', group: 'influence', source: 'eu-sanctions', format: { kind: 'count' }, scale: 'log', static: true, load: onList('EU') },
   // Electricity from gas and from nuclear, as shares of generation (Ember); coal, low-carbon and wind and solar are registry measures.
