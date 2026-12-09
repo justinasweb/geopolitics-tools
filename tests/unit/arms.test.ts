@@ -288,7 +288,7 @@ describe('arms transfers', () => {
     expect(map).toMatch(/Deliveries totalled [\d,]+ million TIV between \d{4} and \d{4}\./);
     expect(map).not.toMatch(/TIV m\b/);
     expect(map).not.toContain('major arms worth');
-    expect(map).toMatch(/<button type="button">\d{4}–\d{4}<small class="gt-th__unit"> · million TIV<\/small>/);
+    expect(map).toMatch(/<button type="button">\d{4}–\d{4} deliveries<small class="gt-th__unit"> · million TIV<\/small>/);
     // A table cell is the number alone.
     const top = exp.byYear[exp.year].rows[0];
     expect(map).toContain(`data-v="${top.value}">${V.cellText(exp, top.value)}`);
@@ -305,5 +305,26 @@ describe('arms transfers', () => {
     expect(html).toContain('million TIV');
     expect(html).not.toMatch(/TIV m\b/);
     expect(html).not.toMatch(/\d million TIV<\/td>/);
+  });
+
+  it('names SIPRI’s database with a link, the delivery period, the edition and the day the file was imported', async () => {
+    const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+    const c = await AstroContainer.create({ astroConfig: { site: 'https://geopolitics.tools' } as never });
+    const IndicatorView = (await import('../../src/templates/IndicatorView.astro')).default;
+    const IndicatorPage = (await import('../../src/templates/IndicatorPage.astro')).default;
+    const lines = (h: string) => [...h.matchAll(/<p class="gt-source">([\s\S]*?)<\/p>/g)].map((m) => m[1]);
+    const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const map = lines(await c.renderToString(IndicatorView, { props: { id: 'armsexp5' } }));
+    const page = lines(await c.renderToString(IndicatorPage, { props: { id: 'armsexp' } }));
+    expect(map.length).toBeGreaterThan(2);
+    for (const l of [...map, ...page]) {
+      expect(l).toContain('<a href="https://www.sipri.org/databases/armstransfers" rel="noopener">SIPRI Arms Transfers Database</a>');
+      expect(text(l)).toContain('March 2026 edition. Earlier years may be revised.');
+      expect(text(l)).toMatch(/Imported \d{1,2} \w{3} \d{4}/);
+      expect(text(l)).not.toContain('Updated');
+    }
+    // The map's first line follows the period control; the ranking's is for the year.
+    expect(text(map[0])).toContain('2021–2025 deliveries');
+    expect(text(page[0])).toMatch(/\d{4} deliveries/);
   });
 });

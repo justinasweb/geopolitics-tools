@@ -30,6 +30,7 @@ import { ownNotes, place } from '../lib/places';
 import { breaks, classOf, type Row } from '../lib/stats';
 import { seqEdges } from '../lib/views';
 import { ARMS_TEXT, TIV_LINE } from '../i18n/arms.en';
+import { armsParts } from '../lib/arms';
 import { seqSteps } from '../lib/map/steps';
 import { countryHref, indicatorHref, live, paths } from '../lib/routes';
 import { indicatorCrumbs, indicatorDescription, indicatorLd } from '../lib/jsonld';
@@ -51,6 +52,10 @@ const url = new URL(path, Astro.site).href;
 const nameOf = (pid: string) => place(pid)?.name ?? pid;
 const credit = SOURCE_NOTE[id] ?? m.sources.map((s) => creditName(s)).join('; ');
 const updated = refreshed(m.source);
+// Arms: years of delivery, the edition and the day the file was imported (it is downloaded by hand, not fetched).
+const arms = ind.source === 'sipri';
+const updatedLabel = ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : arms ? ARMS_TEXT.imported : undefined;
+const sourceParts = (years: string, range = false): string[] => (arms ? armsParts(range ? years : `${years}`, true) : range ? [years] : ind.static ? [] : [ind.source === 'ipc' ? HUNGER_TEXT.covers(years) : years]);
 const projected = (y: number) => ind.projectedAfter !== undefined && y > ind.projectedAfter;
 // Places whose own actual figures end before the indicator's (WEO estimates), for the notice.
 const estimated = ind.lastActualBy && ind.projectedAfter !== undefined ? Object.values(ind.lastActualBy).filter((y) => y < ind.projectedAfter!).length : 0;
@@ -106,7 +111,7 @@ const description = indicatorDescription(id);
     {answer && <p class="gt-lede gt-tlhead__a">{answer}{leadTags.map((t) => <> <StatusTag status={t} small /></>)}</p>}
     {ind.source === 'sipri' && <p class="gt-caption gt-tliv">{TIV_LINE}</p>}
     <p class="gt-tldef"><b>{T.definition}</b> {DEFINITION[id] ?? text.note} <a href={paths.page('methodology')}>{T.methodology}</a></p>
-    <SourceLine source={credit} parts={ind.static ? [] : [ind.source === 'ipc' ? HUNGER_TEXT.covers(yearText) : yearText]} updated={updated} updatedLabel={ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : undefined} status={projected(m.year) ? 'projection' : undefined} />
+    <SourceLine source={credit} parts={sourceParts(yearText)} updated={updated} updatedLabel={updatedLabel} status={projected(m.year) ? 'projection' : undefined} />
   </header>
 
   <div class="gt-indgrid">
@@ -144,7 +149,7 @@ const description = indicatorDescription(id);
         ))}
         {rowNotes.length > 0 && <ol class="gt-caption gt-cpnotes">{rowNotes.map((n, i) => <li id={`ind-note-${i + 1}`}>{n}</li>)}</ol>}
         {/* The ranking runs to some 200 rows: its own source line under it, as in the header. */}
-        <SourceLine source={credit} parts={ind.static ? [] : [ind.source === 'ipc' ? HUNGER_TEXT.covers(yearText) : yearText]} updated={updated} updatedLabel={ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : undefined} status={projected(m.year) ? 'projection' : undefined} />
+        <SourceLine source={credit} parts={sourceParts(yearText)} updated={updated} updatedLabel={updatedLabel} status={projected(m.year) ? 'projection' : undefined} />
       </section>
     </div>
     <div class="gt-indgrid__b">
@@ -169,7 +174,7 @@ const description = indicatorDescription(id);
         {trendFind && <p class="gt-cpsec__find">{trendFind}</p>}
         <LineChart label={`${label}, ${trend.years[0]}–${trend.years.at(-1)}`} years={trend.years} lines={trendLines} format={plain} projectedAfter={ind.projectedAfter} zero={ind.scale === 'log'} />
         <p class="gt-caption">{T.trendCaption(m.year, text.population)}{trendLines.some((l) => l.breaks?.length) && ` ${HUNGER_TEXT.coverageBreak}`}</p>
-        <SourceLine source={credit} parts={[`${trend.years[0]}–${trend.years.at(-1)}`]} updated={updated} updatedLabel={ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : undefined} />
+        <SourceLine source={credit} parts={sourceParts(`${trend.years[0]}–${trend.years.at(-1)}`, true)} updated={updated} updatedLabel={updatedLabel} />
       </section>
     ) : <div />}
     <aside class="gt-indside">

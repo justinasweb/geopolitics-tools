@@ -3,6 +3,7 @@
 // shown, never the yearly rows, as SIPRI's terms ask.
 import { OTHER_RECIPIENT, OTHER_SUPPLIER, arms, type ArmsData, type ArmsPair } from '../adapters/sipri.ts';
 import { sumPairs, type Pair } from '../data/flows.ts';
+import { ARMS_TEXT } from '../i18n/arms.en.ts';
 import { shared } from './data.ts';
 
 export const SPAN = 5;
@@ -63,6 +64,15 @@ export function supplierMix(pairs: Pair[], id: string): { group: SupplierGroup; 
 }
 
 const armsData = shared(arms);
+
+/** SIPRI publishes each March, with deliveries to the end of the year before: "March 2026" for data to 2025. */
+export function armsEdition(): string | null {
+  const y = armsData()?.years.at(-1);
+  return y ? `March ${y + 1}` : null;
+}
+
+/** A source line's parts for arms: the delivery period or years, and the edition, which can be revised. */
+export const armsParts = (period: string, annual = false): string[] => [annual ? ARMS_TEXT.deliveriesIn(period) : ARMS_TEXT.deliveries(period), ...(armsEdition() ? [ARMS_TEXT.edition(armsEdition()!)] : [])];
 
 /** The five-year periods the data covers, each with its supplier → recipient totals between countries (`pairs`) and
  *  with the deliveries to recipients that are not countries (`all`). */

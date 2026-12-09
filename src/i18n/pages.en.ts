@@ -606,6 +606,7 @@ export const IPC_CREDIT = (d: string) => `updated ${d}, ipcinfo.org, cadreharmon
 export const AQUEDUCT_CREDIT = (d: string) => `accessed on ${d}, aqueduct.wri.org (CC BY 4.0)`;
 
 export const SOURCE_NOTE: Record<string, string> = {
+  armsexp: 'SIPRI Arms Transfers Database', armsimp: 'SIPRI Arms Transfers Database', armsexp5: 'SIPRI Arms Transfers Database', armsimp5: 'SIPRI Arms Transfers Database',
   milpct: 'World Bank, from SIPRI data', milusd: 'World Bank, from SIPRI data',
   unemployment: 'World Bank, from ILO modelled estimates', refinpc: 'UNHCR; World Bank population',
   gdppc: 'World Bank', sanctions: 'US CSL; EU sanctions list; UK Sanctions List',

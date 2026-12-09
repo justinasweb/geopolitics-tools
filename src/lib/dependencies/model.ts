@@ -74,6 +74,8 @@ export interface ResourceMeta {
   /** The shares (of use, of output) may be downloaded; the supplier shares may be downloaded. */
   csv: boolean;
   csvTop: boolean;
+  /** Arms: the delivery period every cell covers ("2021–2025"), written under the column heading. */
+  period?: string;
 }
 
 export interface Grid {

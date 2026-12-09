@@ -32,5 +32,12 @@ export const ARMS_TEXT = {
   largest: 'Largest flows',
   largestCaption: (n: number, period: string) => `The ${n} largest flows of major arms from one country to another, ${period}, in millions of SIPRI’s trend-indicator value (TIV): ${TIV_NOTE}.`,
   tivLine: TIV_LINE,
+  /** Headings and source lines name what the period counts: the years of delivery. */
+  deliveries: (period: string) => `${period} deliveries`,
+  /** The annual ranking: one calendar year of deliveries, or a range of years. */
+  deliveriesIn: (years: string) => `${years} deliveries`,
+  edition: (edition: string) => `${edition} edition. Earlier years may be revised.`,
+  /** The source line's date: SIPRI's file is downloaded by hand, not fetched. */
+  imported: 'Imported',
   supplier: 'Supplier', recipient: 'Recipient', amount: 'Million TIV', share: 'Share of recipient’s imports',
 };

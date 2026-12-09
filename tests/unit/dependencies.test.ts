@@ -50,6 +50,13 @@ describe('Dependencies model', () => {
     expect(cellText(grid, 'arms', { why: 'i' })).toEqual(['–', 'no imports']);
   });
 
+  it('names the delivery period under the arms column heading, not only in a hover title', () => {
+    const g: Grid = { ...grid, resources: grid.resources.map((r) => (r.id === 'arms' ? { ...r, period: '2021–2025' } : r)) };
+    const html = tableHtml(DEFAULTS, g);
+    expect(html).toMatch(/data-d-sort="arms">Arms[\s\S]*?<\/button><small class="gt-dgtbl__sub">2021–2025 deliveries<\/small>/);
+    expect(tableHtml(DEFAULTS, grid)).not.toContain('deliveries</small>');
+  });
+
   it('keeps the settings in the address, leaving defaults out', () => {
     const s = parseState(new URLSearchParams('bloc=eu&sort=wheat&dir=asc&show=commodity&c=HUN&all=1&bloc2=x'), grid);
     expect(s).toMatchObject({ bloc: 'eu', sort: 'wheat', dir: 'asc', show: 'commodity', c: 'HUN', all: true });
