@@ -10,6 +10,7 @@ import { NOT_REPORTED_TEXT, PARTS_TEXT, PLACE_NOTES, VIEW_TEXT, VIEWS_TEXT as W,
 import { NOT_REPORTED, type NotReported } from '../data/not-reported.ts';
 import { INDICATOR_TEXT } from '../i18n/en.ts';
 import { ANSWER, SOURCE_NOTE, inSentence } from '../i18n/pages.en.ts';
+import { armsWorld } from './arms.ts';
 import { creditName, indicator, refreshed, shared, tryLoad } from './data.ts';
 import { asOfDate } from './as-of.ts';
 import { VIEW_MEASURES } from '../data/view-measures.ts';
@@ -113,6 +114,9 @@ function worldOf(layer: ViewLayer, year: number, rows: Row[]): { world: number |
   // Cyber incidents: every incident EuRepoC coded as starting in the year, counted once however many countries it affected.
   const cyber = layer.indicator === 'cyber' ? cyberData() : null;
   if (cyber) return { world: yearTotal(cyber, year), worldOwn: true };
+  // Arms: everything SIPRI lists as delivered in the period, including to and from parties that are not countries.
+  const armsTotal = layer.indicator === 'armsexp5' || layer.indicator === 'armsimp5' ? armsWorld(year) : null;
+  if (armsTotal !== null) return { world: armsTotal, worldOwn: true };
   const power = worldShare(layer.indicator, year);
   if (power) return { world: power.value, worldOwn: power.own };
   if (layer.sums) return { world: rows.reduce((s, r) => s + r.value, 0), worldOwn: false };

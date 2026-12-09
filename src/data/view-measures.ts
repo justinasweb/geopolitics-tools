@@ -15,7 +15,7 @@ import { ember, powerSeries } from '../adapters/ember.ts';
 import { chipFlows, comtrade } from '../adapters/comtrade.ts';
 import { eurepoc } from '../adapters/eurepoc.ts';
 import { cyberSeries } from '../lib/cyber.ts';
-import { periodEnds, totalsBy, windowPairs } from '../lib/arms.ts';
+import { periodEnds, totalsBy, windowAll } from '../lib/arms.ts';
 import type { Indicator } from './indicators.ts';
 
 export interface ViewMeasure extends Omit<Indicator, 'load'> { load: (raw: Raw, fetched: number) => Series }
@@ -53,7 +53,7 @@ const chipsIn = (c: 'chips' | 'equipment') => (raw: Raw): Series => {
 const fiveYears = (side: 'from' | 'to') => (raw: Raw): Series => {
   const a = arms(raw);
   const out: Series = {};
-  for (const end of periodEnds(a.years)) for (const [id, v] of Object.entries(totalsBy(windowPairs(a.pairs, end), side))) put(out, id, end, v);
+  for (const end of periodEnds(a.years)) for (const [id, v] of Object.entries(totalsBy(windowAll(a, end), side))) put(out, id, end, v);
   return out;
 };
 

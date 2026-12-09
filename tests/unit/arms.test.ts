@@ -5,7 +5,7 @@ import { INDICATORS, isUnderHalf, type Loaded } from '../../src/data/indicators.
 import { formatValue } from '../../src/lib/format.ts';
 import { textAt } from '../../src/lib/indicator.ts';
 import { ranking } from '../../src/lib/stats.ts';
-import { groupOf, periodEnds, supplierMix, totalsBy, windowPairs } from '../../src/lib/arms.ts';
+import { groupOf, periodEnds, supplierMix, totalsBy, windowAll, windowPairs, worldTotal } from '../../src/lib/arms.ts';
 
 // The arms views: five-year totals from SIPRI's Import/Export values download.
 process.env.GT_DATA = 'sample';
@@ -202,5 +202,21 @@ describe('arms transfers', () => {
     const C = await import('../../src/lib/compare.ts');
     for (const id of ['armsexp', 'armsimp']) expect(JSON.stringify(E.explorerData(id))).not.toMatch(/(^|[^\d.])0\.25([^\d]|$)/);
     expect(JSON.stringify(C.compareData('USA'))).not.toMatch(/(^|[^\d.])0\.25([^\d]|$)/);
+  });
+
+  it('counts every row of the file in the world total and in each exporter’s total, so shares match SIPRI', () => {
+    // France 15,074 of the world's 154,163 (SIPRI's fact sheet: 9.8%); 74 of France's went to NATO, which is not a country.
+    const table = 'Supplier,Recipient,2025,Total\nFrance,Germany,15000,15000\nFrance,NATO**,74,74\nUnited States,Germany,130000,130000\n'
+      + 'unknown supplier(s),Libya,6089,6089\nUnited States,unknown recipient(s),3000,3000\n';
+    const a = parseSipriTiv(table);
+    const w = windowAll(a, 2025);
+    expect(worldTotal(a, 2025)).toBe(154_163);
+    const fra = totalsBy(w, 'from').FRA;
+    expect(fra).toBe(15_074);
+    expect(formatValue(fra / worldTotal(a, 2025), { kind: 'share' })).toBe('9.8%');
+    // Rankings, partner lists and colours still see countries only.
+    expect(totalsBy(w, 'to')[OTHER_RECIPIENT]).toBeUndefined();
+    expect(windowPairs(a.pairs, 2025).some((p) => p.to === OTHER_RECIPIENT)).toBe(false);
+    expect(totalsBy(w, 'from')[OTHER_SUPPLIER]).toBeUndefined();
   });
 });
