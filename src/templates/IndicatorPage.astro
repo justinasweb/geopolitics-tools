@@ -29,8 +29,9 @@ import { edgeTexts, formatValue } from '../lib/format';
 import { ownNotes, place } from '../lib/places';
 import { breaks, classOf, type Row } from '../lib/stats';
 import { seqEdges } from '../lib/views';
+import { ARMS_TEXT } from '../i18n/arms.en';
 import { seqSteps } from '../lib/map/steps';
-import { countryHref, indicatorHref, paths } from '../lib/routes';
+import { countryHref, indicatorHref, live, paths } from '../lib/routes';
 import { indicatorCrumbs, indicatorDescription, indicatorLd } from '../lib/jsonld';
 
 interface Props { id: string }
@@ -39,6 +40,8 @@ const m = indicatorModel(id)!;
 const ind = m.indicator;
 const text = INDICATOR_TEXT[id];
 const fmt = ind.format;
+// Charts and the median line write 0 as a number: the words for it belong to a country's own row.
+const plain = fmt.kind === 'number' && fmt.words ? { ...fmt, words: undefined } : fmt;
 const label = text.label;
 // The unit after the title, unless it is one the title says already ("…, share of service exports" + "share").
 const showUnit = !!text.unit && !['US$', 'people'].includes(text.unit) && !label.toLowerCase().includes(text.unit.toLowerCase());
@@ -77,7 +80,7 @@ const trendLines: Line[] = trend.years.length > 2 ? [
   { label: T.median, values: trend.median, cls: 'gt-ser-med', dashed: true },
 ] : [];
 const medVals = trend.median.filter((v): v is number => v !== null);
-const trendFind = medVals.length > 1 ? T.trendFind(formatValue(Math.min(...medVals), fmt), formatValue(Math.max(...medVals), fmt), trend.years[0], trend.years.at(-1)!) : undefined;
+const trendFind = medVals.length > 1 ? T.trendFind(formatValue(Math.min(...medVals), plain), formatValue(Math.max(...medVals), plain), trend.years[0], trend.years.at(-1)!, text.population) : undefined;
 
 const related = [...new Set([...(RELATED[id] ?? []), ...Object.values(INDICATORS).filter((x) => x.group === ind.group && x.id !== id).map((x) => x.id)])]
   .filter((r) => r !== id && indicatorHref(r)).slice(0, 5);
@@ -85,6 +88,11 @@ const csv = csvAllowed(m) ? paths.csv(id) : null;
 // The source's notes on places, numbered beside their rows, where the measure asks for it (notesBeside).
 const rowNotes = ind.notesBeside ? [...new Set(m.latest.flatMap((r) => ownNotes(m.source, r.id)))] : [];
 const noteNo = (pid: string) => (ind.notesBeside ? rowNotes.indexOf(ownNotes(m.source, pid)[0] ?? '') + 1 : 0);
+// Arms: annual figures are lumpy, so the ranking points to the five-year totals the map compares: the map as a whole, and
+// each country's own panel.
+const FIVE_YEAR_VIEW: Record<string, string> = { armsexp: 'view:arms:armsexp5', armsimp: 'view:arms:armsimp5' };
+const fiveYear = FIVE_YEAR_VIEW[id] ? live(FIVE_YEAR_VIEW[id]) : undefined;
+const fiveYearHref = (pid: string) => (fiveYear && place(pid) ? `${fiveYear.path}?country=${place(pid)!.slug}` : undefined);
 const crumbs = indicatorCrumbs(id);
 const description = indicatorDescription(id);
 
@@ -103,6 +111,7 @@ const description = indicatorDescription(id);
     <div class="gt-indgrid__a">
       <section class="gt-tlsec gt-indrank" aria-labelledby="ranked-h">
         <h2 class="gt-h2" id="ranked-h">{T.ranked}</h2>
+        {fiveYear && <p class="gt-caption"><a href={fiveYear.path}>{ARMS_TEXT.compareFiveYear}</a> {ARMS_TEXT.compareFiveYearWhy}</p>}
         <div class="gt-indctl">
           {!ind.static && behind > 0 && <SegmentedControl label={T.yearShown} options={[{ value: 'common', label: T.forAll(m.year) }, { value: 'latest', label: T.latestAvailable }]} value="common" />}
           <div class="gt-field gt-indctl__find"><label class="gt-vh" for="ind-find">{T.find}</label><input class="gt-input" id="ind-find" type="search" placeholder={T.find} data-gt-rowfind /></div>
@@ -122,7 +131,7 @@ const description = indicatorDescription(id);
                 {(rows as Row[]).map((r) => (
                   <tr data-name={nameOf(r.id).toLowerCase()}>
                     <td class="n gt-rk" data-v={r.rank || ''}>{r.rank || ''}</td>
-                    <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#ind-note-${noteNo(r.id)}`} aria-label={T.noteLabel(noteNo(r.id))}>{noteNo(r.id)}</a></sup>}</th>
+                    <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{fiveYearHref(r.id) && <> <a class="gt-caption" href={fiveYearHref(r.id)} aria-label={ARMS_TEXT.fiveYearOf(nameOf(r.id))}>{ARMS_TEXT.fiveYearRow}</a></>}{noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#ind-note-${noteNo(r.id)}`} aria-label={T.noteLabel(noteNo(r.id))}>{noteNo(r.id)}</a></sup>}</th>
                     <td class="n" data-v={r.value}><span class="gt-inbar" style={`--w:${Math.max(0, (r.value / max) * 100).toFixed(1)}%`}></span>{r.rank === 0 && text.zero ? <span class="gt-caption">{text.zero}</span> : <b>{textAt(ind, r.id, r.year, r.value)}</b>}{labelsAt(ind, r.id, r.year).of && <small class="gt-figof" style="display:block">{labelsAt(ind, r.id, r.year).of}</small>}</td>
                     {!ind.static && <td class="n" data-v={r.year}><span class:list={['gt-yr', { 'gt-oldyr': r.year < m.year }]}>{r.year}</span><FigureLabels tags={labelsAt(ind, r.id, r.year).tags} area={labelsAt(ind, r.id, r.year).area} period={labelsAt(ind, r.id, r.year).period} /></td>}
                   </tr>
@@ -156,8 +165,8 @@ const description = indicatorDescription(id);
       <section class="gt-tlsec" aria-labelledby="trend-h">
         <h2 class="gt-h2" id="trend-h">{T.overTime}</h2>
         {trendFind && <p class="gt-cpsec__find">{trendFind}</p>}
-        <LineChart label={`${label}, ${trend.years[0]}–${trend.years.at(-1)}`} years={trend.years} lines={trendLines} format={fmt} projectedAfter={ind.projectedAfter} zero={ind.scale === 'log'} />
-        <p class="gt-caption">{T.trendCaption(m.year)}{trendLines.some((l) => l.breaks?.length) && ` ${HUNGER_TEXT.coverageBreak}`}</p>
+        <LineChart label={`${label}, ${trend.years[0]}–${trend.years.at(-1)}`} years={trend.years} lines={trendLines} format={plain} projectedAfter={ind.projectedAfter} zero={ind.scale === 'log'} />
+        <p class="gt-caption">{T.trendCaption(m.year, text.population)}{trendLines.some((l) => l.breaks?.length) && ` ${HUNGER_TEXT.coverageBreak}`}</p>
         <SourceLine source={credit} parts={[`${trend.years[0]}–${trend.years.at(-1)}`]} updated={updated} updatedLabel={ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : undefined} />
       </section>
     ) : <div />}

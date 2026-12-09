@@ -259,4 +259,18 @@ describe('arms transfers', () => {
     expect(exp.text.caveat).toContain('count in the totals and the world figure but are not shown as countries');
     expect(exp.text.caveat).not.toMatch(/left out/);
   });
+
+  it('links the annual ranking to the five-year totals, row by row, and names who the median is of', async () => {
+    const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+    const IndicatorPage = (await import('../../src/templates/IndicatorPage.astro')).default;
+    const c = await AstroContainer.create({ astroConfig: { site: 'https://geopolitics.tools' } as never });
+    const html = await c.renderToString(IndicatorPage, { props: { id: 'armsexp' } });
+    expect(html).toContain('Compare five-year totals');
+    expect(html).toMatch(/<a href="\/arms">Compare five-year totals<\/a>/);
+    expect(html).toMatch(/<a class="gt-caption" href="\/arms\?country=united-states"[^>]*>Five-year totals<\/a>/);
+    expect(html).toContain('The median of countries SIPRI lists as suppliers and the five highest');
+    expect(html).not.toContain('median of reporting countries');
+    const imp = await c.renderToString(IndicatorPage, { props: { id: 'armsimp' } });
+    expect(imp).toMatch(/<a href="\/arms\/importers">Compare five-year totals<\/a>/);
+  });
 });

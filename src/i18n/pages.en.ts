@@ -421,11 +421,11 @@ export const INDICATOR_PAGE = {
   notReported: (y: number) => `Not reported for ${y}`,
   mapLabel: (label: string, y: number) => `Map: ${lc(label)} by country, ${y}`,
   overTime: 'Over time',
-  trendFind: (lo: string, hi: string, from: number, to: number) => (lo === hi ? `The median country’s value was ${lo} in every year from ${from} to ${to}.` : `The median country’s value ranged from ${lo} to ${hi} between ${from} and ${to}.`),
+  trendFind: (lo: string, hi: string, from: number, to: number, who = 'country’s value') => (lo === hi ? `The median ${who === 'country’s value' ? who : `among ${who}`} was ${lo} in every year from ${from} to ${to}.` : `The median ${who === 'country’s value' ? who : `among ${who}`} ranged from ${lo} to ${hi} between ${from} and ${to}.`),
   noteLabel: (n: number) => `Note ${n}`,
   /** After the coverage line, for a source that does not cover every place (INDICATOR_TEXT `uncovered`). */
   uncovered: (words: string, zero = '0 where none was recorded') => `Places with no figure are ${words.charAt(0).toLowerCase()}${words.slice(1)}; the others have one for every year, ${zero}.`,
-  trendCaption: (y: number) => `The median of reporting countries and the five highest in ${y}. Dashed: median.`,
+  trendCaption: (y: number, who = 'reporting countries') => `The median of ${who} and the five highest in ${y}. Dashed: median.`,
   median: 'Median',
   caveats: 'Caveats',
   related: 'Related',
