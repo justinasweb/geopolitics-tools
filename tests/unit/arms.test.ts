@@ -328,4 +328,13 @@ describe('arms transfers', () => {
     expect(text(map[0])).toContain('2021–2025 deliveries');
     expect(text(page[0])).toMatch(/\d{4} deliveries/);
   });
+
+  it('has a visible "Back to the world" button in the open country panel', async () => {
+    const L = await import('../../src/lib/map/layers.ts');
+    const { countryPanelHtml } = await import('../../src/scripts/map/panel.ts');
+    const f = L.layerFile('arms-armsexp5');
+    const html = countryPanelHtml(f, f.data.length - 1, 'USA');
+    expect(html).toMatch(/<button class="gt-btn gt-btn--quiet" type="button" data-panel-close>Back to the world<\/button>/);
+    expect(countryPanelHtml(f, f.data.length - 1, 'USA', true)).toContain('data-panel-close>Back to the world</button>');
+  });
 });

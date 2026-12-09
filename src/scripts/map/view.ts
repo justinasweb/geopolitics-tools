@@ -185,6 +185,8 @@ export function initMapView(root: HTMLElement): void {
       country.innerHTML = countryPanelHtml(f, yi(), id);
       country.hidden = false;
       world.hidden = true;
+      // With the map collapsed (a phone) the panel is the page's content: bring the picked country's details into view.
+      if (matchMedia('(max-width: 759px)').matches) country.scrollIntoView({ block: 'nearest' });
     }
   }
   function select(id: string | null, focus = false) {
