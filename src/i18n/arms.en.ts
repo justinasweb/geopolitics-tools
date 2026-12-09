@@ -8,6 +8,8 @@ export const ARMS_TEXT = {
   buyers: (period: string) => `Main recipients, ${period}`,
   suppliers: (period: string) => `Main suppliers, ${period}`,
   partnersCaption: (exports: boolean) => `Each partner’s share of the country’s ${exports ? 'exports' : 'imports'} over the period, in SIPRI’s trend-indicator value (TIV): ${TIV_NOTE}.`,
+  /** Under the table: the totals add SIPRI’s rounded partner figures, which its own totals do not; the world total adds every row. */
+  totalsNote: 'Totals add SIPRI’s rounded partner figures, so they can differ from SIPRI’s own totals by a few million TIV. The world total adds every row of SIPRI’s file, including deliveries to and from parties that are not countries, and can differ from SIPRI’s published world figure.',
   morePartners: (n: number) => `and ${n} more`,
   ofTotal: (share: string) => `${share} of the total`,
   mix: (period: string) => `Suppliers by group, ${period}`,

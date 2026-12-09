@@ -286,6 +286,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
           )}
         </table>
       </div>
+      {p.family.id === 'arms' && <p class="gt-caption">{RX.totalsNote}</p>}
       <SourceLine source={source} parts={[t.prev ? `${t.prev.year} and ${t.yr}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} after={after} />
       {t.notes.length > 0 && (
         <div class="gt-mvnotes">
