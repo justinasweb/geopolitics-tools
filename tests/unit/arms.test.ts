@@ -253,4 +253,10 @@ describe('arms transfers', () => {
     const lastBlock = html.split('<div class="gt-mvyear"').find((b) => b.includes(`data-for-year="${latest}"`) && b.includes('<caption'))!;
     expect(lastBlock).toContain(`figure for ${other}, with ${latest - 9}–${latest - 5} for comparison`);
   });
+
+  it('says what the views do with parties that are not countries, not that they are left out', () => {
+    const exp = V.viewPage('armsexp5')!;
+    expect(exp.text.caveat).toContain('count in the totals and the world figure but are not shown as countries');
+    expect(exp.text.caveat).not.toMatch(/left out/);
+  });
 });

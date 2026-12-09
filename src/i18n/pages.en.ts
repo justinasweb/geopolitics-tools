@@ -97,6 +97,8 @@ export const DEP_TEXT = {
   /** Crops whose exports exceed production plus imports. */
   exportsNote: (source: string) => `Exports can come from an earlier harvest or stocks; ${source}’s yearly figures do not separate them`,
   mainSupplier: (name: string, share: string, of = 'imports') => `Main supplier: ${name}, ${share} of ${of}`,
+  /** Arms: the largest supplier that is a country, and, when larger, the share from other or unknown suppliers. */
+  largestNamedSupplier: (name: string, share: string, of: string, unknown?: string) => `Largest named supplier: ${name}, ${share} of ${of}${unknown ? `; other or unknown suppliers, ${unknown}` : ''}`,
   noImports: (period: string) => `No major arms imports recorded, ${period}`,
   noData: 'No data yet',
   noRow: 'Not reported by this source',

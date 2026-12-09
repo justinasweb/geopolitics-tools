@@ -43,7 +43,10 @@ describe('Dependencies model', () => {
     expect(cellText(grid, 'oil', { v: 1.013, t: ['FRA', 0.9] })).toEqual(['Imports all', 'FRA 90% of crude']);
     expect(cellText(grid, 'oil', { v: 1 })).toEqual(['Imports all', '']);
     expect(cellText(grid, 'oil', { v: 0.99 })).toEqual(['99%', '']);
-    expect(cellText(grid, 'arms', { t: ['USA', 0.9] })).toEqual(['USA 90%', 'top supplier']);
+    expect(cellText(grid, 'arms', { t: ['USA', 0.9] })).toEqual(['USA 90%', 'largest named supplier']);
+    expect(cellText(grid, 'chips', { t: ['TWN', 0.9] })).toEqual(['TWN 90%', 'top supplier']);
+    // SIPRI records most of Libya's imports from unknown suppliers: said beside the named one (Türkiye 13%, unknown 87%).
+    expect(cellText(grid, 'arms', { t: ['TUR', 0.13], u: 0.87 })).toEqual(['TUR 13%', 'largest named supplier; other or unknown suppliers 87%']);
     expect(cellText(grid, 'arms', { why: 'i' })).toEqual(['–', 'no imports']);
   });
 

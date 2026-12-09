@@ -32,6 +32,8 @@ export interface Cell {
   x?: number;
   /** Main supplier and its share of imports. */
   t?: [string, number];
+  /** Arms: the share of imports from other or unknown suppliers, when larger than the named supplier's. */
+  u?: number;
   /** Year, or period for arms ("2020–2024"). */
   y?: string;
   /** The main supplier's year, when it comes from a trade source with another year ("2025"). */

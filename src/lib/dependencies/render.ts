@@ -25,6 +25,7 @@ const WHY: Record<NonNullable<Cell['why']>, string> = { p: T.noData, n: T.noRow,
 
 /** A cell's two lines: the value, and under it the main supplier, the share of output or why there is none. */
 export function cellText(grid: Grid, r: ResourceId, c: Cell): [string, string] {
+  if (r === 'arms' && c.t) return [`${iso(grid, c.t[0])} ${formatShare(c.t[1])}`, c.u ? `${T.largestNamed}; ${T.otherUnknown(formatShare(c.u))}` : T.largestNamed];
   if (CONCENTRATION.includes(r)) return c.t ? [`${iso(grid, c.t[0])} ${formatShare(c.t[1])}`, T.topSupplier] : ['–', WHY[c.why ?? 'n']];
   // An old balance ("No recent data") in the past tense, with its year under it.
   const old = Boolean(c.o && c.y);

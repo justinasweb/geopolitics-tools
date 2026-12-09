@@ -68,7 +68,7 @@ const power5 = ['Under 20%', '20–40%', '40–60%', '60–80%', '80% or more'];
 const powerCaveat = 'Shares of the electricity generated inside each country, before trade in electricity. A small system can reach a high share with one large plant. Changes are in percentage points.';
 const armsPeriod = (y: number) => `${y - 4}–${y}`;
 const ictCaveat = 'ICT services are telecom, computer and information services sold to buyers abroad, from balance-of-payments data. They don’t include goods such as phones or chips.';
-const armsCaveat = `Figures are in SIPRI’s trend-indicator value (TIV): ${TIV_NOTE}. It is not money. Deliveries are lumpy, so figures are five-year totals. Small arms, ammunition and transfers to or from groups that are not states are left out.`;
+const armsCaveat = `Figures are in SIPRI’s trend-indicator value (TIV): ${TIV_NOTE}. It is not money. Deliveries are lumpy, so figures are five-year totals. Small arms and ammunition are not counted. Deliveries to or from parties that are not countries (NATO, the UN, armed groups) and from unknown suppliers count in the totals and the world figure but are not shown as countries.`;
 
 /** The exchange points view: where networks meet to swap traffic, as PeeringDB lists them. */
 export const EXCHANGE_TEXT = {

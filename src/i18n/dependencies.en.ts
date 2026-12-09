@@ -55,6 +55,9 @@ export const DEPS_TEXT = {
   ofOutput: (share: string) => `${share} of output`,
   netExporter: 'net exporter',
   topSupplier: 'top supplier',
+  /** Arms: SIPRI also records deliveries from suppliers that are not countries or are unknown. */
+  largestNamed: 'largest named supplier',
+  otherUnknown: (share: string) => `other or unknown suppliers ${share}`,
   /** Where the supplier shares are of narrower imports than the reliance counts (RESOURCE_TEXT importsOf): the cell's
    *  short words after the share, the column's sub-label, the cell's tooltip and the line under the table. */
   scope: {
