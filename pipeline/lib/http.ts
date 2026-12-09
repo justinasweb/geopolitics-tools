@@ -110,7 +110,10 @@ export async function getJson<T = unknown>(http: Http, url: string, opts?: GetOp
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new Error(scrub(`not JSON from ${redact(url)}: ${text.replace(/\s+/g, ' ').slice(0, 120)}`));
+    const message = `not JSON from ${redact(url)}: ${text.replace(/\s+/g, ' ').slice(0, 120)}`;
+    // An HTML or XML page where JSON was asked for is a gateway's or server's error page, like a 5xx; any other
+    // text is a change in the answer's format and stays a real failure.
+    throw text.trimStart().startsWith('<') ? new NetworkError(message) : new Error(scrub(message));
   }
 }
 

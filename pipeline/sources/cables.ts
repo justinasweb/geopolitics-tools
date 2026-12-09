@@ -48,7 +48,7 @@ export function trim(e: Element) {
 export const RETRY = { waits: [30_000, 90_000], maxRetryAfter: 120_000 };
 
 /** Overpass is busy or unreachable: 429, 502, 503, 504, a refused or reset connection, or an HTML/XML error page in place of JSON. */
-const busy = (e: unknown) => e instanceof NetworkError || (e instanceof HttpError && [429, 502, 503, 504].includes(e.status)) || /^not JSON from/.test((e as Error).message);
+const busy = (e: unknown) => e instanceof NetworkError || (e instanceof HttpError && [429, 502, 503, 504].includes(e.status));
 
 const source: Source = {
   id: 'cables',

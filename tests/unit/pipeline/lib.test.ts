@@ -72,11 +72,22 @@ describe('http', () => {
 
   it('names the cause of a network failure and marks it as passing, unlike a client error', async () => {
     const down = (async () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } }); }) as unknown as typeof fetch;
-    const err = await createHttp(down, 0).get('https://x.test/a').catch((e) => e);
+    const err = await createHttp(down, 0).get('https://x.test/a').catch((e: Error) => e) as Error;
     expect(err.message).toBe('fetch failed: ECONNRESET (x.test/a)');
     expect(isTransient(err)).toBe(true);
     const gone = await createHttp(fakeFetch([[/./, () => new Response('', { status: 404 })]]), 0).get('https://x.test/b').catch((e) => e);
     expect(isTransient(gone)).toBe(false);
+  });
+
+  it('counts an HTML or XML page in place of JSON as passing trouble, but not other text that is not JSON', async () => {
+    for (const page of ['<html>maintenance</html>', '  \n<?xml version="1.0"?><html>at capacity</html>']) {
+      const err = await getJson(createHttp(fakeFetch([[/./, () => page]]), 0), 'https://x.test/a').catch((e: Error) => e) as Error;
+      expect(err.message).toMatch(/^not JSON from x\.test\/a/);
+      expect(isTransient(err)).toBe(true);
+    }
+    const changed = await getJson(createHttp(fakeFetch([[/./, () => 'id;name\n1;Peru']]), 0), 'https://x.test/a').catch((e: Error) => e) as Error;
+    expect(changed.message).toMatch(/^not JSON from/);
+    expect(isTransient(changed)).toBe(false);
   });
 
   it('says when a JSON answer is not JSON', async () => {

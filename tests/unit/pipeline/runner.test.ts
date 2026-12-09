@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { Alerter } from '../../../pipeline/lib/alert.ts';
-import { createHttp } from '../../../pipeline/lib/http.ts';
+import { createHttp, getJson } from '../../../pipeline/lib/http.ts';
 import { run, loadState, type Snapshot } from '../../../pipeline/lib/runner.ts';
 import { HOUR, DAY, CheckError, type Source, type FetchResult } from '../../../pipeline/lib/source.ts';
 import type { Stores } from '../../../pipeline/lib/store.ts';
@@ -125,6 +125,17 @@ describe('runner', () => {
     const r = await run({ sources: [bad, good], stores, http, alerter: recorder(), now: hour(1), log: () => {} });
     expect(r.reports.map((x) => x.outcome)).toEqual(['failed', 'changed']);
     expect(r.reports[0].transient).toBe(false);
+  });
+
+  it('records an HTML error page as a failure that may pass on its own, and a changed JSON format as a real one', async () => {
+    const stores = tempStores();
+    const alerts = recorder();
+    const page = createHttp((async () => new Response('<html>server is currently at capacity</html>')) as unknown as typeof fetch, 0);
+    const html = fakeSource('html', () => ({ files: [], rows: 0 }), { fetch: async (ctx) => { await getJson(ctx.http, 'https://x.test/a'); return { files: [], rows: 0 }; } });
+    const format = fakeSource('format', async () => { throw new CheckError('no "rows" field in the answer'); });
+    const r = await run({ sources: [html, format], stores, http: page, alerter: alerts, now: hour(1), log: () => {} });
+    expect(r.reports.map((x) => [x.outcome, x.transient])).toEqual([['failed', true], ['failed', false]]);
+    expect(r.reports[0].detail).toMatch(/not JSON from x\.test\/a/);
   });
 });
 
