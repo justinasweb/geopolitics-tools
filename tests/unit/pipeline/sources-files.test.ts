@@ -3,12 +3,12 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { toCsv, parseCsv } from '../../../pipeline/lib/csv.ts';
 import type { FetchResult } from '../../../pipeline/lib/source.ts';
 import { readXlsx } from '../../../pipeline/lib/xlsx.ts';
 import { listFile, openEntry, unzip } from '../../../pipeline/lib/zip.ts';
-import cables, { trim } from '../../../pipeline/sources/cables.ts';
+import cables, { RETRY, trim } from '../../../pipeline/sources/cables.ts';
 import faostat, { DOMAINS, fixEncoding, m49, pickYear } from '../../../pipeline/sources/faostat.ts';
 import imfWeo from '../../../pipeline/sources/imf-weo.ts';
 import pinksheet, { FILES, findLink, norm } from '../../../pipeline/sources/pinksheet.ts';
@@ -16,7 +16,7 @@ import portwatch from '../../../pipeline/sources/portwatch.ts';
 import ukSanctions from '../../../pipeline/sources/uk-sanctions.ts';
 import M49_ISO3 from '../../../pipeline/reference/m49-iso3.json';
 import { PLACES } from '../../../src/lib/places.ts';
-import { ctxFor, fakeHttp, makeXlsx, makeZip } from './helpers.ts';
+import { ctxFor, fakeHttp, makeXlsx, makeZip, type Route } from './helpers.ts';
 
 const body = (r: FetchResult, name: string) => {
   const f = r.files.find((x) => x.name === name)!;
@@ -96,6 +96,45 @@ describe('uk-sanctions', () => {
 });
 
 describe('cables', () => {
+  beforeEach(() => {
+    RETRY.waits = [0, 0];
+  });
+
+  const mapData = () => [
+    ...Array.from({ length: 320 }, (_, i) => ({ type: 'way', id: i, tags: { communication: 'line', location: 'underwater' }, geometry: [{ lat: 1, lon: 2 }] })),
+    ...Array.from({ length: 20 }, (_, i) => ({ type: 'node', id: 1000 + i, lat: 10, lon: 20, tags: { telecom: 'cable_landing_station' } })),
+  ];
+
+  it('asks the same server again when it is at capacity, before using the mirror', async () => {
+    const calls: string[] = [];
+    let n = 0;
+    const logs: string[] = [];
+    const ctx = { ...ctxFor(fakeHttp([[/overpass-api/, () => (++n === 1 ? new Response('The server is currently at capacity', { status: 502 }) : { elements: mapData() })]], calls)), log: (...a: unknown[]) => void logs.push(String(a[0])) };
+    const r = await cables.fetch(ctx);
+    expect(calls).toHaveLength(2);
+    expect(calls.every((c) => c.includes('overpass-api'))).toBe(true);
+    expect(logs.filter((l) => l.includes('waiting'))).toHaveLength(1);
+    expect(r.rows).toBe(340);
+  });
+
+  it('waits for a Retry-After (capped at 120 s) and gives up on a server after two more tries', async () => {
+    const waits: number[] = [];
+    const real = globalThis.setTimeout;
+    globalThis.setTimeout = ((fn: () => void, ms?: number) => (ms && ms > 5 ? (waits.push(ms), real(fn, 0)) : real(fn, ms))) as typeof setTimeout;
+    RETRY.waits = [30_000, 90_000];
+    try {
+      const calls: string[] = [];
+      const route: Route = [/overpass-api/, () => new Response('busy', { status: 429, headers: { 'Retry-After': '600' } })];
+      const r = await cables.fetch(ctxFor(fakeHttp([route, [/kumi/, () => ({ elements: mapData() })]], calls)));
+      expect(waits).toEqual([120_000, 120_000]);
+      expect(calls.filter((c) => c.includes('overpass-api'))).toHaveLength(3);
+      expect(calls.filter((c) => c.includes('kumi'))).toHaveLength(1);
+      expect(r.rows).toBe(340);
+    } finally {
+      globalThis.setTimeout = real;
+    }
+  });
+
   it('keeps cable ways, relations and landing points with trimmed tags and rounded coordinates', async () => {
     const ways = Array.from({ length: 320 }, (_, i) => ({ type: 'way', id: i, tags: { communication: 'line', location: 'underwater', name: `Cable ${i}`, note: 'x' }, geometry: [{ lat: 1.23456, lon: 2.34567 }, null] }));
     const nodes = [

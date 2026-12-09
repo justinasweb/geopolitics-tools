@@ -45,10 +45,20 @@ export const redact = (url: string) => {
 
 export class HttpError extends Error {
   status: number;
-  constructor(status: number, url: string, detail = '') {
+  /** Milliseconds the server asked us to wait (Retry-After), if it did. */
+  retryAfter?: number;
+  constructor(status: number, url: string, detail = '', retryAfter?: number) {
     super(scrub(`HTTP ${status} from ${redact(url)}${detail ? `: ${detail}` : ''}`));
     this.status = status;
+    this.retryAfter = retryAfter;
   }
+}
+
+/** A Retry-After header (seconds or an HTTP date) in milliseconds; undefined when absent or unreadable. */
+export function retryAfterMs(value: string | null, now = Date.now()): number | undefined {
+  if (!value) return undefined;
+  const ms = /^\d+$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - now;
+  return Number.isFinite(ms) ? Math.max(0, ms) : undefined;
 }
 
 /** A failure that says nothing about our code or the data: the network, a timeout, a server error. */
@@ -78,7 +88,7 @@ export function createHttp(fetchImpl: typeof fetch = fetch, retryDelay = 2000): 
           });
           if (res.ok) return res;
           const text = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 160);
-          last = new HttpError(res.status, url, text);
+          last = new HttpError(res.status, url, text, retryAfterMs(res.headers.get('retry-after')));
           // Client errors will not fix themselves; 429 might, after a pause.
           if (res.status >= 400 && res.status < 500 && res.status !== 429) break;
         } catch (e) {
