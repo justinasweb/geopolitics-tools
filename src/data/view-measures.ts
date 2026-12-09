@@ -54,7 +54,12 @@ const chipsIn = (c: 'chips' | 'equipment') => (raw: Raw): Series => {
 const fiveYears = (side: 'from' | 'to') => (raw: Raw): Series => {
   const a = arms(raw);
   const out: Series = {};
-  for (const end of periodEnds(a.years)) for (const [id, v] of Object.entries(totalsBy(windowAll(a, end), side))) put(out, id, end, v);
+  const covered = side === 'from' ? a.exporters : a.importers;
+  for (const end of periodEnds(a.years)) {
+    // Every country SIPRI lists on this side has a figure for every period: 0 where nothing was delivered.
+    for (const id of covered) put(out, id, end, 0);
+    for (const [id, v] of Object.entries(totalsBy(windowAll(a, end), side))) put(out, id, end, v);
+  }
   return out;
 };
 
@@ -103,8 +108,8 @@ export const VIEW_MEASURES: Record<string, ViewMeasure> = {
   lendindustry: { id: 'lendindustry', group: 'influence', source: 'aiddata', format: money, scale: 'log', static: true, load: lent('industry') },
   lendbanking: { id: 'lendbanking', group: 'influence', source: 'aiddata', format: money, scale: 'log', static: true, load: lent('banking') },
   lendother: { id: 'lendother', group: 'influence', source: 'aiddata', format: money, scale: 'log', static: true, load: lent('other') },
-  armsexp5: { id: 'armsexp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true }, scale: 'log', load: fiveYears('from') },
-  armsimp5: { id: 'armsimp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true }, scale: 'log', load: fiveYears('to') },
+  armsexp5: { id: 'armsexp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true, words: { zero: 'No deliveries identified', under: 'Under 0.5 million TIV' } }, scale: 'log', load: fiveYears('from') },
+  armsimp5: { id: 'armsimp5', group: 'security', source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true, words: { zero: 'No deliveries identified', under: 'Under 0.5 million TIV' } }, scale: 'log', load: fiveYears('to') },
   sanctionsus: { id: 'sanctionsus', group: 'influence', source: 'csl', format: { kind: 'count' }, scale: 'log', static: true, load: onList('US') },
   sanctionseu: { id: 'sanctionseu', group: 'influence', source: 'eu-sanctions', format: { kind: 'count' }, scale: 'log', static: true, load: onList('EU') },
   // Electricity from gas and from nuclear, as shares of generation (Ember); coal, low-carbon and wind and solar are registry measures.

@@ -156,7 +156,7 @@ const description = indicatorDescription(id);
       {classes && (
         <figure class="gt-indmap">
           <div class="gt-indmap__box"><StaticMap label={T.mapLabel(label, m.year)} classes={classes} /></div>
-          <MapLegend title={ind.static ? label : T.mapTitle(text.short ?? label, m.year)} scale="seq" ticks={ticks} nodataLabel={text.uncovered} />
+          <MapLegend title={ind.static ? label : T.mapTitle(text.short ?? label, m.year)} scale="seq" ticks={ticks} nodataLabel={text.uncovered} zeroLabel={arms ? ARMS_TEXT.noDeliveriesLegend : undefined} />
         </figure>
       )}
       <Notice>

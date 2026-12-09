@@ -337,4 +337,26 @@ describe('arms transfers', () => {
     expect(html).toMatch(/<button class="gt-btn gt-btn--quiet" type="button" data-panel-close>Back to the world<\/button>/);
     expect(countryPanelHtml(f, f.data.length - 1, 'USA', true)).toContain('data-panel-close>Back to the world</button>');
   });
+
+  it('keeps "No identified deliveries" apart from "not listed" in the legends, annual and five-year', async () => {
+    const L = await import('../../src/lib/map/layers.ts');
+    const { legendHtml } = await import('../../src/scripts/map/legend.ts');
+    const { experimental_AstroContainer: AstroContainer } = await import('astro/container');
+    const IndicatorPage = (await import('../../src/templates/IndicatorPage.astro')).default;
+    const f = L.layerFile('arms-armsexp5');
+    expect(f.missing.zero).toBe('No identified deliveries');
+    expect(f.missing.none).not.toBe(f.missing.zero);
+    // A country SIPRI lists as a supplier with nothing delivered in the period is on the map with a 0 in words.
+    const imp = L.layerFile('arms-armsimp5');
+    const entries = [f, imp].flatMap((x) => x.data.flatMap((d) => Object.values(d.v).map((e) => e[1])));
+    expect(entries).toContain('No deliveries identified');
+    expect(legendHtml(f, f.data.length - 1)).toContain('gt-sw--zero');
+    const c = await AstroContainer.create({ astroConfig: { site: 'https://geopolitics.tools' } as never });
+    const page = await c.renderToString(IndicatorPage, { props: { id: 'armsexp' } });
+    expect(page).toContain('gt-sw gt-sw--zero');
+    expect(page).toContain('No identified deliveries');
+    // The annual legend is the year's, the five-year one the period's.
+    expect(page).toMatch(/Arms exports, \d{4}/);
+    expect(f.data.at(-1)!.legend).toMatch(/\d{4}–\d{4}/);
+  });
 });

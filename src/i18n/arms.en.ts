@@ -32,6 +32,8 @@ export const ARMS_TEXT = {
   largest: 'Largest flows',
   largestCaption: (n: number, period: string) => `The ${n} largest flows of major arms from one country to another, ${period}, in millions of SIPRI’s trend-indicator value (TIV): ${TIV_NOTE}.`,
   tivLine: TIV_LINE,
+  /** A legend entry for countries SIPRI lists with nothing delivered, apart from "not listed". */
+  noDeliveriesLegend: 'No identified deliveries',
   /** Headings and source lines name what the period counts: the years of delivery. */
   deliveries: (period: string) => `${period} deliveries`,
   /** The annual ranking: one calendar year of deliveries, or a range of years. */

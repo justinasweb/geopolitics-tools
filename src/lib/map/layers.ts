@@ -282,7 +282,7 @@ function indicatorLayer(p: ViewPage): LayerFile {
   }
   return {
     id: `${p.family.id}-${p.id}`, ...(p.layer.span ? { span: p.layer.span } : {}), name: p.text.title, scale: p.layer.scale, years: p.years, year: p.year, ticks: p.ticks, ends: p.text.ends,
-    missing: { none: p.text.none ?? VIEW_TEXT[p.family.id].none ?? W.noData, ...(unreported ? { withheld: unreported.label } : {}), ...(p.family.id === 'food-crises' ? { partial: HUNGER_TEXT.partialLegend } : {}) }, source: creditOf(p), ...(p.layer.neutral ? { unranked: true, caveat: p.text.caveat } : {}),
+    missing: { none: p.text.none ?? VIEW_TEXT[p.family.id].none ?? W.noData, ...(unreported ? { withheld: unreported.label } : {}), ...(p.family.id === 'food-crises' ? { partial: HUNGER_TEXT.partialLegend } : {}), ...(p.family.id === 'arms' ? { zero: ARMS_TEXT.noDeliveriesLegend } : {}) }, source: creditOf(p), ...(p.layer.neutral ? { unranked: true, caveat: p.text.caveat } : {}),
     text: {
       ...(c.words as LayerFile['text']),
       kicker: `${p.text.title} · {year}`, measure: p.text.measure, shareLabel: p.text.figureLabel, none: p.text.noneIn?.('{year}') ?? W.notListed(0).replace('0', '{year}'),
