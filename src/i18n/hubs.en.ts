@@ -31,6 +31,14 @@ export const HUB_TEXT = {
   /** The stated rule for which countries are listed: there is no traffic data to rank by. */
   countryRule: 'The United States, China and Russia, then the countries ranked first on most of this topic’s maps of world shares, volumes and counts.',
   firstOn: (maps: string) => `First on ${maps}`,
+  /** A map named with the period its figures cover. */
+  mapIn: (name: string, period: string) => `${name}, ${period}`,
+  /** Maps that say their lead in their own words, not "First on …" (a five-year total is not a year's ranking). */
+  leadWords: {
+    'arms-armsimp5': (period: string) => `Largest recipient of major arms, ${period}`,
+    'arms-armsexp5': (period: string) => `Largest supplier of major arms, ${period}`,
+  } as Record<string, (period: string) => string>,
+  isLead: (text: string) => /^Largest (recipient|supplier) of major arms/.test(text),
   topThree: (n: number) => `In the top three on ${n} of this topic’s maps`,
   allCountries: 'All countries',
   rankings: 'Indicator rankings',

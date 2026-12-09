@@ -80,8 +80,20 @@ describe('topic hubs', async () => {
     expect(m.countries.length).toBeLessThanOrEqual(10);
     const dossiers = m.countries.filter((c) => DOSSIERS.includes(c.id)).map((c) => c.id);
     expect(m.countries.slice(0, dossiers.length).map((c) => c.id)).toEqual(dossiers);
-    for (const c of m.countries.slice(dossiers.length)) expect(c.what).toMatch(/^First on /);
+    for (const c of m.countries.slice(dossiers.length)) expect(c.what).toMatch(/^(First on |Largest )/);
     for (const c of m.countries) expect(R.live(`country:${c.id}`)?.path).toBe(c.href);
+  });
+
+  it('names the period behind a lead on the Security hub: five-year arms totals are not a year’s ranking', () => {
+    const sec = hubModel('security')!;
+    const what = sec.countries.map((c) => c.what).join(' | ');
+    expect(what).not.toMatch(/First on Arms imports(?! ,)(?!,)/);
+    const imp = layerFile('arms-armsimp5');
+    const period = imp.data[imp.years.indexOf(imp.year)].label!;
+    const lead = sec.countries.find((c) => c.id === imp.data[imp.years.indexOf(imp.year)].order[0]);
+    if (lead) expect(lead.what).toContain(`Largest recipient of major arms, ${period}`);
+    // Every map named in a "First on" carries its period.
+    for (const c of sec.countries) for (const part of c.what.split('; ').filter((x) => x.startsWith('First on'))) expect(part).toMatch(/\d{4}|[A-Z][a-z]{2} \d{4}/);
   });
 
   it('ranks only the indicator groups of the topic', () => {
