@@ -3,7 +3,7 @@
 // slider compares like with like), and the template sentences. The page template, the map layer files and the
 // share images all read this, so a figure is computed once.
 import { DIV_EDGES, VIEW_FAMILIES, type ViewFamily, type ViewLayer } from '../data/views.ts';
-import type { Format, Loaded } from '../data/indicators.ts';
+import { isUnderHalf, type Format, type Loaded } from '../data/indicators.ts';
 import { emissions } from '../adapters/owid.ts';
 import { displacement } from '../adapters/unhcr.ts';
 import { NOT_REPORTED_TEXT, PARTS_TEXT, PLACE_NOTES, VIEW_TEXT, VIEWS_TEXT as W, type LayerText } from '../i18n/views.en.ts';
@@ -62,13 +62,14 @@ const nameOf = (id: string) => place(id)?.name ?? id;
 export const shareOf = (v: number, world: number | null) => (!world ? null : v > 0 && v / world < 0.0005 ? SHARE_SMALL : formatValue(v / world, { kind: 'share' }));
 
 /** A value as the layer writes it; diverging values carry their sign ("+12%", "−8%"). */
-export function valueText(p: ViewPage, v: number): string {
+export function valueText(p: ViewPage, v: number, id?: string, year?: number): string {
+  if (v === 0 && id !== undefined && year !== undefined && p.format.kind === 'number' && p.format.words && isUnderHalf(p.loaded.indicator, id, year)) return p.format.words.under;
   const s = formatValue(v, p.format);
   return p.layer.scale === 'div' && v > 0 ? `+${s}` : s;
 }
 
 /** A value as a table cell writes it: without a unit that the column heading gives (`headUnit`). */
-export const cellText = (p: ViewPage, v: number): string => (p.format.kind === 'number' && p.format.headUnit ? formatValue(v, bare(p.format)) : valueText(p, v));
+export const cellText = (p: ViewPage, v: number, id?: string, year?: number): string => (p.format.kind === 'number' && p.format.headUnit && v !== 0 ? formatValue(v, bare(p.format)) : valueText(p, v, id, year));
 
 /** The colour class of a value: 1–5 sequential; 1–7 diverging, 1 at the "consumes more" end. */
 export function classFor(p: ViewPage, v: number): number {
@@ -132,7 +133,8 @@ function viewMeasure(id: string): Loaded | null {
   if (!d) return null;
   const fetched = Number(refreshed([d.source].flat()[0])?.slice(0, 4));
   const values = tryLoad((raw) => d.load(raw, fetched));
-  return values && Object.keys(values).length ? { indicator: { ...d, load: undefined }, values, years: yearsOf(values) } : null;
+  const underHalfBy = d.underHalf ? tryLoad((raw) => d.underHalf!(raw)) ?? undefined : undefined;
+  return values && Object.keys(values).length ? { indicator: { ...d, load: undefined, underHalfBy }, values, years: yearsOf(values) } : null;
 }
 
 function buildPage(family: ViewFamily, layer: ViewLayer): ViewPage | null {

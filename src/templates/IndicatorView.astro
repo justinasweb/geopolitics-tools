@@ -255,9 +255,9 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
             {t.rows.map(({ r, q, ch, diff, broken, parts }) => (
               <tr data-place={r.id}>
                 <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{t.noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#${t.noteId(t.noteNo(r.id))}`} aria-label={`${W.notes} ${t.noteNo(r.id)}`}>{t.noteNo(r.id)}</a></sup>}</th>
-                <td class="n" data-v={r.value}>{cellText(p, r.value)}{labelled(labelsOf(r.id, t.yr)) && <FigureLabels {...labelsOf(r.id, t.yr)!} block />}</td>
+                <td class="n" data-v={r.value}>{cellText(p, r.value, r.id, t.yr)}{labelled(labelsOf(r.id, t.yr)) && <FigureLabels {...labelsOf(r.id, t.yr)!} block />}</td>
                 {p.layer.sums && <td class="n" data-v={t.Y.world ? r.value / t.Y.world : ''}>{shareOf(r.value, t.Y.world) ?? '–'}</td>}
-                {t.prev && (q ? <td class="n" data-v={q.value}>{cellText(p, q.value)}</td> : <td class="n gt-na" data-v="">–</td>)}
+                {t.prev && (q ? <td class="n" data-v={q.value}>{cellText(p, q.value, r.id, t.prev.year)}</td> : <td class="n gt-na" data-v="">–</td>)}
                 {t.prev && !div && (broken ? <td class="n gt-muted" style="white-space:normal;min-width:6em" data-v="">{HG.coverageChanged}</td> : ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={flat(p, ch) ? 'flat' : ch > 0 ? 'up' : 'down'} />{diff ?? pct(ch)}</span></td>)}
                 {t.hasParts && (parts ? [parts.refugees, parts.asylum, parts.oip].map((v) => <td class="n" data-v={v}>{count(v)}</td>) : [0, 1, 2].map(() => <td class="n gt-na" data-v="">–</td>))}
               </tr>

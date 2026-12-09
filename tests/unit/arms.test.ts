@@ -5,6 +5,7 @@ import { INDICATORS, isUnderHalf, type Loaded } from '../../src/data/indicators.
 import { formatValue } from '../../src/lib/format.ts';
 import { textAt } from '../../src/lib/indicator.ts';
 import { ranking } from '../../src/lib/stats.ts';
+import { fiveYearsUnder } from '../../src/data/view-measures.ts';
 import { groupOf, periodEnds, supplierMix, totalsBy, windowAll, windowPairs, worldTotal } from '../../src/lib/arms.ts';
 
 // The arms views: five-year totals from SIPRI's Import/Export values download.
@@ -358,5 +359,34 @@ describe('arms transfers', () => {
     // The annual legend is the year's, the five-year one the period's.
     expect(page).toMatch(/Arms exports, \d{4}/);
     expect(f.data.at(-1)!.legend).toMatch(/\d{4}–\d{4}/);
+  });
+
+  it('marks a five-year total of 0 as under 0.5 when any year in it was a printed 0', () => {
+    // Jordan: printed 0 in 2022, blank otherwise → under 0.5 over 2021–2025. Croatia: blank throughout → none. Pakistan: a delivery too.
+    const table = 'Supplier,Recipient,2020,2021,2022,2023,2024,2025,Total\nJordan,Pakistan,,,0,,,,0\nCroatia,Ukraine,,,,,,,\n'
+      + 'United States,Pakistan,5,5,5,5,5,5,30\nFrance,Ukraine,,,0,,,3,3\n';
+    const raw = { text: () => table } as never;
+    const under = fiveYearsUnder('from')(raw);
+    expect(under.JOR).toEqual({ 2024: 1, 2025: 1 }); // both periods that contain 2022
+    expect(under.HRV).toBeUndefined();
+    expect(under.FRA).toEqual({ 2024: 1 }); // 2021–2025 has a real delivery (3) beside the printed 0, so only the earlier period is "under"
+    expect(under.USA).toBeUndefined();
+    // On the page: the map's entry and the table cell say so, with the value still 0.
+    const ind = { ...INDICATORS.armsexp, underHalfBy: under };
+    expect(isUnderHalf(ind, 'JOR', 2025)).toBe(true);
+  });
+
+  it('reads "Under 0.5 million TIV" for such a period on the map and in the table, and "No deliveries identified" otherwise', () => {
+    const exp = V.viewPage('armsexp5')!;
+    const ind = exp.loaded.indicator;
+    ind.underHalfBy = { ...ind.underHalfBy, JOR: { [exp.year]: 1 } };
+    exp.loaded.values.JOR = { ...exp.loaded.values.JOR, [exp.year]: 0 };
+    try {
+      expect(V.valueText(exp, 0, 'JOR', exp.year)).toBe('Under 0.5 million TIV');
+      expect(V.valueText(exp, 0, 'HRV', exp.year)).toBe('No deliveries identified');
+      expect(V.cellText(exp, 0, 'JOR', exp.year)).toBe('Under 0.5 million TIV');
+    } finally {
+      delete ind.underHalfBy!.JOR;
+    }
   });
 });
