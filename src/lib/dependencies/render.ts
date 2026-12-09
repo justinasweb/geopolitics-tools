@@ -2,6 +2,7 @@
 // the page reads without scripts, and the browser script, which redraws as the reader changes them. Every cell
 // writes its value, so the tint and bar are never the only cue.
 import { DEPS_TEXT as T } from '../../i18n/dependencies.en.ts';
+import { ARMS_TEXT } from '../../i18n/arms.en.ts';
 import { DEP_TEXT, onSupply } from '../../i18n/pages.en.ts';
 import { formatShare } from '../format.ts';
 import { esc } from '../explorer/render.ts';
@@ -25,6 +26,7 @@ const WHY: Record<NonNullable<Cell['why']>, string> = { p: T.noData, n: T.noRow,
 
 /** A cell's two lines: the value, and under it the main supplier, the share of output or why there is none. */
 export function cellText(grid: Grid, r: ResourceId, c: Cell): [string, string] {
+  if (r === 'arms' && c.t) return [`${iso(grid, c.t[0])} ${formatShare(c.t[1])}`, c.u ? `${T.largestNamed}; ${T.otherUnknown(formatShare(c.u))}` : T.largestNamed];
   if (CONCENTRATION.includes(r)) return c.t ? [`${iso(grid, c.t[0])} ${formatShare(c.t[1])}`, T.topSupplier] : ['–', WHY[c.why ?? 'n']];
   // An old balance ("No recent data") in the past tense, with its year under it.
   const old = Boolean(c.o && c.y);
@@ -155,7 +157,7 @@ export function tableHtml(s: State, grid: Grid): string {
   const found = foundRow(grid, rows.map((r) => r.id), s.find);
   const sortAttr = (k: string) => (s.sort === k ? ` aria-sort="${s.dir === 'asc' ? 'ascending' : 'descending'}"` : '');
   const head = `<th scope="col"${sortAttr('country')}><button type="button" data-d-sort="country">${esc(T.country)}${ICON.sort}</button></th>`
-    + grid.resources.map((r) => `<th scope="col"${sortAttr(r.id)}><button type="button" data-d-sort="${r.id}">${esc(r.label)}${ICON.sort}</button>${T.scope[r.id] ? `<small class="gt-dgtbl__sub">${esc(T.scope[r.id].head)}</small>` : ''}</th>`).join('');
+    + grid.resources.map((r) => `<th scope="col"${sortAttr(r.id)}><button type="button" data-d-sort="${r.id}">${esc(r.label)}${ICON.sort}</button>${T.scope[r.id] ? `<small class="gt-dgtbl__sub">${esc(T.scope[r.id].head)}</small>` : r.period ? `<small class="gt-dgtbl__sub">${esc(ARMS_TEXT.deliveries(r.period))}</small>` : ''}</th>`).join('');
   const body = rows.map((row) => `<tr data-id="${row.id}"${row.id === found ? ' class="is-found"' : ''}><th scope="row">${nameHtml(grid, row.id)}</th>`
     + RESOURCE_IDS.map((r, i) => cellHtml(grid, r, row.cells[i], 'td', row.id)).join('') + '</tr>').join('');
   const caption = T.caption(grid.years, s.sort === 'country' ? T.country.toLowerCase() : label(grid, s.sort).toLowerCase(), s.dir === 'asc' && s.sort !== 'country');
@@ -181,7 +183,7 @@ export function phoneHtml(s: State, grid: Grid): string {
     const row = rows.find((r) => r.id === id)!;
     const p = grid.places[id];
     const pick = select('dp-c', T.country, 'c', byName.map((r): [string, string] => [r.id, grid.places[r.id]?.n ?? r.id]), id, true);
-    const list = RESOURCE_IDS.map((r, i) => `<li class="gt-dgcard__r"><span class="gt-dgcard__c">${esc(grid.resources[i].label)}</span>${cellHtml(grid, r, row.cells[i], 'span', row.id)}</li>`).join('');
+    const list = RESOURCE_IDS.map((r, i) => `<li class="gt-dgcard__r"><span class="gt-dgcard__c">${esc(grid.resources[i].label)}${grid.resources[i].period ? ` <small>${esc(ARMS_TEXT.deliveries(grid.resources[i].period!))}</small>` : ''}</span>${cellHtml(grid, r, row.cells[i], 'span', row.id)}</li>`).join('');
     const link = p?.h ? `<a class="gt-cpsec__link" href="${esc(p.h)}">${esc(T.countryPage(p.n))} <span aria-hidden="true">→</span></a>` : '';
     const note = scopeNotes(grid) ? `<p class="gt-caption">${esc(scopeNotes(grid))}</p>` : '';
     return `${seg}${bloc}${pick}<article class="gt-dgcard"><h3 class="gt-h3">${esc(p?.n ?? id)}</h3><ul>${list}</ul>${note}${link}</article>`;

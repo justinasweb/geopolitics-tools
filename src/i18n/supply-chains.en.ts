@@ -16,7 +16,7 @@ export const CHAIN_TEXT: Record<string, { short: string; noun: string; kind: Cha
   soy: { short: 'Mt', noun: 'soybeans', kind: 'trade', amount: 'Volume', unit: 'million tonnes' },
   potash: { short: 'Mt', noun: 'potash', kind: 'trade', amount: 'Volume', unit: 'million tonnes of product' },
   phosphate: { short: 'Mt', noun: 'phosphate', kind: 'trade', amount: 'Volume', unit: 'million tonnes of product' },
-  arms: { short: 'TIV m', noun: 'major arms', kind: 'arms', amount: 'TIV', unit: 'million trend-indicator values (TIV)' },
+  arms: { short: 'million TIV', noun: 'major arms', kind: 'arms', amount: 'TIV', unit: 'million trend-indicator values (TIV)' },
   chips: { short: 'US$ bn', noun: 'integrated circuits', kind: 'trade', amount: 'Value', unit: 'billion US dollars' },
   refugees: { short: 'people', noun: 'refugees', kind: 'refugees', amount: 'People', unit: 'people' },
 };

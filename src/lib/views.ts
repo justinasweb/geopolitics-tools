@@ -3,13 +3,14 @@
 // slider compares like with like), and the template sentences. The page template, the map layer files and the
 // share images all read this, so a figure is computed once.
 import { DIV_EDGES, VIEW_FAMILIES, type ViewFamily, type ViewLayer } from '../data/views.ts';
-import type { Format, Loaded } from '../data/indicators.ts';
+import { isUnderHalf, type Format, type Loaded } from '../data/indicators.ts';
 import { emissions } from '../adapters/owid.ts';
 import { displacement } from '../adapters/unhcr.ts';
 import { NOT_REPORTED_TEXT, PARTS_TEXT, PLACE_NOTES, VIEW_TEXT, VIEWS_TEXT as W, type LayerText } from '../i18n/views.en.ts';
 import { NOT_REPORTED, type NotReported } from '../data/not-reported.ts';
 import { INDICATOR_TEXT } from '../i18n/en.ts';
 import { ANSWER, SOURCE_NOTE, inSentence } from '../i18n/pages.en.ts';
+import { armsWorld } from './arms.ts';
 import { creditName, indicator, refreshed, shared, tryLoad } from './data.ts';
 import { asOfDate } from './as-of.ts';
 import { VIEW_MEASURES } from '../data/view-measures.ts';
@@ -20,7 +21,7 @@ import { analysisIn, analysisNote, coverageChangedAt, coverageNote } from './hun
 import { cyberData, undated, yearSplit, yearTotal } from './cyber.ts';
 import { CYBER_TEXT } from '../i18n/cyber.en.ts';
 import { POWER_TEXT } from '../i18n/electricity.en.ts';
-import { edgeTexts, formatValue, SHARE_SMALL } from './format.ts';
+import { bare, edgeTexts, formatValue, SHARE_SMALL } from './format.ts';
 import { seqSteps } from './map/steps.ts';
 import { place } from './places.ts';
 import { breaks, classOf, counts, defaultYear, ranking, type Row } from './stats.ts';
@@ -61,10 +62,14 @@ const nameOf = (id: string) => place(id)?.name ?? id;
 export const shareOf = (v: number, world: number | null) => (!world ? null : v > 0 && v / world < 0.0005 ? SHARE_SMALL : formatValue(v / world, { kind: 'share' }));
 
 /** A value as the layer writes it; diverging values carry their sign ("+12%", "−8%"). */
-export function valueText(p: ViewPage, v: number): string {
+export function valueText(p: ViewPage, v: number, id?: string, year?: number): string {
+  if (v === 0 && id !== undefined && year !== undefined && p.format.kind === 'number' && p.format.words && isUnderHalf(p.loaded.indicator, id, year)) return p.format.words.under;
   const s = formatValue(v, p.format);
   return p.layer.scale === 'div' && v > 0 ? `+${s}` : s;
 }
+
+/** A value as a table cell writes it: without a unit that the column heading gives (`headUnit`). */
+export const cellText = (p: ViewPage, v: number, id?: string, year?: number): string => (p.format.kind === 'number' && p.format.headUnit && v !== 0 ? formatValue(v, bare(p.format)) : valueText(p, v, id, year));
 
 /** The colour class of a value: 1–5 sequential; 1–7 diverging, 1 at the "consumes more" end. */
 export function classFor(p: ViewPage, v: number): number {
@@ -113,6 +118,9 @@ function worldOf(layer: ViewLayer, year: number, rows: Row[]): { world: number |
   // Cyber incidents: every incident EuRepoC coded as starting in the year, counted once however many countries it affected.
   const cyber = layer.indicator === 'cyber' ? cyberData() : null;
   if (cyber) return { world: yearTotal(cyber, year), worldOwn: true };
+  // Arms: everything SIPRI lists as delivered in the period, including to and from parties that are not countries.
+  const armsTotal = layer.indicator === 'armsexp5' || layer.indicator === 'armsimp5' ? armsWorld(year) : null;
+  if (armsTotal !== null) return { world: armsTotal, worldOwn: true };
   const power = worldShare(layer.indicator, year);
   if (power) return { world: power.value, worldOwn: power.own };
   if (layer.sums) return { world: rows.reduce((s, r) => s + r.value, 0), worldOwn: false };
@@ -125,7 +133,8 @@ function viewMeasure(id: string): Loaded | null {
   if (!d) return null;
   const fetched = Number(refreshed([d.source].flat()[0])?.slice(0, 4));
   const values = tryLoad((raw) => d.load(raw, fetched));
-  return values && Object.keys(values).length ? { indicator: { ...d, load: undefined }, values, years: yearsOf(values) } : null;
+  const underHalfBy = d.underHalf ? tryLoad((raw) => d.underHalf!(raw)) ?? undefined : undefined;
+  return values && Object.keys(values).length ? { indicator: { ...d, load: undefined, underHalfBy }, values, years: yearsOf(values) } : null;
 }
 
 function buildPage(family: ViewFamily, layer: ViewLayer): ViewPage | null {

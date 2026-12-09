@@ -32,6 +32,8 @@ export interface Cell {
   x?: number;
   /** Main supplier and its share of imports. */
   t?: [string, number];
+  /** Arms: the share of imports from other or unknown suppliers, when larger than the named supplier's. */
+  u?: number;
   /** Year, or period for arms ("2020–2024"). */
   y?: string;
   /** The main supplier's year, when it comes from a trade source with another year ("2025"). */
@@ -72,6 +74,8 @@ export interface ResourceMeta {
   /** The shares (of use, of output) may be downloaded; the supplier shares may be downloaded. */
   csv: boolean;
   csvTop: boolean;
+  /** Arms: the delivery period every cell covers ("2021–2025"), written under the column heading. */
+  period?: string;
 }
 
 export interface Grid {

@@ -238,14 +238,19 @@ function countriesOf(families: string[]): HubCountry[] {
     const y = f.data[Math.max(0, f.years.indexOf(f.year))];
     // First only when ahead: a figure the next place shares (100% low-carbon) names no one first.
     const lead = y.order[0];
-    if (lead && y.v[lead]?.[1] !== y.v[y.order[1]]?.[1]) first.set(lead, [...(first.get(lead) ?? []), f.name]);
+    // Each map is named with the period its figures cover ("Arms imports, 2021–2025"), as they differ: a five-year total, a month.
+    const period = (y as { label?: string }).label ?? String(f.year);
+    if (lead && y.v[lead]?.[1] !== y.v[y.order[1]]?.[1]) first.set(lead, [...(first.get(lead) ?? []), H.leadWords[d.id]?.(period) ?? H.mapIn(f.name, period)]);
     for (const id of y.order.slice(0, 3)) top3.set(id, (top3.get(id) ?? 0) + 1);
   }
   const what = (id: string) => {
     const maps = first.get(id) ?? [];
     if (maps.length) {
-      const named = maps.slice(0, 2).map((m, i) => (i === 0 ? m : inLine(m)));
-      return H.firstOn(list(maps.length > 2 ? [...named, H.more(maps.length - 2)] : named));
+      // Maps with their own words for the lead ("Largest recipient of major arms, 2021–2025") say them as they are.
+      const own = maps.filter((m) => H.isLead(m));
+      const rest = maps.filter((m) => !H.isLead(m));
+      const named = rest.slice(0, 2).map((m, i) => (i === 0 ? m : inLine(m)));
+      return [...own, ...(rest.length ? [H.firstOn(list(rest.length > 2 ? [...named, H.more(rest.length - 2)] : named))] : [])].join('; ');
     }
     return top3.get(id) ? H.topThree(top3.get(id)!) : '';
   };

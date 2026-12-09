@@ -26,7 +26,7 @@ import ComparePicker from '../components/ComparePicker.astro';
 import '../styles/atlas/country.css';
 import '../styles/atlas/bars.css';
 import { INDICATORS, type Format } from '../data/indicators';
-import { areaFor, labelsAt, tagsAt } from '../lib/indicator';
+import { areaFor, labelsAt, tagsAt, textAt } from '../lib/indicator';
 import AreaTag from '../components/AreaTag.astro';
 import FigureLabels from '../components/FigureLabels.astro';
 import { INDICATOR_TEXT, SOURCE_TEXT } from '../i18n/en';
@@ -475,7 +475,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                   // A calendar year, said in the label; the map by month where the country has events.
                   ? { v: CONFLICT_TEXT.annualRow(f.year), href: indicatorHref(f.id), also: conflictMap ? { href: conflictMap, label: CONFLICT_TEXT.byMonthLink } : undefined }
                   : { v: INDICATOR_TEXT[f.id].label, href: indicatorHref(f.id) },
-                { v: f.value, text: formatValue(f.value, INDICATORS[f.id].format), status: tagsOf(f)[0], tags: tagsOf(f).slice(1), area: areaFor(INDICATORS[f.id], p.id, f.year), of: [labelsAt(INDICATORS[f.id], p.id, f.year).period, labelsAt(INDICATORS[f.id], p.id, f.year).of].filter(Boolean).join(', ') || null, fn: fnOf(f) },
+                { v: f.value, text: textAt(INDICATORS[f.id], p.id, f.year, f.value), status: tagsOf(f)[0], tags: tagsOf(f).slice(1), area: areaFor(INDICATORS[f.id], p.id, f.year), of: [labelsAt(INDICATORS[f.id], p.id, f.year).period, labelsAt(INDICATORS[f.id], p.id, f.year).of].filter(Boolean).join(', ') || null, fn: fnOf(f) },
                 { v: f.year, text: yearOrAsOf(f.id, f.year) },
                 f.of > 1 && f.rank > 0 ? { v: f.rank, text: `${ordinal(f.rank)} of ${f.of}` } : null,
                 short(f.source),

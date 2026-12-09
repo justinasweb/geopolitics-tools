@@ -47,6 +47,9 @@ export interface DepRow {
   tag?: DepTag;
   /** Arms and chips: the main supplier and its share of imports. */
   main?: { id: string; share: number };
+  /** Arms: the share of imports from suppliers that are not countries or are unknown, when it is larger than the main
+   *  (largest named) supplier's: SIPRI records Libya's imports mostly from unknown suppliers. */
+  unknown?: number;
   /** Food, fuel and fertiliser importers: the main supplier and its share of imports, from the trade flows. */
   top?: { id: string; share: number };
   /** Main suppliers, or buyers for an exporter. */
@@ -242,7 +245,9 @@ function concentration(resource: Resource, id: string): DepRow {
   // Deliveries from suppliers that are not a country count in the total, never as a supplier shown.
   const named = ins.filter((p) => p.from !== OTHER_SUPPLIER);
   if (!named.length) return { ...base, state: 'none', period: f.period };
-  return { ...base, state: 'ok', period: f.period, main: { id: named[0].from, share: named[0].amount / total }, partners: named.slice(0, 3).map((p) => p.from) };
+  const share = named[0].amount / total;
+  const unknown = (total - named.reduce((s, p) => s + p.amount, 0)) / total;
+  return { ...base, state: 'ok', period: f.period, main: { id: named[0].from, share }, ...(unknown > share ? { unknown } : {}), partners: named.slice(0, 3).map((p) => p.from) };
 }
 
 /** The tool and the country tables have something to show: the food or the fuel balances are in the snapshot. */

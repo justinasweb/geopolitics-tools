@@ -169,7 +169,7 @@ export function countryPanelHtml(f: LayerFile, yearIndex: number, id: string, op
   const sheet = !!o.sheet;
   const y = f.data[yearIndex];
   // Periods count different alert levels, so a shorter one is no "before" to compare with.
-  const prev = yearIndex > 0 && f.axis !== 'days' ? f.data[yearIndex - 1] : null;
+  const prev = yearIndex >= (f.span ?? 1) && f.axis !== 'days' ? f.data[yearIndex - (f.span ?? 1)] : null;
   const e = y.v[id];
   const name = nameOf(f, id, y);
   const t = textAt(f, y);
@@ -199,7 +199,8 @@ export function countryPanelHtml(f: LayerFile, yearIndex: number, id: string, op
   for (const n of [f.notes[id], y.notes?.[id]]) if (n) body.push(`<div class="gt-notice gt-notice--inline" role="note">${INFO}<div class="gt-notice__body"><p>${esc(n)}</p></div></div>`);
   if (f.caveat) body.splice(o.after ? 2 : 1, 0, `<div class="gt-notice gt-notice--inline" role="note">${INFO}<div class="gt-notice__body"><p>${esc(f.caveat)}</p></div></div>`);
   body.push(`<p class="gt-source"><span>${sourceLinksHtml(f.source)}</span></p>`);
-  const links: string[] = [];
+  // A visible way back to the world panel: the close icon alone is easy to miss, and on a phone with the map collapsed it is the only way back.
+  const links: string[] = [`<button class="gt-btn gt-btn--quiet" type="button" data-panel-close>${esc(f.text.close)}</button>`];
   if (o.first) links.push(`<a class="gt-btn" href="${esc(o.first.href)}">${esc(o.first.label)}</a>`);
   if (f.hrefs[id]) {
     // The visible words stay short; the name says whose page it is.

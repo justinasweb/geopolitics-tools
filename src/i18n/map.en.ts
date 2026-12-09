@@ -212,6 +212,8 @@ export const PANEL_TEXT = {
   otherMeasuresCaption: 'Latest year shown on each map',
   share: 'Share',
   figureTrend: (label: string) => `${label}, {from}–{to}`,
+  /** For a figure that is a total over a period: the trend is of the periods, named by their own words, not by a range of them. */
+  periodTrend: (label: string, years: number) => `${label}, by ${years}-year period`,
   fledTo: (year: string) => `Main countries of asylum, ${year}`,
   cameFrom: (year: string) => `Main countries of origin, ${year}`,
   partnersCaption: 'Refugees, asylum seekers and others in need of international protection, as UNHCR counts them',

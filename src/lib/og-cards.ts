@@ -2,7 +2,8 @@
 // source, from the same models the pages use. Kept here rather than in the image route so tests can build every card.
 import { INDICATORS } from '../data/indicators';
 import { INDICATOR_TEXT, STATUS_TEXT, tagged } from '../i18n/en';
-import { COMPARE_TEXT, COUNTRY_TEXT, INDICATOR_PAGE, OG_TEXT, SOURCE_NOTE, mineralName } from '../i18n/pages.en';
+import { ARMS_DATABASE, COMPARE_TEXT, COUNTRY_TEXT, INDICATOR_PAGE, OG_TEXT, SOURCE_NOTE, mineralName } from '../i18n/pages.en';
+import { armsPeriod } from './arms';
 import { countryModel } from './country';
 import { creditName, licenceOf } from './data';
 import { formatDate, formatPartialDate, formatShare, formatValue } from './format';
@@ -50,6 +51,8 @@ import { hubModel } from './hubs';
 import { weekPage } from './week';
 import { WEEK_TEXT } from '../i18n/week.en';
 
+/** The arms measures' long credit (SOURCE_NOTE): the share images carry the database's name alone. */
+const ARMS_NOTES = new Set(['armsexp', 'armsimp', 'armsexp5', 'armsimp5'].map((k) => SOURCE_NOTE[k]));
 const nameOf = (id: string) => place(id)?.name ?? id;
 const short = (s: string) => creditName(s);
 const TITLES: Record<string, string> = { countries: 'Countries', indicators: 'Indicators', about: 'About', methodology: 'Methodology', privacy: 'Privacy', sources: 'Sources' };
@@ -106,7 +109,7 @@ export function card(r: Route | null): Card {
     const fmt = m.indicator.format;
     return {
       kicker: OG_TEXT.indicatorKicker, title: INDICATOR_PAGE.shareText(INDICATOR_TEXT[r.id].label), caption: answerFor(m, true),
-      source: SOURCE_NOTE[r.id] ?? m.sources.map(short).join('; '),
+      source: ARMS_NOTES.has(SOURCE_NOTE[r.id]) ? ARMS_DATABASE : SOURCE_NOTE[r.id] ?? m.sources.map(short).join('; '),
       bars: m.common.slice(0, 5).map((x) => ({ label: nameOf(x.id), value: x.value, text: tagged(formatValue(x.value, fmt), tagOf(m, x.id, x.year)) })),
     };
   }
@@ -263,7 +266,7 @@ export function card(r: Route | null): Card {
     const y = p.byYear[p.year];
     const rows = p.layer.scale === 'div' ? [...y.rows.slice(0, 3), ...y.rows.slice(-2)] : y.rows.slice(0, 5);
     return {
-      kicker: VIEW_TEXT[family].section, title: p.text.title, caption: viewLede(p) ?? undefined, source: `${creditOf(p)}, ${p.year}`,
+      kicker: VIEW_TEXT[family].section, title: p.text.title, caption: viewLede(p) ?? undefined, source: `${ARMS_NOTES.has(creditOf(p)) ? ARMS_DATABASE : creditOf(p)}, ${p.family.id === 'arms' ? armsPeriod(p.year) : p.year}`,
       bars: rows.map((x) => ({ label: nameOf(x.id), value: Math.abs(x.value), text: valueText(p, x.value) })),
     };
   }

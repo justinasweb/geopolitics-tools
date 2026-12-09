@@ -59,7 +59,7 @@ function figureFact(f: Figure, placeId: string, id = f.id): Fact[] {
   const out: Fact[] = [{
     // The indicator's note goes in only when it has no figures of its own (the checker wants one figure a fact).
     // A still-running year counted on one day (satellites) says so, without the date: a statement's only number is its value.
-    id, statement: `${t.label} of ${of}${t.note && !/\d/.test(t.note) ? ` (${t.note.replace(/\.$/, '')})` : ''}${status ? ` (${status})` : ''}${asOfDate(f.id, f.year) ? ' (counted to the date of the source’s newest entry, not to the end of the year)' : ''}.`, value, unit,
+    id, statement: `${t.label} of ${of}${t.note && !/\d/.test(t.note) ? ` (${t.note.replace(/\.$/, '')})` : ''}${status ? ` (${status})` : ''}${f.under ? ' (SIPRI printed 0: deliveries under 0.5 million TIV)' : ''}${asOfDate(f.id, f.year) ? ' (counted to the date of the source’s newest entry, not to the end of the year)' : ''}.`, value, unit,
     ...(status ? { status } : {}), ...(share ? { share } : {}),
     unitAliases: unit === 'US$' ? ['$', 'dollars'] : unit === 'people' ? ['residents', 'inhabitants'] : undefined,
     period: String(f.year), places: [placeId], source: sourceName(f.source), link: linkOf(f.source, placeId), date: dateOf(f.source),
@@ -106,7 +106,9 @@ export function dossierFacts(id: string, buildYear = Number(data().snapshot.crea
     const main = r.main ?? r.top;
     if (main && place(main.id)) {
       countries.add(main.id);
-      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the main supplier of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}${r.coverage ? `, as a share of the flows covered${r.coverage.band === 'partial' ? `, which are ${Math.round((r.coverage.share ?? 0) * 100)}% of its net imports` : ''}` : ''}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
+      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the ${r.resource === 'arms' ? 'largest named supplier' : 'main supplier'} of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}${r.coverage ? `, as a share of the flows covered${r.coverage.band === 'partial' ? `, which are ${Math.round((r.coverage.share ?? 0) * 100)}% of its net imports` : ''}` : ''}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
+      // Arms: SIPRI records some imports from suppliers that are not countries or are unknown; said when they are the larger part.
+      if (r.resource === 'arms' && r.unknown) facts.push({ id: 'unknown-supplier-arms', statement: `Other or unknown suppliers account for a larger share of ${possessive(of)} ${RESOURCE_TEXT.arms.importsOf ?? 'arms imports'} than ${place(main.id)!.name}, its largest named supplier.`, value: round(r.unknown * 100), unit: '%', share: true, ...base });
     }
   }
   for (const x of m.minerals) {

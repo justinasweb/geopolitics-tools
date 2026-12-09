@@ -3,12 +3,12 @@
 // scatter with its key and correlation, the source line and the link to the view. No Node imports.
 import { EXPLORER_TEXT as T, PRESET_TEXT } from '../../i18n/explorer.en.ts';
 import { SOURCE_TEXT, STATUS_TEXT, YEAR_TEXT } from '../../i18n/en.ts';
-import { axisTexts, formatDate, formatValue } from '../format.ts';
+import { axisTexts, bare, formatDate, formatValue } from '../format.ts';
 import { wholeSteps } from '../chart.ts';
 import { tagHtml } from '../tags.ts';
 import { sourceLinksHtml } from '../source-links.ts';
 import {
-  MAX_COUNTRIES, MAX_MEASURES, PRESETS, canLog, presetMeasures, correlation, inSentence, isPreset, lastActual, queryOf, seriesOf, sharedYears, statusOf,
+  MAX_COUNTRIES, MAX_MEASURES, PRESETS, canLog, presetMeasures, correlation, inSentence, isPreset, lastActual, queryOf, seriesOf, sharedYears, statusOf, underOf,
   ticks, valueAt, wantsLog, type MeasureData, type MeasureMeta, type Meta, type State,
 } from './model.ts';
 
@@ -25,7 +25,7 @@ const ICON = {
 
 const byId = (meta: Meta) => new Map(meta.measures.map((m) => [m.id, m]));
 const nameOf = (meta: Meta, id: string) => meta.places[id]?.n ?? id;
-const fmt = (m: MeasureMeta, v: number) => formatValue(v, m.format);
+const fmt = (m: MeasureMeta, v: number, under = false, cell = false) => (under && v === 0 && m.format.kind === 'number' && m.format.words ? m.format.words.under : formatValue(v, cell ? bare(m.format) : m.format));
 /** The unit under a column or after an axis title; "people" goes without saying. */
 const unitText = (m: MeasureMeta) => (m.unit === 'people' ? '' : m.unit);
 const projected = (m: MeasureMeta, y: number) => m.projectedAfter !== undefined && y > m.projectedAfter;
@@ -164,13 +164,14 @@ export function tableHtml(s: State, meta: Meta, data: Data): string {
       const m = ms[i];
       const old = !m.static && c.year !== years[i] ? `<span class="gt-oldyr" title="${esc(T.year)} ${c.year}">${c.year}</span> ` : '';
       const tag = statusOf(m, r.id, c.year, data[m.id]);
-      return `<td class="n" data-v="${c.value}">${old}${esc(fmt(m, c.value))}${tag ? ` ${tagHtml(tag)}` : ''}</td>`;
+      return `<td class="n" data-v="${c.value}">${old}${esc(fmt(m, c.value, underOf(r.id, c.year, data[m.id]), true))}${tag ? ` ${tagHtml(tag)}` : ''}</td>`;
     }).join('');
     return `<tr data-id="${r.id}"${r.id === found ? ' class="is-found"' : ''}><th scope="row">${name}</th>${cells}</tr>`;
   }).join('');
   const caption = s.year ? T.captionYear(s.year) : T.captionLatest;
   return `<div class="gt-tablewrap gt-exptbl" style="--gt-table-h:640px" tabindex="0" role="region" aria-label="${esc(T.tableLabel)}">`
-    + `<table class="gt-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="gt-caption gt-exptbl__cap">${esc(caption)}</p>`;
+    + `<table class="gt-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="gt-caption gt-exptbl__cap">${esc(caption)}</p>`
+    + [...new Set(ms.flatMap((m) => (m.note ? [m.note] : [])))].map((n) => `<p class="gt-caption gt-exptbl__cap">${esc(n)}</p>`).join('');
 }
 
 /** The table as CSV: country, ISO3, then each downloadable measure's value and year. */
@@ -224,7 +225,7 @@ export function linesCsv(s: State, meta: Meta, data: Data): { csv: string; left:
     const v = l.values[i];
     if (v === null) return [];
     const p = meta.places[l.id];
-    return [[p.n, p.c, yr, ch.indexed ? Number(v.toPrecision(6)) : v, statusOf(m, l.id, yr, data[m.id]) ?? '', m.credit, meta.retrieved[m.id] ?? '']];
+    return [[p.n, p.c, yr, ch.indexed ? Number(v.toPrecision(6)) : v, statusOf(m, l.id, yr, data[m.id]) ?? (underOf(l.id, yr, data[m.id]) ? T.csvUnderHalf : ''), m.credit, meta.retrieved[m.id] ?? '']];
   }));
   return { csv: csvOf([head, ...rows]), left: [] };
 }
@@ -353,7 +354,7 @@ export function scatterCsv(s: State, meta: Meta, data: Data): { csv: string; lef
     return [p.n, p.c, ...ok.flatMap((m): (string | number)[] => {
       // The x and y figures are the year's own; the size may be the latest of the two years before.
       const v = valueAt(data[m.id], m, pt.id, sc.year, m === sc.ms && m !== sc.mx && m !== sc.my ? undefined : 0);
-      return v ? [v.value, v.year, statusOf(m, pt.id, v.year, data[m.id]) ?? '', m.credit, meta.retrieved[m.id] ?? ''] : ['', '', '', m.credit, meta.retrieved[m.id] ?? ''];
+      return v ? [v.value, v.year, statusOf(m, pt.id, v.year, data[m.id]) ?? (underOf(pt.id, v.year, data[m.id]) ? T.csvUnderHalf : ''), m.credit, meta.retrieved[m.id] ?? ''] : ['', '', '', m.credit, meta.retrieved[m.id] ?? ''];
     })];
   });
   return { csv: csvOf([head, ...rows]), left };
@@ -420,7 +421,7 @@ export function scatterHtml(s: State, meta: Meta, data: Data, width = 900): stri
   // A tagged value says so in words (the tooltip is plain text): "Government debt: 82% (estimate)".
   const tagged = (mm: MeasureMeta, id: string, v: number) => {
     const t = statusOf(mm, id, sc.year, data[mm.id]);
-    return `${fmt(mm, v)}${t ? ` (${STATUS_TEXT[t].toLowerCase()})` : ''}`;
+    return `${fmt(mm, v, underOf(id, sc.year, data[mm.id]))}${t ? ` (${STATUS_TEXT[t].toLowerCase()})` : ''}`;
   };
   const tip = (p: Point) => [nameOf(meta, p.id), `${mx.label}: ${tagged(mx, p.id, p.x)}`, `${my.label}: ${tagged(my, p.id, p.y)}`, ms && p.size !== null ? `${ms.label}: ${tagged(ms, p.id, p.size)}` : ''].filter(Boolean).join('\n');
   const dots = order.map((p) => {

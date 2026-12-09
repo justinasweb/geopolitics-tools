@@ -176,6 +176,28 @@ drops by itself once Ember's own other-fossil share for Costa Rica 2024 is above
 
 The This week shipping card and its "chokepoints below normal" count were off while PortWatch was imported by hand once a month (D22). Since the IMF's permission of 28 Nov 2026, PortWatch is fetched daily, so that reason is gone, but the card was never built: it needs its headline and rows (which chokepoints are below usual in the week, from the status on the chokepoint pages), its place in the week summary's facts and the digest, and the frozen weeks' copy. PortWatch's counts end some days before each fetch, so the card would name the days it covers, not the week's.
 
+### SIPRI reuse terms: ask for written permission? (raised 9 Dec 2026)
+
+**The question.** Ask SIPRI for written permission for the arms pages, as with the IMF?
+
+**What the site does now.** SIPRI's terms allow free non-commercial analytical use with credit, and ask for permission
+to reproduce more than 10% of a dataset. The arms pages show more than the five-year totals the licence note once said:
+each country's annual exports and imports (a ranking and a map for each year, the Explorer, Compare and country pages),
+five-year totals for every country, each country's main partners and suppliers by group, and the 20 largest flows
+between countries in each period. Downloads stay off (shown only), and the credit reads as SIPRI asks, with the full
+name of the database. The `sipri` licence note in `src/data/licences.ts` lists all of this. Nothing shown was changed.
+
+**Options.** Write to SIPRI with the list above and ask whether it is within their terms; or cut the arms pages back to
+five-year totals (the annual ranking, the Explorer's and Compare's annual figures, partner lists and flows would go).
+
+**Also open on the arms data (9 Dec 2026).**
+- The world total is the sum of every row in the file (154,285 million TIV for 2021–2025); SIPRI's published figure is
+  154,163. The site keeps the file's own sum and says so under the tables. It is not known which rows SIPRI leaves out.
+- SIPRI's download has a "Total exports to {recipient}" row for each recipient; the import converter drops it, so
+  national totals add the rounded partner figures and can differ from SIPRI's own by a few million TIV. Keeping those
+  rows would mean changing the converter and importing the file again.
+- A printed 0 (under 0.5 million TIV) is stored as 0 with a flag; charts plot it at 0.
+
 ## Launch review leftovers (raised 5 Nov 2026)
 
 - **G7 and Russia (decided 5 Nov 2026).** Russia joins in 1998, as the G8, per the G7 Research Group

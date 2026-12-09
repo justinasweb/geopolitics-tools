@@ -3,7 +3,7 @@
 // (telecom=cable_landing_station, mostly mapped as building areas: one centre point each), with
 // tags trimmed to the ones the map uses and coordinates rounded to about 100 m. TeleGeography's map data needs a paid
 // licence; OSM's is ODbL, so the credit and share-alike notice must go with the data.
-import { getJson } from '../lib/http.ts';
+import { HttpError, NetworkError, getJson } from '../lib/http.ts';
 import { type Source, DAY, check, guardShrink, json } from '../lib/source.ts';
 
 export const QUERY = `[out:json][timeout:600];
@@ -44,6 +44,12 @@ export function trim(e: Element) {
   return { type: e.type, id: e.id, tags, members: (e.members ?? []).filter((m) => m.type === 'way').map((m) => ({ ref: m.ref, line: (m.geometry ?? []).map(point) })) };
 }
 
+/** Pauses before each new try on the same server, and the longest pause a Retry-After header may ask for. Tests set the waits to 0. */
+export const RETRY = { waits: [30_000, 90_000], maxRetryAfter: 120_000 };
+
+/** Overpass is busy or unreachable: 429, 502, 503, 504, a refused or reset connection, or an HTML/XML error page in place of JSON. */
+const busy = (e: unknown) => e instanceof NetworkError || (e instanceof HttpError && [429, 502, 503, 504].includes(e.status));
+
 const source: Source = {
   id: 'cables',
   name: 'Submarine cables (OpenStreetMap)',
@@ -58,13 +64,23 @@ const source: Source = {
     let answer: { elements?: Element[]; remark?: string } | undefined;
     for (const [i, url] of urls.entries()) {
       try {
-        answer = await getJson(ctx.http, url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: `data=${encodeURIComponent(QUERY)}`,
-          timeout: 660_000,
-          tries: 2,
-        });
+        for (let n = 0; ; n++) {
+          try {
+            answer = await getJson(ctx.http, url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: `data=${encodeURIComponent(QUERY)}`,
+              timeout: 660_000,
+              tries: 1,
+            });
+            break;
+          } catch (e) {
+            if (!busy(e) || n >= RETRY.waits.length) throw e;
+            const ms = Math.min(RETRY.maxRetryAfter, (e as HttpError).retryAfter ?? RETRY.waits[n]);
+            ctx.log(`${(e as Error).message}; waiting ${Math.round(ms / 1000)} s, then trying ${url} again`);
+            await new Promise((r) => setTimeout(r, ms));
+          }
+        }
         break;
       } catch (e) {
         if (i === urls.length - 1) throw e;

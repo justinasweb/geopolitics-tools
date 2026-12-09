@@ -1,6 +1,7 @@
 // Bilateral flows in one shape, for the supply-chain and dependency views: from = supplier
 // (exporter, origin), to = buyer (importer, host), amounts summed per pair. Ported from the
 // prototype's src/data/flows.js; words are in src/i18n/<lang>.ts.
+import { TIV_UNIT } from '../i18n/arms.en.ts';
 import type { Raw } from '../adapters/core.ts';
 import { chipFlows, comtrade, completeYear, crudeCover, crudeFlows, crudeWorld, fertiliserFlows, gasFlows, withUsGas, withUsImports, type Commodity, type Flow, type GasFlow, type TradeRow } from '../adapters/comtrade.ts';
 import { usCrude, usGas } from '../adapters/eia.ts';
@@ -125,7 +126,7 @@ export const FLOWS: Record<string, FlowDef> = {
   potash: fromComtrade(mt, ['potash'], (r) => fertiliserFlows(r, 'potash')),
   phosphate: fromComtrade(mt, ['phosphate'], (r) => fertiliserFlows(r, 'phosphate')),
   arms: {
-    source: 'sipri', format: { kind: 'number', unit: 'TIV m' },
+    source: 'sipri', format: { kind: 'number', unit: TIV_UNIT, headUnit: true },
     load: (raw) => { const a = arms(raw).pairs; const y = maxYear(a); return { period: `${y - 4}–${y}`, pairs: sumPairs(a.filter((p) => p.year > y - 5), (p) => p.tiv) }; },
   },
   chips: fromComtrade({ kind: 'money' }, ['chips'], (r) => chipFlows(r, 'chips')),

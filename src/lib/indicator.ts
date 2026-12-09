@@ -1,10 +1,10 @@
 // What an indicator page shows, worked out once per measure: the common year, both rankings (that year for all,
 // and latest available up to two years back), coverage, the median and five highest over time, and whether the
 // page is indexed.
-import { INDICATORS, statusAt, type Indicator, type Loaded, type ValueStatus } from '../data/indicators.ts';
+import { INDICATORS, isUnderHalf, statusAt, type Indicator, type Loaded, type ValueStatus } from '../data/indicators.ts';
 import { indicator, licenceOf } from './data.ts';
 import { SHOWN_ONLY_INDICATORS } from '../data/licences.ts';
-import { formatValue } from './format.ts';
+import { bare, formatValue } from './format.ts';
 import { place } from './places.ts';
 import { ANSWER, DEFAULT_VERB, INDICATOR_PAGE, inSentence } from '../i18n/pages.en.ts';
 import { tagged } from '../i18n/en.ts';
@@ -60,6 +60,10 @@ export function indicatorModel(id: string): IndicatorModel | null {
   cache.set(id, out);
   return out;
 }
+
+/** A figure as written: its format's words for a 0 SIPRI printed as under 0.5 million TIV, else formatValue. */
+export const textAt = (ind: Indicator, id: string, year: number, value: number, cell = false): string =>
+  value === 0 && ind.format.kind === 'number' && ind.format.words && isUnderHalf(ind, id, year) ? ind.format.words.under : formatValue(value, cell ? bare(ind.format) : ind.format);
 
 /** A figure's tags where it is shown beside its value: the registry's one (statusAt), or for the food crisis measures
  *  their own from the analysis behind them (./hunger.ts: Part of country, Period ended). */

@@ -97,6 +97,8 @@ export const DEP_TEXT = {
   /** Crops whose exports exceed production plus imports. */
   exportsNote: (source: string) => `Exports can come from an earlier harvest or stocks; ${source}’s yearly figures do not separate them`,
   mainSupplier: (name: string, share: string, of = 'imports') => `Main supplier: ${name}, ${share} of ${of}`,
+  /** Arms: the largest supplier that is a country, and, when larger, the share from other or unknown suppliers. */
+  largestNamedSupplier: (name: string, share: string, of: string, unknown?: string) => `Largest named supplier: ${name}, ${share} of ${of}${unknown ? `; other or unknown suppliers, ${unknown}` : ''}`,
   noImports: (period: string) => `No major arms imports recorded, ${period}`,
   noData: 'No data yet',
   noRow: 'Not reported by this source',
@@ -271,7 +273,7 @@ export const BLOCK_TEXT = {
   lent: (from: number, to: number) => `committed by Chinese state lenders, ${from}–${to}`,
   lendingLink: 'Chinese loans and grants map',
   arms: 'Arms',
-  armsImp: (period: string) => `arms imports, ${period}, TIV millions`,
+  armsImp: (period: string) => `arms imports, ${period}, million TIV`,
   armsLink: 'Arms transfers map',
 };
 
@@ -419,11 +421,11 @@ export const INDICATOR_PAGE = {
   notReported: (y: number) => `Not reported for ${y}`,
   mapLabel: (label: string, y: number) => `Map: ${lc(label)} by country, ${y}`,
   overTime: 'Over time',
-  trendFind: (lo: string, hi: string, from: number, to: number) => (lo === hi ? `The median country’s value was ${lo} in every year from ${from} to ${to}.` : `The median country’s value ranged from ${lo} to ${hi} between ${from} and ${to}.`),
+  trendFind: (lo: string, hi: string, from: number, to: number, who = 'country’s value') => (lo === hi ? `The median ${who === 'country’s value' ? who : `among ${who}`} was ${lo} in every year from ${from} to ${to}.` : `The median ${who === 'country’s value' ? who : `among ${who}`} ranged from ${lo} to ${hi} between ${from} and ${to}.`),
   noteLabel: (n: number) => `Note ${n}`,
   /** After the coverage line, for a source that does not cover every place (INDICATOR_TEXT `uncovered`). */
-  uncovered: (words: string) => `Places with no figure are ${words.charAt(0).toLowerCase()}${words.slice(1)}; the others have one for every year, 0 where none was recorded.`,
-  trendCaption: (y: number) => `The median of reporting countries and the five highest in ${y}. Dashed: median.`,
+  uncovered: (words: string, zero = '0 where none was recorded') => `Places with no figure are ${words.charAt(0).toLowerCase()}${words.slice(1)}; the others have one for every year, ${zero}.`,
+  trendCaption: (y: number, who = 'reporting countries') => `The median of ${who} and the five highest in ${y}. Dashed: median.`,
   median: 'Median',
   caveats: 'Caveats',
   related: 'Related',
@@ -603,7 +605,13 @@ export const PEERINGDB_CREDIT = (d: string) => `fetched on ${d}`;
 export const IPC_CREDIT = (d: string) => `updated ${d}, ipcinfo.org, cadreharmonise.org (CC BY-NC-SA 3.0 IGO)`;
 export const AQUEDUCT_CREDIT = (d: string) => `accessed on ${d}, aqueduct.wri.org (CC BY 4.0)`;
 
+/** The credit SIPRI asks for, with the full name of the database. */
+/** The database's name alone, for the share images, whose source line must fit one line beside the logo. */
+export const ARMS_DATABASE = 'SIPRI Arms Transfers Database';
+const ARMS_CREDIT = 'Information from the Stockholm International Peace Research Institute (SIPRI), SIPRI Arms Transfers Database';
+
 export const SOURCE_NOTE: Record<string, string> = {
+  armsexp: ARMS_CREDIT, armsimp: ARMS_CREDIT, armsexp5: ARMS_CREDIT, armsimp5: ARMS_CREDIT,
   milpct: 'World Bank, from SIPRI data', milusd: 'World Bank, from SIPRI data',
   unemployment: 'World Bank, from ILO modelled estimates', refinpc: 'UNHCR; World Bank population',
   gdppc: 'World Bank', sanctions: 'US CSL; EU sanctions list; UK Sanctions List',

@@ -96,6 +96,8 @@ export type Overlay = { id: string; label: string; year?: number } & (
 
 export interface LayerFile {
   id: string;
+  /** Each step is a total over this many years (arms: five): the figure "before" is the step that many back, not the one next to it. */
+  span?: number;
   /** The layer's own name, as its view's title and kicker say it ("Lithium", "Wheat production"): the Atlas lists it. */
   name: string;
   scale: 'seq' | 'div';
@@ -126,7 +128,7 @@ export interface LayerFile {
   caveat?: string;
   /** Legend words for the shapes without a class. */
   /** `partial`: the legend's words for the lines over a figure from an analysis of part of a place (IPC). */
-  missing: { none: string; withheld?: string; notyet?: string; partial?: string };
+  missing: { none: string; withheld?: string; notyet?: string; partial?: string; /** Places the source covers with nothing delivered, shaded as the lowest band (SIPRI: "No identified deliveries"), apart from `none`. */ zero?: string };
   source: string;
   /** Words with {placeholders}, filled in by the engine. */
   text: {

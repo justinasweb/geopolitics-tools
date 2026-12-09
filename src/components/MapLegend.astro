@@ -16,8 +16,10 @@ interface Props {
   /** The words for unshaded places, where "No data" would read as a gap (a source's coverage: "Not covered by UCDP"). */
   nodataLabel?: string;
   withheld?: boolean;
+  /** A swatch for places the source covers with a 0 (shaded as the lowest band), apart from the unshaded ones. */
+  zeroLabel?: string;
 }
-const { title, scale, ticks, ends, nodata = true, nodataLabel = SOURCE_TEXT.noData, withheld = false } = Astro.props;
+const { title, scale, ticks, ends, nodata = true, nodataLabel = SOURCE_TEXT.noData, withheld = false, zeroLabel } = Astro.props;
 // A sequential scale has one band per tick (fewer than five when quantile edges merged), its steps spread (seqSteps).
 const steps = scale === 'seq' ? seqSteps(ticks.length || 5) : [1, 2, 3, 4, 5, 6, 7];
 const n = steps.length;
@@ -28,9 +30,10 @@ const align = (i: number) => (scale === 'div' ? (i === 3 ? 'text-align:center' :
   <div class="gt-legend__scale" style={`--n:${n}`}>{steps.map((k) => <i style={`background:var(--${scale}-${k})`} />)}</div>
   <div class:list={['gt-legend__ticks', { 'gt-legend__ticks--dense': scale === 'div' }]} style={`--n:${n}`}>{ticks.map((t, i) => <span style={align(i)} set:html={tickHtml(t)} />)}</div>
   {ends && <div class="gt-legend__ends"><span>← {ends[0]}</span><span>{ends[1]} →</span></div>}
-  {(nodata || withheld) && (
+  {(nodata || withheld || zeroLabel) && (
     <div class="gt-legend__extra">
       {nodata && <span><i class="gt-sw gt-sw--nodata" />{nodataLabel}</span>}
+      {zeroLabel && <span><i class="gt-sw gt-sw--zero" />{zeroLabel}</span>}
       {withheld && <span><i class="gt-sw gt-sw--withheld" />{LEGEND_TEXT.withheld}</span>}
     </div>
   )}

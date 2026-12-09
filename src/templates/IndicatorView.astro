@@ -18,7 +18,7 @@ import '../styles/atlas/table.css';
 import '../styles/atlas/tools.css';
 import { MAP_TEXT } from '../i18n/map.en';
 import { EXCHANGE_TEXT as EX, PARTS_TEXT as PX, VIEW_TEXT, VIEWS_TEXT as W } from '../i18n/views.en';
-import { changeSize, changeText, coverageBreak, diffText, flat, placeChange, creditOf, familyPages, legendOf, lede, partsOf, placeNote, shareOf, summary, yearNote, unreportedIn, unreportedText, valueText, viewPage, worldChange, indicatorLabel, prevOf, yearText } from '../lib/views';
+import { changeSize, changeText, coverageBreak, diffText, flat, placeChange, creditOf, familyPages, legendOf, lede, partsOf, placeNote, shareOf, summary, yearNote, unreportedIn, unreportedText, valueText, cellText, viewPage, worldChange, indicatorLabel, prevOf, yearText } from '../lib/views';
 import { refreshed } from '../lib/data';
 import { formatValue } from '../lib/format';
 import { place } from '../lib/places';
@@ -38,7 +38,7 @@ import { largestProjects } from '../lib/lending';
 import { DAMS_TEXT as DX, LENDING_TEXT as LX, RIVERS_TEXT as RV } from '../i18n/water.en';
 import { riverIds } from '../lib/rivers';
 import { formatDate } from '../lib/format';
-import { armsPeriod, armsPeriods } from '../lib/arms';
+import { armsPeriod, armsPeriods, armsParts } from '../lib/arms';
 import { ARMS_TEXT as RX } from '../i18n/arms.en';
 import { groupsOf, powerGaps, worldLater, worldMix } from '../lib/electricity';
 import { areaAt, areaLabel, catastrophe, foodTags, ipcDay, monthSpan, ofAnalysed, ofAnalysedAt, periodAt } from '../lib/hunger';
@@ -62,7 +62,7 @@ const source = creditOf(p);
 const updated = refreshed([p.loaded.indicator.source].flat()[0]);
 // IPC: the day the site fetched its data, kept apart from the date in its credit (the day its analyses last changed).
 const power = p.family.id === 'electricity';
-const updatedLabel = p.family.id === 'food-crises' ? HG.lastFetched : power ? 'Fetched' : undefined;
+const updatedLabel = p.family.id === 'food-crises' ? HG.lastFetched : power ? 'Fetched' : p.family.id === 'arms' ? RX.imported : undefined;
 // Electricity: the licence and how the figures were worked out, after the fetch date.
 const after = power ? [PW.licence, { text: PW.calculated }] : undefined;
 const y = p.byYear[p.year];
@@ -109,7 +109,10 @@ function tableFor(yr: number) {
   const gaps = p.family.id === 'electricity' ? powerGaps(yr) : [];
   return { yr, Y, prev: before, rows, hasParts, notes, unreported, gaps, noteNo, noteId };
 }
-const tables = (food ? p.years : [p.year]).map(tableFor);
+// The food crises views and period totals (arms) have a table for each year or period, shown with the control.
+const headUnit = p.format.kind === 'number' && p.format.headUnit ? p.format.unit : undefined;
+const perYear = food || !!p.layer.span;
+const tables = (perYear ? p.years : [p.year]).map(tableFor);
 const top = y.rows.slice(0, 3);
 const related = [
   ...(indicatorHref(p.id) ? [{ href: indicatorHref(p.id)!, name: indicatorLabel(p), note: W.indicatorPage }] : []),
@@ -120,10 +123,10 @@ const related = [
 const mapLabel = (yr: number) => {
   const rs = p.byYear[yr].rows;
   const top = (div ? [...rs.slice(0, 2), ...rs.slice(-2)] : rs.slice(0, 3)).map((r) => `${nameOf(r.id)} ${valueText(p, r.value)}`).join(', ');
-  return `${legendOf(p, yr)}. ${top}. ${W.caption(yr, null)}`;
+  return `${legendOf(p, yr)}. ${top}. ${W.caption(yearText(p, yr), null)}`;
 };
 // A still-running year counted on one day (satellites) says "as of {date}" (src/lib/as-of.ts).
-const sourceYears = p.years.map((yr) => ({ year: yr, parts: [asOfDate(p.loaded.indicator.id, yr) ? `as of ${asOfDate(p.loaded.indicator.id, yr)}` : p.family.id === 'food-crises' ? HG.covers(yr) : yearText(p, yr)] }));
+const sourceYears = p.years.map((yr) => ({ year: yr, parts: p.family.id === 'arms' ? armsParts(armsPeriod(yr)) : [asOfDate(p.loaded.indicator.id, yr) ? `as of ${asOfDate(p.loaded.indicator.id, yr)}` : p.family.id === 'food-crises' ? HG.covers(yr) : yearText(p, yr)] }));
 // Space: the largest constellations (satellites) or the launch sites (launches), under the country table.
 const cons = p.id === 'satellites' ? constellations() : [];
 // Electricity: the world's power mix in the default year, under the country table.
@@ -146,12 +149,15 @@ const projects = p.family.id === 'chinese-lending' ? largestProjects(20, p.id ==
 const money = (v: number) => formatValue(v, { kind: 'money' });
 // Water: the disputed river pages.
 const rivers = p.family.id === 'water' ? riverIds().filter((r) => live(`view:rivers:${r}`)).map((r) => ({ href: live(`view:rivers:${r}`)!.path, name: RV.name[r] ?? r })) : [];
-// Arms: the largest flows of the period, with each flow's share of what the recipient imported.
-const armsNow = p.family.id === 'arms' ? armsPeriods().find((x) => x.end === p.year)?.pairs ?? [] : [];
-const flows = armsNow.slice(0, 20).map((x) => {
-  const into = armsNow.filter((q) => q.to === x.to).reduce((t, q) => t + q.amount, 0);
-  return { ...x, share: into ? formatValue(x.amount / into, { kind: 'share' }) : '' };
-});
+// Arms: the largest flows of each period, with each flow's share of what the recipient imported.
+const flowsOf = (end: number) => {
+  const now = armsPeriods().find((x) => x.end === end)?.pairs ?? [];
+  return now.slice(0, 20).map((x) => {
+    const into = now.filter((q) => q.to === x.to).reduce((t, q) => t + q.amount, 0);
+    return { ...x, share: into ? formatValue(x.amount / into, { kind: 'share' }) : '' };
+  });
+};
+const flowTables = p.family.id === 'arms' ? p.years.map((end) => ({ end, flows: flowsOf(end) })).filter((f) => f.flows.length) : [];
 const tiv = (v: number) => formatValue(v, { kind: 'number' });
 // Cyber incidents: the year's state and country pairs with the most incidents, with who attributed them.
 const cyber = p.id === 'cyber' ? cyberData() : null;
@@ -166,6 +172,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{T.title} <span class="gt-mvhead__sub">{T.sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, yr))} hidden={!answer}>{answer}</p>
+    {p.family.id === 'arms' && <p class="gt-caption">{RX.tivLine}</p>}
     <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} after={after} />
   </div>
 
@@ -217,7 +224,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
         <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
         <Notice>
           <p>{T.caveat}</p>
-          <SourceLine source={source} parts={[yearsText]} updated={updated} updatedLabel={updatedLabel} after={after} />
+          <SourceLine source={source} parts={p.family.id === 'arms' ? armsParts(yearsText) : [yearsText]} updated={updated} updatedLabel={updatedLabel} after={after} />
         </Notice>
       </div>
     </div>
@@ -230,15 +237,15 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
       <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={updatedLabel} after={after} />
       <h2 class="gt-h2" id="table">{W.table}</h2>
       {tables.map((t) => (
-        <div class="gt-mvyear" data-for-year={food ? t.yr : undefined} hidden={t.yr !== p.year}>
+        <div class="gt-mvyear" data-for-year={perYear ? t.yr : undefined} hidden={t.yr !== p.year}>
       <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={W.tableLabel(T.title)}>
         <table class="gt-table" data-gt-sort>
-          <caption class="gt-caption">{W.caption(t.yr, t.prev?.year ?? null)}{T.totalOf?.caveat && ` ${T.totalOf.caveat}`}</caption>
+          <caption class="gt-caption">{W.caption(yearText(p, t.yr), t.prev ? yearText(p, t.prev.year) : null)}{T.totalOf?.caveat && ` ${T.totalOf.caveat}`}</caption>
           <thead><tr>
             <th scope="col" data-key="n"><button type="button">{W.country}</button></th>
-            <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{yearText(p, t.yr)}</button></th>
+            <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{p.family.id === 'arms' ? RX.deliveries(yearText(p, t.yr)) : yearText(p, t.yr)}{headUnit && <small class="gt-th__unit"> · {headUnit}</small>}</button></th>
             {p.layer.sums && <th scope="col" class="n" data-key="s" data-type="num"><button type="button">{T.totalOf?.column ?? W.share}</button></th>}
-            {t.prev && <th scope="col" class="n" data-key="q" data-type="num"><button type="button">{yearText(p, t.prev.year)}</button></th>}
+            {t.prev && <th scope="col" class="n" data-key="q" data-type="num"><button type="button">{p.family.id === 'arms' ? RX.deliveries(yearText(p, t.prev.year)) : yearText(p, t.prev.year)}{headUnit && <small class="gt-th__unit"> · {headUnit}</small>}</button></th>}
             {t.prev && !div && <th scope="col" class="n" data-key="c" data-type="num"><button type="button">{W.change}</button></th>}
             {t.hasParts && <th scope="col" class="n" data-key="pr" data-type="num"><button type="button">{PX.refugees}</button></th>}
             {t.hasParts && <th scope="col" class="n" data-key="pa" data-type="num"><button type="button">{PX.asylum}</button></th>}
@@ -248,9 +255,9 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
             {t.rows.map(({ r, q, ch, diff, broken, parts }) => (
               <tr data-place={r.id}>
                 <th scope="row">{countryHref(r.id) ? <a href={countryHref(r.id)}>{nameOf(r.id)}</a> : nameOf(r.id)}{t.noteNo(r.id) > 0 && <sup class="gt-fn"><a href={`#${t.noteId(t.noteNo(r.id))}`} aria-label={`${W.notes} ${t.noteNo(r.id)}`}>{t.noteNo(r.id)}</a></sup>}</th>
-                <td class="n" data-v={r.value}>{valueText(p, r.value)}{labelled(labelsOf(r.id, t.yr)) && <FigureLabels {...labelsOf(r.id, t.yr)!} block />}</td>
+                <td class="n" data-v={r.value}>{cellText(p, r.value, r.id, t.yr)}{labelled(labelsOf(r.id, t.yr)) && <FigureLabels {...labelsOf(r.id, t.yr)!} block />}</td>
                 {p.layer.sums && <td class="n" data-v={t.Y.world ? r.value / t.Y.world : ''}>{shareOf(r.value, t.Y.world) ?? '–'}</td>}
-                {t.prev && (q ? <td class="n" data-v={q.value}>{valueText(p, q.value)}</td> : <td class="n gt-na" data-v="">–</td>)}
+                {t.prev && (q ? <td class="n" data-v={q.value}>{cellText(p, q.value, r.id, t.prev.year)}</td> : <td class="n gt-na" data-v="">–</td>)}
                 {t.prev && !div && (broken ? <td class="n gt-muted" style="white-space:normal;min-width:6em" data-v="">{HG.coverageChanged}</td> : ch === null ? <td class="n gt-na" data-v="">–</td> : <td class="n" data-v={ch}><span class="gt-chg"><Icon name={flat(p, ch) ? 'flat' : ch > 0 ? 'up' : 'down'} />{diff ?? pct(ch)}</span></td>)}
                 {t.hasParts && (parts ? [parts.refugees, parts.asylum, parts.oip].map((v) => <td class="n" data-v={v}>{count(v)}</td>) : [0, 1, 2].map(() => <td class="n gt-na" data-v="">–</td>))}
               </tr>
@@ -278,15 +285,16 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
           </tbody>
           {t.Y.world !== null && p.layer.sums && (
             <tfoot><tr>
-              <td>{t.Y.worldOwn ? W.worldRow : T.totalOf?.row ?? W.totalRow}</td><td class="n">{valueText(p, t.Y.world!)}</td><td class="n">100%</td>
-              {t.prev && <td class="n">{t.prev.world !== null ? valueText(p, t.prev.world) : '–'}</td>}
+              <td>{t.Y.worldOwn ? W.worldRow : T.totalOf?.row ?? W.totalRow}</td><td class="n">{cellText(p, t.Y.world!)}</td><td class="n">100%</td>
+              {t.prev && <td class="n">{t.prev.world !== null ? cellText(p, t.prev.world) : '–'}</td>}
               {t.prev && <td class="n">{worldChange(p, t.yr) !== null && p.id !== 'co2cum' ? pct(worldChange(p, t.yr)!) : '–'}</td>}
               {t.hasParts && (['refugees', 'asylum', 'oip'] as const).map((k) => <td class="n">{count(t.rows.reduce((t, x) => t + (x.parts?.[k] ?? 0), 0))}</td>)}
             </tr></tfoot>
           )}
         </table>
       </div>
-      <SourceLine source={source} parts={[t.prev ? `${t.prev.year} and ${t.yr}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} after={after} />
+      {p.family.id === 'arms' && <p class="gt-caption">{RX.totalsNote}</p>}
+      <SourceLine source={source} parts={p.family.id === 'arms' ? armsParts(t.prev ? `${yearText(p, t.prev.year)} and ${yearText(p, t.yr)}` : yearText(p, t.yr)) : [t.prev ? `${yearText(p, t.prev.year)} and ${yearText(p, t.yr)}` : yearText(p, t.yr)]} updated={updated} updatedLabel={updatedLabel} after={after} />
       {t.notes.length > 0 && (
         <div class="gt-mvnotes">
           <h3 class="gt-label">{W.notes}</h3>
@@ -414,20 +422,24 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
           <SourceLine source={source} parts={['2000–2021']} updated={updated} updatedLabel={updatedLabel} after={after} />
         </>
       )}
-      {flows.length > 0 && (
+      {flowTables.length > 0 && (
         <>
           <h2 class="gt-h2" id="flows">{RX.largest}</h2>
-          <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={RX.largest}>
-            <table class="gt-table">
-              <caption class="gt-caption">{RX.largestCaption(flows.length, armsPeriod(p.year))}</caption>
-              <thead><tr>
-                <th scope="col"><span class="gt-th">{RX.supplier}</span></th><th scope="col"><span class="gt-th">{RX.recipient}</span></th>
-                <th scope="col" class="n"><span class="gt-th">{RX.amount}</span></th><th scope="col" class="n"><span class="gt-th">{RX.share}</span></th>
-              </tr></thead>
-              <tbody>{flows.map((x) => <tr><th scope="row">{nameOf(x.from)}</th><td>{nameOf(x.to)}</td><td class="n">{tiv(x.amount)}</td><td class="n">{x.share}</td></tr>)}</tbody>
-            </table>
-          </div>
-          <SourceLine source={source} parts={[armsPeriod(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
+          {flowTables.map(({ end, flows }) => (
+            <div class="gt-mvyear" data-for-year={end} hidden={end !== p.year}>
+              <div class="gt-tablewrap" style="--gt-table-h:560px" tabindex="0" role="region" aria-label={RX.largest}>
+                <table class="gt-table">
+                  <caption class="gt-caption">{RX.largestCaption(flows.length, armsPeriod(end))}</caption>
+                  <thead><tr>
+                    <th scope="col"><span class="gt-th">{RX.supplier}</span></th><th scope="col"><span class="gt-th">{RX.recipient}</span></th>
+                    <th scope="col" class="n"><span class="gt-th">{RX.amount}</span></th><th scope="col" class="n"><span class="gt-th">{RX.share}</span></th>
+                  </tr></thead>
+                  <tbody>{flows.map((x) => <tr><th scope="row">{nameOf(x.from)}</th><td>{nameOf(x.to)}</td><td class="n">{tiv(x.amount)}</td><td class="n">{x.share}</td></tr>)}</tbody>
+                </table>
+              </div>
+              <SourceLine source={source} parts={armsParts(armsPeriod(end))} updated={updated} updatedLabel={updatedLabel} after={after} />
+            </div>
+          ))}
         </>
       )}
       {ixps.length > 0 && (

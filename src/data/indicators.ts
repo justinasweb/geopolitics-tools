@@ -15,7 +15,8 @@ import { emissions } from '../adapters/owid.ts';
 import { food, CROPS } from '../adapters/faostat.ts';
 import { demography, WPP_LAST_ESTIMATE } from '../adapters/wpp.ts';
 import { displacement } from '../adapters/unhcr.ts';
-import { OTHER_SUPPLIER, arms } from '../adapters/sipri.ts';
+import { annualTiv, arms } from '../adapters/sipri.ts';
+import { TIV_UNIT } from '../i18n/arms.en.ts';
 import { water } from '../adapters/water.ts';
 import { lending } from '../adapters/aiddata.ts';
 import { weo, weoOwnLastActual, weoRelease, worldBank } from '../adapters/worldbank.ts';
@@ -34,7 +35,9 @@ export const GROUPS: Group[] = ['economy', 'people', 'energy', 'food', 'climate'
 /** Money with `millions` writes any sum under a million dollars as "under $1 m" (totals, not amounts per person). */
 export type Format = { kind: 'money'; millions?: boolean } | { kind: 'count' } | { kind: 'percent'; digits?: number } | { kind: 'share' }
   /** `small`: below 1, the decimals two significant figures need ("0.011 Mt", not "0 Mt"). */
-  | { kind: 'number'; digits?: number; unit?: string; small?: boolean }
+  | { kind: 'number'; digits?: number; unit?: string; small?: boolean; words?: { zero: string; under: string };
+    /** The unit belongs in column headings, not in table cells (SIPRI: "million TIV"): `bare` writes the cell without it. */
+    headUnit?: boolean }
   /** Million tonnes, written in tonnes below one million ("148 Mt", "12.3 Mt", "540,000 t"). */
   | { kind: 'mt' };
 
@@ -71,6 +74,10 @@ export interface Indicator {
   /** Set from preliminaryLatest when the indicator loads: the latest year in the snapshot, tagged Preliminary wherever
    *  it is shown (country rows, rankings, maps, the Explorer, Compare, share images, CSVs). */
   preliminaryYear?: number;
+  /** The 0s the source prints as "under" a threshold, not as none (SIPRI's printed 0: under 0.5 million TIV), 1 by place and year. */
+  underHalf?: (raw: Raw) => Series;
+  /** Set from `underHalf` when the indicator loads: rankings put these 0s above the blank ones, and texts say "Under 0.5 million TIV". */
+  underHalfBy?: Series;
   /** A 0 is a figure ("none recorded") but not ranked: rankings count only places above 0, and list the zeros after
    *  them, unranked (UCDP's deaths). */
   zeroUnranked?: boolean;
@@ -113,11 +120,10 @@ const staticYear = (values: Record<string, number | null>, year: number): Series
   for (const [id, v] of Object.entries(values)) put(out, id, year, v);
   return out;
 };
-const armsBy = (side: 'from' | 'to') => (raw: Raw) => {
-  const out: Series = {};
-  for (const p of arms(raw).pairs) if (p[side] !== OTHER_SUPPLIER) put(out, p[side], p.year, p.tiv, true);
-  return out;
-};
+/** SIPRI's blank cell is "no deliveries identified": a 0. Its printed 0, "under 0.5 million TIV", is a 0 too, flagged (`underHalf`). */
+const tiv: Format = { kind: 'number', unit: TIV_UNIT, headUnit: true, digits: 0, words: { zero: 'No deliveries identified', under: 'Under 0.5 million TIV' } };
+const armsBy = (side: 'from' | 'to') => (raw: Raw): Series => annualTiv(arms(raw), side).values;
+const armsUnder = (side: 'from' | 'to') => (raw: Raw): Series => annualTiv(arms(raw), side).underHalf;
 
 const money: Format = { kind: 'money' };
 const count: Format = { kind: 'count' };
@@ -180,8 +186,8 @@ const LIST: Indicator[] = [
   { id: 'milpct', group: 'security', source: 'worldbank', format: pct(1), scale: 'linear', load: wb('MS.MIL.XPND.GD.ZS') },
   { id: 'milusd', group: 'security', source: 'worldbank', format: money, scale: 'log', load: wb('MS.MIL.XPND.CD') },
   { id: 'conflictdeaths', group: 'security', source: 'ucdp', format: count, scale: 'log', load: (raw) => deathsByYear(ged(raw)), preliminaryLatest: (raw) => latestYearPreliminary(ged(raw)), notesBeside: true, zeroUnranked: true },
-  { id: 'armsimp', group: 'security', source: 'sipri', format: unit('TIV m'), scale: 'log', load: armsBy('to') },
-  { id: 'armsexp', group: 'security', source: 'sipri', format: unit('TIV m'), scale: 'log', load: armsBy('from') },
+  { id: 'armsimp', group: 'security', source: 'sipri', format: tiv, scale: 'log', load: armsBy('to'), underHalf: armsUnder('to') },
+  { id: 'armsexp', group: 'security', source: 'sipri', format: tiv, scale: 'log', load: armsBy('from'), underHalf: armsUnder('from') },
   { id: 'hunger', group: 'security', source: 'ipc', format: count, scale: 'log', load: (raw) => hungerSeries(ipcOf(raw), 'people'), partial: (raw) => partialSeries(ipcOf(raw)) },
   { id: 'hungershare', group: 'security', source: 'ipc', format: share, scale: 'linear', load: (raw) => hungerSeries(ipcOf(raw), 'share'), partial: (raw) => partialSeries(ipcOf(raw)) },
   // Technology and space
@@ -220,6 +226,7 @@ export function registry(raw: Raw, { reset = true }: { reset?: boolean } = {}) {
     if (d.ownLastActual) d.lastActualBy = d.ownLastActual(raw);
     if (d.estimates) d.estimatedBy = undefined;
     if (d.partial) d.partialBy = undefined;
+    if (d.underHalf) d.underHalfBy = undefined;
     if (d.preliminaryLatest) d.preliminaryYear = undefined;
   }
   const get = (id: string): Series => {
@@ -230,6 +237,7 @@ export function registry(raw: Raw, { reset = true }: { reset?: boolean } = {}) {
       cache.set(id, d.load(raw, get));
       if (d.estimates) d.estimatedBy = d.estimates(raw);
       if (d.partial) d.partialBy = d.partial(raw);
+      if (d.underHalf) d.underHalfBy = d.underHalf(raw);
       if (d.preliminaryLatest && (d.preliminaryLatest === true || d.preliminaryLatest(raw))) d.preliminaryYear = yearsOf(cache.get(id)!).at(-1);
     }
     return cache.get(id)!;
@@ -256,6 +264,9 @@ export function valueAt(l: Loaded, id: string, year: number, fallback = 0): { va
   for (let y = year; y >= year - fallback; y--) if (s[y] !== undefined) return { value: s[y], year: y };
   return null;
 }
+
+/** Whether a 0 is one the source printed as under its threshold (SIPRI: under 0.5 million TIV), not a blank. */
+export const isUnderHalf = (ind: Indicator, place: string, year: number) => Boolean(ind.underHalfBy?.[place]?.[year]);
 
 export type ValueStatus = 'estimate' | 'projection' | 'preliminary' | 'partial';
 

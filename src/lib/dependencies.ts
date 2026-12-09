@@ -34,6 +34,7 @@ function cellOf(r: DepRow): Cell {
   if (r.exportShare !== undefined) c.x = share(r.exportShare);
   const t = r.main ?? r.top;
   if (t) c.t = [t.id, share(t.share)];
+  if (r.unknown) c.u = share(r.unknown);
   // Oil and gas importers: what the reported flows cover of the net imports; the thin band has no supplier above.
   if (r.coverage?.silent) c.q = 1;
   else if (r.coverage && !r.buyers && r.coverage.share !== null) {
@@ -78,12 +79,14 @@ export function dependencyGrid(): Grid {
     add(r.id);
     for (const c of r.cells) if (c.t) add(c.t[0]);
   }
+  const armsAt = RESOURCES.indexOf('arms');
+  const armsPeriod = rows.map((r) => r.cells[armsAt]?.y).find(Boolean);
   const resources: ResourceMeta[] = RESOURCES.map((id) => {
     const src = BALANCE[id] ?? 'faostat';
     const flow = FLOWS[id].source;
     return {
       id, label: RESOURCE_TEXT[id].label, noun: RESOURCE_TEXT[id].noun, ...(RESOURCE_TEXT[id].importsOf ? { importsOf: RESOURCE_TEXT[id].importsOf } : {}), credit: short(src), flowCredit: short(flow),
-      csv: downloads(src), csvTop: downloads(flow),
+      csv: downloads(src), csvTop: downloads(flow), ...(id === 'arms' && armsPeriod ? { period: armsPeriod } : {}),
     };
   });
   const sources = [...new Set([...used.values()].flatMap((s) => [...s]).concat(RESOURCES.filter((r) => used.has(r)).map((r) => FLOWS[r].source)))];
