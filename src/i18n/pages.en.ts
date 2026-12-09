@@ -605,8 +605,13 @@ export const PEERINGDB_CREDIT = (d: string) => `fetched on ${d}`;
 export const IPC_CREDIT = (d: string) => `updated ${d}, ipcinfo.org, cadreharmonise.org (CC BY-NC-SA 3.0 IGO)`;
 export const AQUEDUCT_CREDIT = (d: string) => `accessed on ${d}, aqueduct.wri.org (CC BY 4.0)`;
 
+/** The credit SIPRI asks for, with the full name of the database. */
+/** The database's name alone, for the share images, whose source line must fit one line beside the logo. */
+export const ARMS_DATABASE = 'SIPRI Arms Transfers Database';
+const ARMS_CREDIT = 'Information from the Stockholm International Peace Research Institute (SIPRI), SIPRI Arms Transfers Database';
+
 export const SOURCE_NOTE: Record<string, string> = {
-  armsexp: 'SIPRI Arms Transfers Database', armsimp: 'SIPRI Arms Transfers Database', armsexp5: 'SIPRI Arms Transfers Database', armsimp5: 'SIPRI Arms Transfers Database',
+  armsexp: ARMS_CREDIT, armsimp: ARMS_CREDIT, armsexp5: ARMS_CREDIT, armsimp5: ARMS_CREDIT,
   milpct: 'World Bank, from SIPRI data', milusd: 'World Bank, from SIPRI data',
   unemployment: 'World Bank, from ILO modelled estimates', refinpc: 'UNHCR; World Bank population',
   gdppc: 'World Bank', sanctions: 'US CSL; EU sanctions list; UK Sanctions List',

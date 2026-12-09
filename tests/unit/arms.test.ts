@@ -319,6 +319,7 @@ describe('arms transfers', () => {
     expect(map.length).toBeGreaterThan(2);
     for (const l of [...map, ...page]) {
       expect(l).toContain('<a href="https://www.sipri.org/databases/armstransfers" rel="noopener">SIPRI Arms Transfers Database</a>');
+      expect(text(l)).toContain('Source: Information from the Stockholm International Peace Research Institute (SIPRI), SIPRI Arms Transfers Database');
       expect(text(l)).toContain('March 2026 edition. Earlier years may be revised.');
       expect(text(l)).toMatch(/Imported \d{1,2} \w{3} \d{4}/);
       expect(text(l)).not.toContain('Updated');
