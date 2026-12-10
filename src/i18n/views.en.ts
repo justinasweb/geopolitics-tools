@@ -31,7 +31,7 @@ export interface LayerText {
   /** The first summary sentence, on the world figure. */
   total?: (value: string, year: number, change: string | null, asOf?: string | null) => string;
   /** A bloc's line in the panel, for layers that add up. */
-  bloc?: (bloc: string, share: string, year: number) => string;
+  bloc?: (bloc: string, share: string, year: number, asOf?: string | null) => string;
   /** The diverging scale's two ends. */
   ends?: [string, string];
   /** Named class ticks, for layers with fixed bands. */
@@ -288,11 +288,11 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       entitylist: {
         pick: 'Export controls', title: 'US export controls on companies and bodies', sub: 'Entity List entries by country', measure: 'entries', figureLabel: 'Entity List entries',
-        legend: (y) => `US Entity List entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
-        lede: ({ top, value, share, top3, year }) => `${top} had ${value} entries on the US Entity List in ${year}, ${share} of the total${top3 ? `; the top three countries had ${top3}` : ''}.`,
-        total: (v, y) => `The US Entity List had ${v} entries with a country in ${y}.`,
-        bloc: (b, s, y) => `${s} of the entries were in ${todaysMembers(b)} in ${y}.`,
-        caveat: 'The Entity List names companies, research bodies and people that need a US licence to receive US goods and technology, including chips and chipmaking tools. It is an export control, not a sanction. Entries are counted by the country of their address.',
+        legend: (y, asOf) => `US Entity List entries by country, ${asOf ? `on ${asOf}` : y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
+        lede: ({ top, value, share, top3, year, asOf }) => `${top} had ${value} entries on the US Entity List ${asOf ? `on ${asOf}` : `in ${year}`}, ${share} of the entries with a country${top3 ? `; the top three countries had ${top3}` : ''}.`,
+        total: (v, y, _ch, asOf) => `The US Entity List had ${v} entries with a country ${asOf ? `on ${asOf}` : `in ${y}`}.`,
+        bloc: (b, s, y, asOf) => `${s} of the entries were in ${todaysMembers(b)} ${asOf ? `on ${asOf}` : `in ${y}`}.`,
+        caveat: 'The Entity List names companies, research bodies and people that need a US licence to receive US goods and technology, including chips and chipmaking tools. It is an export control, not a sanction. Each record on the list counts once, for the country of its first address that names one; a record with addresses in several countries counts only for the first, and one with no country is left out. Records are not merged by name or address: an entity the list names in two records counts twice. Alternative names do not add entries.',
         description: (y) => `US Entity List entries by country, ${y}: who needs a licence to get US chips and technology, on a map and in a table. Source: US Consolidated Screening List.`,
       },
       chipimports: {

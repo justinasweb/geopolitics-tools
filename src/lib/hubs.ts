@@ -12,6 +12,7 @@ import { ATLAS_TEXT } from '../i18n/atlas.en.ts';
 import { ENERGY_TEXT } from '../i18n/energy.en.ts';
 import { list } from '../i18n/pages.en.ts';
 import { DOSSIERS } from './country.ts';
+import { asOfDate } from './as-of.ts';
 import { refreshed } from './data.ts';
 import { energyKey, energyPage, energyPages, lede as energyLede } from './energy.ts';
 import { foodPage, foodPages, lede as foodLede } from './food.ts';
@@ -240,7 +241,7 @@ function countriesOf(families: string[]): HubCountry[] {
     const lead = y.order[0];
     // Each map is named with the period its figures cover ("Arms imports, 2021–2025"), as they differ: a five-year total, a month.
     const period = (y as { label?: string }).label ?? String(f.year);
-    if (lead && y.v[lead]?.[1] !== y.v[y.order[1]]?.[1]) first.set(lead, [...(first.get(lead) ?? []), H.leadWords[d.id]?.(period) ?? H.mapIn(f.name, period)]);
+    if (lead && y.v[lead]?.[1] !== y.v[y.order[1]]?.[1]) first.set(lead, [...(first.get(lead) ?? []), H.leadWords[d.id]?.(period, asOfDate(d.id.split('-').pop()!, f.year)) ?? H.mapIn(f.name, period)]);
     for (const id of y.order.slice(0, 3)) top3.set(id, (top3.get(id) ?? 0) + 1);
   }
   const what = (id: string) => {

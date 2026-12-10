@@ -720,7 +720,7 @@ export const LONGREAD_TEXT = {
 /** What a source feeds beyond the indicator registry, for the Sources page. */
 export const SOURCE_FEEDS: Record<string, string[]> = {
   gdacs: ['Disasters'], 'usgs-quakes': ['Earthquakes'], ioda: ['Internet outages'], portwatch: ['Ports and chokepoints'],
-  celestrak: ['Space'], csl: ['Sanctions'], 'eu-sanctions': ['Sanctions'], 'uk-sanctions': ['Sanctions'], pinksheet: ['Commodity prices'],
+  celestrak: ['Space'], csl: ['Sanctions (Specially Designated Nationals list)', 'Export controls (Entity List)'], 'eu-sanctions': ['Sanctions'], 'uk-sanctions': ['Sanctions'], pinksheet: ['Commodity prices'],
   treasury: ['US Treasury holdings'], 'treasury-history': ['US Treasury holdings'], epoch: ['AI models'], cables: ['Submarine cables'],
   faostat: ['Dependencies at a glance', 'Food trade'], sipri: ['Arms transfers'], gem: ['Power plants and pipelines'], gdw: ['Dams'],
   aiddata: ['Chinese loans and grants'], 'usgs-minerals': ['Critical minerals'], comtrade: ['Oil, gas, fertiliser and chip trade'], peeringdb: ['Internet exchange points'],
