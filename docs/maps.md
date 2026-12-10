@@ -271,8 +271,12 @@ Notes on changes that are not joins or exits (France and NATO's integrated comma
 ## Space (phase 5a)
 
 `/space` (satellites in orbit by owning country) and `/space/launches` (orbital launches by the country of the launch
-site), both registry views (`src/data/views.ts`) on CelesTrak's catalogue. Launches set `fullYears`, so the running year
-is left out until it ends. Extras from `src/lib/space.ts`: each country's working satellites by orbit and constellation in
+site), both registry views (`src/data/views.ts`) on CelesTrak's catalogue. Launches set `fullYears` (the map) and `completeThrough` (the registry, `src/data/indicators.ts`), so the running year is
+left out until it ends everywhere: the indicator page, country pages, hubs and Explorer stop at the last complete year
+(`completeYear`, used by `defaultYear` in `src/lib/stats.ts`; `partialYears` lists what is left out). A launch counts for the
+country of its site, except Baikonur (in Kazakhstan, counted for Russia, which runs it); sea sites (`sea` in `SITES`) count for
+the state that runs the platform, Sea Launch's for none. The sites table says "in Kazakhstan, counted for Russia" and
+"sea launch, counted for …". Extras from `src/lib/space.ts`: each country's working satellites by orbit and constellation in
 the panel, the largest constellations under the satellites table, and a mark per launch site per year (sized by launches)
 with a sites table on the launches page. Satellites of international owners (ESA, Intelsat) count for no country.
 Satellites in the running year count what was in orbit on the date of the catalogue's newest entry (its latest launch date,
@@ -288,7 +292,10 @@ developer, Epoch AI) and `/ai/export-controls` (US Entity List entries by countr
 counts are view-only measures (`src/data/view-measures.ts`): no indicator page, profile row or Compare column. The
 computing power map marks each known supercomputer, with a table of the largest. `/ai/chips` and `/ai/chip-machines`
 (phase 5b) map imports of integrated circuits (HS 8542) and chipmaking machines (HS 8486) as importers report them to UN
-Comtrade, in US dollars, with each year's 20 largest flows as arcs and a buyer's main suppliers in its panel.
+Comtrade, in US dollars, with each year's 20 largest flows as arcs and a buyer's main suppliers in its panel. Taiwan's
+importer row is Comtrade's reporter 490 ("Other Asia, n.e.s.", ISO "S19"), Taiwan's own report, with a note (`PLACE_NOTES`);
+Vietnam is in `NOT_REPORTED` from 2024 (no importer report). The Entity List counts each CSL record once, for its first
+address that names a country (else nationality), unmerged, and is dated by the CSL fetch (`asOfDate('entitylist')`).
 
 ## Sanctions (phase 5a)
 
@@ -400,7 +407,9 @@ IPC's regional "LAC" analysis is left out, as are early analyses with no people 
 analysis", never "No data" or zero. The total covers the countries analysed, which change from year to year, so its
 change is not shown, and it is never called the world's: "190 m across the analyses shown", shares "of the total
 shown" in the tooltip, with "Periods and coverage differ between countries." in the summary and after the table's
-caption (`totalOf` in src/i18n/views.en.ts).
+caption (`totalOf` in src/i18n/views.en.ts). Every layer whose total is a sum of the rows the site has (not a world figure) sets
+`totalOf` (helper `totalOfRows`), so its table head, summary, tooltip and panel say what the share is of ("Share of reported
+imports"); a test fails on any such layer without one.
 The sidebar next to the map (the world panel, and a country's panel) is as it was before 25 Nov 2026, at the owner's
 request: "World", "Total, countries analysed", bars without labels, "Part of country" as the only tag, the year before
 hidden beside it and the panel's own note wording. Its trend line breaks, with no mark or caption, where the table says

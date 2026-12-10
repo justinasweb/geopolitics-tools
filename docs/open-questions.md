@@ -120,6 +120,13 @@ joined (founding included); 1990 is not one of them. The lede reads "Membership 
 AidData "West Bank and Gaza Strip", EIA "Palestinian Territories") is a coverage note: on Palestine's country page and
 in the map tooltip and panel, not beside each figure.
 
+### Chips: Taiwan and Vietnam in 2025 (raised 10 Dec 2026)
+
+UN Comtrade has no 2025 import report from Taiwan (reporter 490, "Other Asia, n.e.s.") yet, so its importer row
+($77 bn chips, $17 bn machines in 2024) disappears when the chip views move to 2025. Vietnam has not reported since 2023;
+its entry in `NOT_REPORTED` hides it from 2024. **Check** when the 2025 files complete; drop the Vietnam entry if it
+reports, and consider a "not reported" entry for Taiwan if the maps move to 2025 without it.
+
 ### Exchange points on country pages (raised 11 Nov 2026)
 
 Country pages have no exchange points figure. **Options:** a row in the country page's technology section (exchanges

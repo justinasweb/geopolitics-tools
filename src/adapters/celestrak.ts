@@ -9,7 +9,8 @@ import { type Raw, type Series, matcher, put } from './core.ts';
 /** Working satellites: OPS_STATUS_CODE + (operational), P (partly), B (backup), S (spare), X (extended mission). */
 const ACTIVE = new Set(['+', 'P', 'B', 'S', 'X']);
 
-export interface Site { name: string; lat: number; lon: number; state: (year: number) => string | null }
+/** `in`: the country the site is in, where its launches count for another (Baikonur). `sea`: a sea platform or submarine. */
+export interface Site { name: string; lat: number; lon: number; state: (year: number) => string | null; in?: string; sea?: true }
 const at = (id: string) => () => id;
 /** A site on Soviet territory counts for the Soviet Union until 1992, then for its successor (Baikonur for Russia, which runs it). */
 const soviet = (after: string) => (y: number) => (y <= 1991 ? 'SUN' : after);
@@ -28,8 +29,8 @@ export const SITES: Record<string, Site> = {
   XICLF: { name: 'Xichang', lat: 28.25, lon: 102.03, state: at('CHN') },
   TAISC: { name: 'Taiyuan', lat: 38.85, lon: 111.6, state: at('CHN') },
   WSC: { name: 'Wenchang', lat: 19.61, lon: 110.95, state: at('CHN') },
-  YSLA: { name: 'Yellow Sea (sea launch)', lat: 34.9, lon: 121.2, state: at('CHN') },
-  TYMSC: { name: 'Baikonur', lat: 45.96, lon: 63.3, state: soviet('RUS') },
+  YSLA: { name: 'Yellow Sea (sea launch)', lat: 34.9, lon: 121.2, state: at('CHN'), sea: true },
+  TYMSC: { name: 'Baikonur', lat: 45.96, lon: 63.3, state: soviet('RUS'), in: 'KAZ' },
   PKMTR: { name: 'Plesetsk', lat: 62.93, lon: 40.57, state: soviet('RUS') },
   KYMSC: { name: 'Kapustin Yar', lat: 48.6, lon: 45.8, state: soviet('RUS') },
   DLS: { name: 'Dombarovsky', lat: 51.2, lon: 59.85, state: at('RUS') },
@@ -51,17 +52,17 @@ export const SITES: Record<string, Site> = {
   PLMSC: { name: 'Plesetsk', lat: 62.93, lon: 40.57, state: soviet('RUS') },
   TANSC: { name: 'Tanegashima', lat: 30.4, lon: 130.97, state: at('JPN') },
   SVOBO: { name: 'Svobodny', lat: 51.8, lon: 128.3, state: at('RUS') },
-  SUBL: { name: 'Submarine launch, Barents Sea', lat: 70, lon: 35, state: soviet('RUS') },
+  SUBL: { name: 'Submarine launch, Barents Sea', lat: 70, lon: 35, state: soviet('RUS'), sea: true },
   WRAS: { name: 'Air launch, Western Range (Pegasus)', lat: 34.7, lon: -121.5, state: at('USA') },
   CAS: { name: 'Air launch, Canary Islands (Pegasus)', lat: 28, lon: -15, state: at('USA') },
   STARB: { name: 'Starbase, Texas', lat: 25.99, lon: -97.15, state: at('USA') },
   YAVNE: { name: 'Palmachim (Yavne)', lat: 31.88, lon: 34.68, state: at('ISR') },
   SMTS: { name: 'Shahrud', lat: 36.2, lon: 55.33, state: at('IRN') },
-  SCSLA: { name: 'South China Sea (sea launch)', lat: 20.5, lon: 113.5, state: at('CHN') },
-  JJSLA: { name: 'Jeju (sea launch)', lat: 33.1, lon: 126.5, state: at('KOR') },
+  SCSLA: { name: 'South China Sea (sea launch)', lat: 20.5, lon: 113.5, state: at('CHN'), sea: true },
+  JJSLA: { name: 'Jeju (sea launch)', lat: 33.1, lon: 126.5, state: at('KOR'), sea: true },
   ANDSP: { name: 'Andøya', lat: 69.29, lon: 16.02, state: at('NOR') },
   // Sea Launch, an international venture, from the equatorial Pacific: counted for no country.
-  SEAL: { name: 'Sea Launch (Pacific)', lat: 0, lon: -154, state: () => null },
+  SEAL: { name: 'Sea Launch (Pacific)', lat: 0, lon: -154, state: () => null, sea: true },
 };
 
 export type Orbit = 'leo' | 'meo' | 'geo';

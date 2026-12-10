@@ -54,9 +54,11 @@ export const GAS_SPLIT = {
   },
 };
 
-export const COVERAGE: Record<string, (mirror: string[], us?: boolean | 'gas') => string> = {
+export const COVERAGE: Record<string, (mirror: string[], us?: boolean | 'gas', key?: string) => string> = {
   faostat: () => 'FAOSTAT’s detailed trade matrix, as importers report it, cut to each importer’s main suppliers, so the totals are of the flows shown, not of all trade.',
-  comtrade: (mirror, us) => `${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)} The main flows only, so the totals are of the flows shown, not of all trade. Potash and phosphate are in tonnes of product, not of nutrient.`,
+  comtrade: (mirror, us, key) => key === 'chips'
+    ? `Integrated circuits, HS 8542, at their value in US dollars. ${DEP_TEXT.method(us, 'value')}${DEP_TEXT.exporterFlows(mirror)} Chips cross borders several times as they are made, tested and packaged, so imports count some chips more than once. The main flows only, so the totals are of the flows shown, not of all trade.`
+    : `${DEP_TEXT.method(us)}${DEP_TEXT.exporterFlows(mirror)} The main flows only, so the totals are of the flows shown, not of all trade. Potash and phosphate are in tonnes of product, not of nutrient.`,
   sipri: () => `SIPRI five-year totals of major arms delivered, in trend-indicator values (TIV): ${TIV_NOTE}.`,
   unhcr: () => 'Refugees, asylum seekers and others in need of international protection, by country of origin and country of asylum, as UNHCR counts them. Smaller pairs are not listed.',
 };

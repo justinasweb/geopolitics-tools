@@ -37,8 +37,10 @@ export const HUB_TEXT = {
   leadWords: {
     'arms-armsimp5': (period: string) => `Largest recipient of major arms, ${period}`,
     'arms-armsexp5': (period: string) => `Largest supplier of major arms, ${period}`,
-  } as Record<string, (period: string) => string>,
-  isLead: (text: string) => /^Largest (recipient|supplier) of major arms/.test(text),
+    // A list as it stands on the day it was fetched: the date, not the year.
+    'ai-entitylist': (period: string, asOf?: string | null) => `Most entries on the US Entity List ${asOf ? `on ${asOf}` : `in ${period}`}`,
+  } as Record<string, (period: string, asOf?: string | null) => string>,
+  isLead: (text: string) => /^(Largest (recipient|supplier) of major arms|Most entries on the US Entity List)/.test(text),
   topThree: (n: number) => `In the top three on ${n} of this topic’s maps`,
   allCountries: 'All countries',
   rankings: 'Indicator rankings',

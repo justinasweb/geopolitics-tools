@@ -254,19 +254,54 @@ export const divCounts = (y: ViewYear) => ({ up: y.rows.filter((r) => r.value > 
  *  highest and the top three; their table rows stay. */
 const sound = (p: ViewPage, y: ViewYear) => y.rows.filter((r) => !knownError(p.id, r.id));
 
+/** The places ranked first to third, with every place tied at a rank in them (New Zealand and Russia, joint third, both 17):
+ *  three rows, or more where a tie runs past third place. */
+export const topThree = (p: ViewPage, y: ViewYear): Row[] => {
+  const rows = sound(p, y);
+  const top = rows.filter((r) => r.rank > 0 && r.rank <= 3);
+  return top.length >= 3 ? top : rows.slice(0, 3);
+};
+
+/** The dataset release behind a headline count (cyber incidents: EuRepoC's version and date), else null. */
+const releaseOf = (p: ViewPage): string | null => (p.id === 'cyber' ? CYBER_TEXT.release(cyberData()?.version ?? null) : null);
+
 /** The one-sentence answer under the title. */
 export function lede(p: ViewPage, year = p.year): string | null {
   const y = p.byYear[year];
   const top = y ? sound(p, y)[0] : undefined;
   if (!top) return null;
   if (p.layer.scale === 'div') return p.text.lede({ top: '', topIn: '', value: '', year, past: year < p.year, ...divCounts(y) });
-  const top3 = p.layer.sums && y.rows.length > 3 ? shareOf(sound(p, y).slice(0, 3).reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
-  return p.text.lede({
-    top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year),
+  // "The top three" is left out where a tie runs past third place: the summary names the joint ones.
+  const three = topThree(p, y);
+  const top3 = p.layer.sums && y.rows.length > 3 && three.length === 3 ? shareOf(three.reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
+  const text = p.text.lede({
+    top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year), release: releaseOf(p),
     world: y.world !== null && !p.layer.sums ? valueText(p, y.world) : undefined,
     // Banded layers: how many places are in the top band, of how many.
     ...(p.layer.edges ? { up: y.rows.filter((r) => r.value >= p.edges[3]).length, of: y.rows.length } : {}),
   });
+  return `${text}${p.layer.edges ? nearMisses(p, y) : ''}${jointFirst(p, y, text, top.id)}`;
+}
+
+/** Places tied with the first on its value, named when the sentence names the first: no leader is picked by order. */
+function jointFirst(p: ViewPage, y: ViewYear, text: string, topId: string): string {
+  if (p.layer.neutral || p.layer.scale === 'div' || !text.includes(nameOf(topId))) return '';
+  const first = sound(p, y)[0];
+  const tied = sound(p, y).filter((r) => r.rank === first.rank && r.value === first.value);
+  return tied.length > 1 ? ` ${W.jointFirst(tied.map((r, i) => inSentence(nameOf(r.id), i === 0)))}` : '';
+}
+
+/** A count of places at or above the top band's edge is on unrounded values: places a table shows at the edge's own
+ *  figure (Bolivia 79.7%, shown "80%") but below it are named, so the count and the table do not seem to disagree. */
+export function nearMisses(p: ViewPage, y: ViewYear): string {
+  const edge = p.edges[3];
+  const share = p.format.kind === 'share', pct = p.format.kind === 'percent';
+  if (edge === undefined || (!share && !pct)) return '';
+  const shown = valueText(p, edge);
+  const near = y.rows.filter((r) => r.value < edge && valueText(p, r.value) === shown);
+  if (!near.length) return '';
+  const exact = (v: number) => `${(share ? v * 100 : v).toFixed(1)}%`;
+  return ` ${W.unrounded(near.slice(0, 3).map((r) => ({ name: nameOf(r.id), exact: exact(r.value) })), near.length - 3, shown)}`;
 }
 
 /** The summary paragraphs: the world figure and its change, the top countries, coverage and the caveats. */
@@ -275,8 +310,8 @@ export function summary(p: ViewPage, year = p.year): string[] {
   const first: string[] = [];
   const ch = worldChange(p, year);
   if (y.world !== null && p.text.total) {
-    const change = ch === null || p.id === 'co2cum' ? null : flat(p, ch) ? null : W.changeIn(changeSize(p, ch, true), ch > 0, yearText(p, prevOf(p, year)));
-    first.push(p.text.total(valueText(p, y.world), year, change, asOfDate(p.loaded.indicator.id, year)));
+    const change = ch === null || p.id === 'co2cum' ? null : flat(p, ch) ? null : (p.text.changeIn ?? W.changeIn)(changeSize(p, ch, true), ch > 0, yearText(p, prevOf(p, year)), year);
+    first.push(p.text.total(valueText(p, y.world), year, change, asOfDate(p.loaded.indicator.id, year), releaseOf(p)));
   }
   if (p.layer.scale === 'div') {
     const ends = [...y.rows.slice(0, 2), ...y.rows.slice(-2).reverse()];
@@ -287,9 +322,17 @@ export function summary(p: ViewPage, year = p.year): string[] {
     const s = c ? yearSplit(c, year) : null;
     if (s) first.push(CYBER_TEXT.split(s, (v) => valueText(p, v)));
   } else if (p.layer.sums) {
-    const top = sound(p, y).slice(0, 3);
-    const together = top.length === 3 ? shareOf(top.reduce((s, r) => s + r.value, 0), y.world) : null;
-    first.push(W.top(top.map((r, i) => W.topPart(inSentence(nameOf(r.id), i === 0), valueText(p, r.value), shareOf(r.value, y.world))), together, p.text.totalOf?.phrase));
+    const top = topThree(p, y);
+    const together = top.length >= 3 ? shareOf(top.reduce((s, r) => s + r.value, 0), y.world) : null;
+    // Places tied on a value are one part ("New Zealand and Russia, joint third, 17 each (5.4% each)").
+    const parts: string[] = [];
+    for (let i = 0; i < top.length; ) {
+      const tied = top.filter((r) => r.rank === top[i].rank && r.value === top[i].value);
+      const names = tied.map((r, k) => inSentence(nameOf(r.id), i + k === 0));
+      parts.push(tied.length > 1 ? W.topJoint(names, top[i].rank, valueText(p, top[i].value), shareOf(top[i].value, y.world)) : W.topPart(names[0], valueText(p, top[i].value), shareOf(top[i].value, y.world)));
+      i += tied.length;
+    }
+    first.push(W.top(parts, together, p.text.totalOf?.phrase));
   } else {
     first.push(W.topNoShare(sound(p, y).slice(0, 3).map((r) => W.topPart(inSentence(nameOf(r.id)), valueText(p, r.value), null))));
   }

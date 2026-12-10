@@ -26,6 +26,8 @@ export const GROUP_TEXT: Record<Group, string> = {
 };
 
 export const CYBER_TEXT = {
+  /** The release beside a headline count: "1.3.2 (4 Mar 2025)". */
+  release: (v: Version | null) => (v ? `${v.version} (${formatDate(v.published)})` : null),
   /** The credit, with the dataset version EuRepoC published. */
   credit: (v: Version | null) => `EuRepoC Global Dataset of Cyber Incidents${v ? ` ${v.version} (${formatDate(v.published)})` : ''}, CC BY-NC 4.0`,
   caveat: 'Publicly known incidents that EuRepoC coded from public reports. Many operations are never disclosed or attributed. Differences in public reporting and attribution affect the counts. Counts compare documented incidents, not how often a country is targeted.',

@@ -27,6 +27,7 @@ import { layerPath } from '../lib/map/layers';
 import { breadcrumbs } from '../lib/structured';
 import { byYear } from '../lib/map/by-year';
 import { asOfDate } from '../lib/as-of';
+import { SOURCE_TEXT } from '../i18n/en';
 import type { Row } from '../lib/stats';
 import { constellations, sitesIn, spaceAsOf } from '../lib/space';
 import { exchangeList, unplaced } from '../lib/exchanges';
@@ -62,9 +63,9 @@ const source = creditOf(p);
 const updated = refreshed([p.loaded.indicator.source].flat()[0]);
 // IPC: the day the site fetched its data, kept apart from the date in its credit (the day its analyses last changed).
 const power = p.family.id === 'electricity';
-const updatedLabel = p.family.id === 'food-crises' ? HG.lastFetched : power ? 'Fetched' : p.family.id === 'arms' ? RX.imported : undefined;
+const updatedLabel = p.family.id === 'food-crises' ? HG.lastFetched : power || ['space', 'ai', 'internet'].includes(p.family.id) ? SOURCE_TEXT.fetched : p.family.id === 'arms' ? RX.imported : undefined;
 // Electricity: the licence and how the figures were worked out, after the fetch date.
-const after = power ? [PW.licence, { text: PW.calculated }] : undefined;
+const after = power ? [PW.licence, { text: PW.calculated }] : p.id === 'aimodels' ? [AX.notability] : undefined;
 const y = p.byYear[p.year];
 const answer = lede(p);
 const nameOf = (id: string) => place(id)?.name ?? (id === OTHER_SUPPLIER ? DEP_TEXT.otherSuppliers : id);
@@ -470,7 +471,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
                 <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{p.year}</button></th>
                 <th scope="col" class="n" data-key="t" data-type="num"><button type="button">{SP.since}</button></th>
               </tr></thead>
-              <tbody>{sites.map((x) => <tr><th scope="row">{x.name}</th><td>{x.place ? nameOf(x.place) : SP.intl}</td><td class="n" data-v={x.n}>{count(x.n)}</td><td class="n" data-v={x.total}>{count(x.total)}</td></tr>)}</tbody>
+              <tbody>{sites.map((x) => <tr><th scope="row">{x.name}</th><td>{x.place ? SP.countsFor(nameOf(x.place), x.in ? nameOf(x.in) : null, !!x.sea) : x.sea ? SP.seaNone : SP.intl}</td><td class="n" data-v={x.n}>{count(x.n)}</td><td class="n" data-v={x.total}>{count(x.total)}</td></tr>)}</tbody>
             </table>
           </div>
           <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />

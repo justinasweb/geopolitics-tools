@@ -25,6 +25,7 @@ import { FOOD_TEXT } from '../../i18n/food.en.ts';
 import { TOP_FLOWS as ENERGY_TOP, amount as energyAmount, balanceOf as energyBalance, balanceYear, classFor as energyClass, energyPages, isPreliminary, layerText, pageUs, shareHead, shareOf as energyShare, viaEia, valueText as energyValue, type EnergyPage } from '../energy.ts';
 import { ENERGY_TEXT } from '../../i18n/energy.en.ts';
 import { arcXY, toMap } from './projection.ts';
+import { asOfDate } from '../as-of.ts';
 import { sitesIn, spaceAsOf, workingBy } from '../space.ts';
 import { SPACE_TEXT } from '../../i18n/space.en.ts';
 import { CHIP_LAYERS, chipFlowsFor, clustersAt } from '../ai.ts';
@@ -222,7 +223,7 @@ function indicatorLayer(p: ViewPage): LayerFile {
       // No rank on a neutral layer (documented cyber incidents): the panel shows no "3 of 120".
       // Partial (IPC analyses of some areas) is the one per-place status these views tag in the panel.
       const partial = p.family.id === 'food-crises' && foodTags(r.id, year).includes('partial') ? 'partial' : 0;
-      v[r.id] = [classFor(p, r.value), valueText(p, r.value, r.id, year), share ? (y.worldOwn ? W.ofWorld(share) : W.ofTotal(share)) : '', partial, p.layer.neutral ? 0 : i + 1];
+      v[r.id] = [classFor(p, r.value), valueText(p, r.value, r.id, year), share ? (y.worldOwn ? W.ofWorld(share) : p.text.totalOf?.panelShare?.(share) ?? W.ofTotal(share)) : '', partial, p.layer.neutral ? 0 : i + 1];
       // Food crises: the tooltip says more than the panel: the share "of the total shown", every tag (Part of country,
       // Period ended, the area the analysis covers) and its own notes (../hunger.ts).
       if (p.family.id === 'food-crises') {
@@ -240,7 +241,7 @@ function indicatorLayer(p: ViewPage): LayerFile {
       const name = BLOC_TEXT[id] ?? id;
       const inBloc = y.rows.filter((r) => members.includes(r.id));
       const share = p.layer.sums && p.text.bloc ? shareOf(inBloc.reduce((s, r) => s + r.value, 0), y.world) : null;
-      bl[id] = !inBloc.length ? W.blocNone(name, year) : share ? p.text.bloc!(name, share, year) : W.blocCount(name, inBloc.length, members.length, year);
+      bl[id] = !inBloc.length ? W.blocNone(name, year) : share ? p.text.bloc!(name, share, year, asOfDate(p.loaded.indicator.id, year)) : W.blocCount(name, inBloc.length, members.length, year);
     }
     // Refugees: the three groups UNHCR adds together, for each country, this year.
     const more: Record<string, PanelBlock[]> = {};

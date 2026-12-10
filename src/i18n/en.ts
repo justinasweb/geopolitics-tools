@@ -76,7 +76,7 @@ export const INDICATOR_TEXT: Record<string, IndicatorText> = {
   hunger: { label: 'People in food crisis or worse', short: 'Food crisis (IPC 3+)', unit: 'people' },
   hungershare: { label: 'Share of people analysed in Phase 3 or worse', rate: '% of people analysed', short: 'Food crisis share', unit: 'share' },
   satellites: { label: 'Satellites in orbit', unit: 'satellites' },
-  launches: { label: 'Orbital launches', unit: 'launches' },
+  launches: { label: 'Orbital launches by country of the launch site (Baikonur counts for Russia, which runs it)', short: 'Orbital launches', unit: 'launches' },
   aicompute: { label: 'Share of documented AI supercomputer power', short: 'AI compute share', unit: 'share' },
   netuser: { label: 'People using the internet', short: 'Internet users', rate: '% of population', unit: 'share', note: 'Used the internet in the last three months, from any place and device.' },
   ictexp: { label: 'ICT service exports', short: 'ICT exports', unit: 'US$', note: 'Telecom, computer and information services sold abroad.' },
@@ -190,7 +190,7 @@ export const tagged = (text: string, status?: 'estimate' | 'projection' | 'preli
   (status ? `${text} (${STATUS_TEXT[status].toLowerCase()})` : text);
 
 export const SOURCE_TEXT = {
-  source: 'Source:', updated: 'Updated', cite: 'Copy citation', withheld: 'Withheld', noData: 'No data',
+  source: 'Source:', updated: 'Updated', fetched: 'Fetched', cite: 'Copy citation', withheld: 'Withheld', noData: 'No data',
   share: 'Share', copyLink: 'Copy link', shareOn: (p: string) => `Share on ${p}`,
   since: (prev: string) => `since ${prev}`,
 };

@@ -141,8 +141,8 @@ export const DEP_TEXT = {
     silent: (country: string, resource: string) => `Supplier data incomplete: ${country} reports no ${resource === 'oil' ? 'crude-oil' : resource} imports to UN Comtrade; the flows shown are its suppliers’ own reports, and some suppliers report none.`,
   },
   /** The whole method of a UN Comtrade flow, in one sentence; `us`: oil, whose flows into the United States are EIA's. */
-  method: (us: boolean | 'gas' = false) =>
-    `Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable quantity (marked “exporter’s report”)${us === 'gas' ? '; flows into and out of the United States from EIA' : us ? '; flows into the United States from EIA' : ''}.`,
+  method: (us: boolean | 'gas' = false, measure = 'quantity') =>
+    `Importers’ reports to UN Comtrade; the exporter’s report where the importer gives no usable ${measure} (marked “exporter’s report”)${us === 'gas' ? '; flows into and out of the United States from EIA' : us ? '; flows into the United States from EIA' : ''}.`,
   /** The flows that are the exporter's report, by name, after the method line; empty when there are none. */
   exporterFlows: (flows: string[]) => (flows.length ? ` Exporter’s report: ${DEP_TEXT.flowList(flows)}.` : ''),
   flow: (from: string, to: string) => `${from} → ${to}`,
@@ -434,8 +434,11 @@ export const INDICATOR_PAGE = {
   downloadCsv: 'Download CSV, all years',
   downloadNote: (licence: string, credit: string) => `Licence: ${licence}. Credit: ${credit}. Columns: country, ISO3, year, value, status, source, retrieved.`,
   shownOnly: 'Shown on the site, not available for download: the source’s terms do not allow it, or have not yet been confirmed.',
-  answer: (top: string, verb: string, value: string, year: number) => `In ${year}, ${top} ${verb}: ${value}.`,
+  /** `asOf`: the day a still-running year was counted (src/lib/as-of.ts), said in place of the year ("As of 27 Nov 2026"). */
+  answer: (top: string, verb: string, value: string, year: number, asOf?: string | null) => `${asOf ? `As of ${asOf}` : `In ${year}`}, ${top} ${verb}: ${value}.`,
   answerStatic: (top: string, verb: string, value: string) => `${top} ${verb}: ${value}.`,
+  /** Several places share the top value: all are named, the verb in the plural ("was" → "were", "has" → "have"). */
+  answerJoint: (names: string, verb: string, value: string, year?: number, asOf?: string | null) => `${asOf ? `As of ${asOf}, ` : year ? `In ${year}, ` : ''}${names} each ${verb.replace(/^was /, 'were ').replace(/^has /, 'have ').replace(/^owns /, 'own ')}: ${value}.`,
   shareText: (label: string) => `Countries by ${lc(label)}`,
   description: (label: string, year: number | undefined, source: string) => `Countries ranked by ${lc(label)}${year ? ` in ${year}` : ''}, with a map, the trend and how it is measured. Source: ${source}.`,
   projections: (after: number) => `Years after ${after} are projections.`,
@@ -445,7 +448,7 @@ export const INDICATOR_PAGE = {
 /** Each indicator's answer verb ("had the largest economy") and caveats. Indicators without one use the default. */
 /** `sentence`, when given, replaces the "{top} {verb}: {value}" form; it gets the place as named mid-sentence (`top`)
  *  and at a sentence's start (`start`). */
-export const ANSWER: Record<string, { verb: string; caveats?: string[]; sentence?: (top: string, value: string, start: string, year?: number) => string }> = {
+export const ANSWER: Record<string, { verb: string; /** The verb when the figure is counted on a day, not over a year ("owns", not "owned"). */ asOfVerb?: string; caveats?: string[]; sentence?: (top: string, value: string, start: string, year?: number) => string }> = {
   gdp: { verb: 'had the largest economy', caveats: ['GDP in current US$ moves with exchange rates as well as output.', 'Compare economies over time with economic growth, which removes price changes.'] },
   gdppc: { verb: 'had the highest GDP per person', caveats: ['GDP per person is an average; it says nothing about how income is shared.'] },
   growth: { verb: 'had the fastest economic growth' },
@@ -484,8 +487,8 @@ export const ANSWER: Record<string, { verb: string; caveats?: string[]; sentence
     verb: 'spent the most on its military', caveats: ['Each year’s figure is in that year’s US dollars, not adjusted for inflation, so years are not directly comparable.'] },
   armsimp: { verb: 'imported the most major arms', caveats: [`Trend-indicator value (TIV): ${TIV_NOTE}.`, 'Deliveries are lumpy; compare five-year totals, as SIPRI does.'] },
   armsexp: { verb: 'exported the most major arms', caveats: [`Trend-indicator value (TIV): ${TIV_NOTE}.`] },
-  satellites: { verb: 'owned the most satellites in orbit', caveats: ['Counts payloads in orbit by owner, working or not.'] },
-  launches: { verb: 'made the most orbital launches', caveats: ['Launches count for the state of the launch site.'] },
+  satellites: { verb: 'owned the most satellites in orbit', asOfVerb: 'owns the most satellites in orbit', caveats: ['Counts payloads in orbit by owner, working or not.'] },
+  launches: { verb: 'made the most orbital launches', caveats: ['Launches count for the country of the launch site, except Baikonur, in Kazakhstan, which counts for Russia, which runs it; a launch from the sea counts for the state that runs the platform.'] },
   power: { verb: 'generated the most electricity', caveats: ['Generation inside the country, before trade in electricity and losses in the grid.'] },
   lowcarbon: { verb: 'had the highest low-carbon share of electricity', caveats: ['Low-carbon counts nuclear, hydro, wind, solar, bioenergy and other renewables. A small system can reach a high share with one large dam.'] },
   coalpower: { verb: 'had the highest share of electricity from coal' },
@@ -616,13 +619,15 @@ export const SOURCE_NOTE: Record<string, string> = {
   unemployment: 'World Bank, from ILO modelled estimates', refinpc: 'UNHCR; World Bank population',
   gdppc: 'World Bank', sanctions: 'US CSL; EU sanctions list; UK Sanctions List',
   entitylist: 'US Consolidated Screening List (Entity List)',
+  // Epoch's two datasets, each credited by its own name (linked in src/lib/source-links.ts).
+  aicompute: 'Epoch AI, "Data on GPU clusters" (CC BY 4.0)', aimodels: 'Epoch AI, "Data on AI models" (CC BY 4.0)',
   outages: 'IODA (Georgia Tech)',
   // The view's credit adds the dataset version (src/lib/views.ts creditOf).
   cyber: 'EuRepoC Global Dataset of Cyber Incidents, CC BY-NC 4.0',
   // The original publisher as the World Bank's series metadata names it, then the World Bank and its licence.
-  netuser: 'ITU World Telecommunication/ICT Indicators Database, via World Bank, CC BY 4.0',
-  ictexp: 'IMF Balance of Payments Statistics, via World Bank, CC BY 4.0',
-  ictshare: 'IMF Balance of Payments Statistics, via World Bank, CC BY 4.0',
+  netuser: 'ITU World Telecommunication/ICT Indicators Database, via World Bank (IT.NET.USER.ZS), CC BY 4.0',
+  ictexp: 'IMF Balance of Payments Statistics, via World Bank (BX.GSR.CCIS.CD), CC BY 4.0',
+  ictshare: 'IMF Balance of Payments Statistics, via World Bank (BX.GSR.CCIS.ZS), CC BY 4.0',
   sanctionsus: 'US CSL (SDN list)', sanctionseu: 'EU sanctions list', sanctionsuk: 'UK Sanctions List',
 };
 
@@ -693,7 +698,7 @@ export const DEFINITION: Record<string, string> = {
   hunger: 'People in IPC Phase 3 (crisis) or worse in the latest analysis.',
   hungershare: 'The share of the analysed population in IPC Phase 3 (crisis) or worse.',
   satellites: 'Payloads in orbit at the end of the year, counted by owning country, whether working or not. The latest year counts what was in orbit on the date of the catalogue’s newest entry.',
-  launches: 'Orbital launches in the year that put at least one satellite in orbit, counted for the country of the launch site.',
+  launches: 'Orbital launches in the year that put at least one satellite in orbit, counted for the country of the launch site (Baikonur, in Kazakhstan, counts for Russia, which leases and runs it; a launch from the sea counts for the state that runs the platform). The year shown is the latest complete year.',
   aicompute: 'The country’s share of the computing power of AI supercomputers documented by Epoch AI in operation, in H100-equivalents (how many Nvidia H100 chips would do the same work).',
   netuser: 'Share of the population who used the internet in the last three months, from any place and on any device: computer, phone, games machine or TV.',
   ictexp: 'Exports of telecom, computer and information services, in current US dollars, as each country reports them in its balance of payments.',
@@ -718,7 +723,7 @@ export const LONGREAD_TEXT = {
 /** What a source feeds beyond the indicator registry, for the Sources page. */
 export const SOURCE_FEEDS: Record<string, string[]> = {
   gdacs: ['Disasters'], 'usgs-quakes': ['Earthquakes'], ioda: ['Internet outages'], portwatch: ['Ports and chokepoints'],
-  celestrak: ['Space'], csl: ['Sanctions'], 'eu-sanctions': ['Sanctions'], 'uk-sanctions': ['Sanctions'], pinksheet: ['Commodity prices'],
+  celestrak: ['Space'], csl: ['Sanctions (Specially Designated Nationals list)', 'Export controls (Entity List)'], 'eu-sanctions': ['Sanctions'], 'uk-sanctions': ['Sanctions'], pinksheet: ['Commodity prices'],
   treasury: ['US Treasury holdings'], 'treasury-history': ['US Treasury holdings'], epoch: ['AI models'], cables: ['Submarine cables'],
   faostat: ['Dependencies at a glance', 'Food trade'], sipri: ['Arms transfers'], gem: ['Power plants and pipelines'], gdw: ['Dams'],
   aiddata: ['Chinese loans and grants'], 'usgs-minerals': ['Critical minerals'], comtrade: ['Oil, gas, fertiliser and chip trade'], peeringdb: ['Internet exchange points'],
