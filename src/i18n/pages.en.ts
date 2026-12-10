@@ -434,10 +434,11 @@ export const INDICATOR_PAGE = {
   downloadCsv: 'Download CSV, all years',
   downloadNote: (licence: string, credit: string) => `Licence: ${licence}. Credit: ${credit}. Columns: country, ISO3, year, value, status, source, retrieved.`,
   shownOnly: 'Shown on the site, not available for download: the source’s terms do not allow it, or have not yet been confirmed.',
-  answer: (top: string, verb: string, value: string, year: number) => `In ${year}, ${top} ${verb}: ${value}.`,
+  /** `asOf`: the day a still-running year was counted (src/lib/as-of.ts), said in place of the year ("As of 27 Nov 2026"). */
+  answer: (top: string, verb: string, value: string, year: number, asOf?: string | null) => `${asOf ? `As of ${asOf}` : `In ${year}`}, ${top} ${verb}: ${value}.`,
   answerStatic: (top: string, verb: string, value: string) => `${top} ${verb}: ${value}.`,
   /** Several places share the top value: all are named, the verb in the plural ("was" → "were", "has" → "have"). */
-  answerJoint: (names: string, verb: string, value: string, year?: number) => `${year ? `In ${year}, ` : ''}${names} each ${verb.replace(/^was /, 'were ').replace(/^has /, 'have ')}: ${value}.`,
+  answerJoint: (names: string, verb: string, value: string, year?: number, asOf?: string | null) => `${asOf ? `As of ${asOf}, ` : year ? `In ${year}, ` : ''}${names} each ${verb.replace(/^was /, 'were ').replace(/^has /, 'have ').replace(/^owns /, 'own ')}: ${value}.`,
   shareText: (label: string) => `Countries by ${lc(label)}`,
   description: (label: string, year: number | undefined, source: string) => `Countries ranked by ${lc(label)}${year ? ` in ${year}` : ''}, with a map, the trend and how it is measured. Source: ${source}.`,
   projections: (after: number) => `Years after ${after} are projections.`,
@@ -447,7 +448,7 @@ export const INDICATOR_PAGE = {
 /** Each indicator's answer verb ("had the largest economy") and caveats. Indicators without one use the default. */
 /** `sentence`, when given, replaces the "{top} {verb}: {value}" form; it gets the place as named mid-sentence (`top`)
  *  and at a sentence's start (`start`). */
-export const ANSWER: Record<string, { verb: string; caveats?: string[]; sentence?: (top: string, value: string, start: string, year?: number) => string }> = {
+export const ANSWER: Record<string, { verb: string; /** The verb when the figure is counted on a day, not over a year ("owns", not "owned"). */ asOfVerb?: string; caveats?: string[]; sentence?: (top: string, value: string, start: string, year?: number) => string }> = {
   gdp: { verb: 'had the largest economy', caveats: ['GDP in current US$ moves with exchange rates as well as output.', 'Compare economies over time with economic growth, which removes price changes.'] },
   gdppc: { verb: 'had the highest GDP per person', caveats: ['GDP per person is an average; it says nothing about how income is shared.'] },
   growth: { verb: 'had the fastest economic growth' },
@@ -486,7 +487,7 @@ export const ANSWER: Record<string, { verb: string; caveats?: string[]; sentence
     verb: 'spent the most on its military', caveats: ['Each year’s figure is in that year’s US dollars, not adjusted for inflation, so years are not directly comparable.'] },
   armsimp: { verb: 'imported the most major arms', caveats: [`Trend-indicator value (TIV): ${TIV_NOTE}.`, 'Deliveries are lumpy; compare five-year totals, as SIPRI does.'] },
   armsexp: { verb: 'exported the most major arms', caveats: [`Trend-indicator value (TIV): ${TIV_NOTE}.`] },
-  satellites: { verb: 'owned the most satellites in orbit', caveats: ['Counts payloads in orbit by owner, working or not.'] },
+  satellites: { verb: 'owned the most satellites in orbit', asOfVerb: 'owns the most satellites in orbit', caveats: ['Counts payloads in orbit by owner, working or not.'] },
   launches: { verb: 'made the most orbital launches', caveats: ['Launches count for the country of the launch site, except Baikonur, in Kazakhstan, which counts for Russia, which runs it; a launch from the sea counts for the state that runs the platform.'] },
   power: { verb: 'generated the most electricity', caveats: ['Generation inside the country, before trade in electricity and losses in the grid.'] },
   lowcarbon: { verb: 'had the highest low-carbon share of electricity', caveats: ['Low-carbon counts nuclear, hydro, wind, solar, bioenergy and other renewables. A small system can reach a high share with one large dam.'] },

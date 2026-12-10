@@ -5,6 +5,7 @@ import { INDICATORS, isUnderHalf, statusAt, type Indicator, type Loaded, type Va
 import { indicator, licenceOf } from './data.ts';
 import { SHOWN_ONLY_INDICATORS } from '../data/licences.ts';
 import { bare, formatValue } from './format.ts';
+import { asOfDate } from './as-of.ts';
 import { place } from './places.ts';
 import { ANSWER, DEFAULT_VERB, INDICATOR_PAGE, inSentence, list } from '../i18n/pages.en.ts';
 import { tagged } from '../i18n/en.ts';
@@ -100,17 +101,19 @@ export function answerFor(m: IndicatorModel, withTag = false): string {
   const top = m.common[0];
   if (!top) return '';
   const name = place(top.id)?.name ?? top.id;
-  const verb = ANSWER[m.indicator.id]?.verb ?? DEFAULT_VERB;
+  // A figure counted on a day (satellites in the catalogue's running year, the Entity List) says so: "As of 27 Nov 2026".
+  const asOf = asOfDate(m.indicator.id, top.year);
+  const verb = (asOf ? ANSWER[m.indicator.id]?.asOfVerb : undefined) ?? ANSWER[m.indicator.id]?.verb ?? DEFAULT_VERB;
   const value = tagged(formatValue(top.value, m.indicator.format), withTag ? tagOf(m, top.id, top.year) : undefined);
   // Joint leaders are all named (never an arbitrary first of them): the ones the ranking puts first with the same value.
   const joint = m.common.filter((r) => r.rank === top.rank && r.value === top.value);
   if (joint.length > 1) {
     const names = list(joint.map((r, i) => inSentence(place(r.id)?.name ?? r.id, i === 0 && m.indicator.static)));
-    return INDICATOR_PAGE.answerJoint(names, verb, value, m.indicator.static ? undefined : top.year);
+    return INDICATOR_PAGE.answerJoint(names, verb, value, m.indicator.static ? undefined : top.year, asOf);
   }
   const sentence = ANSWER[m.indicator.id]?.sentence;
   if (sentence) return sentence(inSentence(name), value, inSentence(name, true), m.indicator.static ? undefined : top.year);
-  return m.indicator.static ? INDICATOR_PAGE.answerStatic(inSentence(name, true), verb, value) : INDICATOR_PAGE.answer(inSentence(name), verb, value, top.year);
+  return m.indicator.static ? INDICATOR_PAGE.answerStatic(inSentence(name, true), verb, value) : INDICATOR_PAGE.answer(inSentence(name), verb, value, top.year, asOf);
 }
 
 /** Whether the indicator page offers a CSV: every source behind it allows downloads (licence table) and the measure is

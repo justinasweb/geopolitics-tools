@@ -274,12 +274,34 @@ export function lede(p: ViewPage, year = p.year): string | null {
   // "The top three" is left out where a tie runs past third place: the summary names the joint ones.
   const three = topThree(p, y);
   const top3 = p.layer.sums && y.rows.length > 3 && three.length === 3 ? shareOf(three.reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
-  return p.text.lede({
+  const text = p.text.lede({
     top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year), release: releaseOf(p),
     world: y.world !== null && !p.layer.sums ? valueText(p, y.world) : undefined,
     // Banded layers: how many places are in the top band, of how many.
     ...(p.layer.edges ? { up: y.rows.filter((r) => r.value >= p.edges[3]).length, of: y.rows.length } : {}),
   });
+  return `${text}${p.layer.edges ? nearMisses(p, y) : ''}${jointFirst(p, y, text, top.id)}`;
+}
+
+/** Places tied with the first on its value, named when the sentence names the first: no leader is picked by order. */
+function jointFirst(p: ViewPage, y: ViewYear, text: string, topId: string): string {
+  if (p.layer.neutral || p.layer.scale === 'div' || !text.includes(nameOf(topId))) return '';
+  const first = sound(p, y)[0];
+  const tied = sound(p, y).filter((r) => r.rank === first.rank && r.value === first.value);
+  return tied.length > 1 ? ` ${W.jointFirst(tied.map((r, i) => inSentence(nameOf(r.id), i === 0)))}` : '';
+}
+
+/** A count of places at or above the top band's edge is on unrounded values: places a table shows at the edge's own
+ *  figure (Bolivia 79.7%, shown "80%") but below it are named, so the count and the table do not seem to disagree. */
+function nearMisses(p: ViewPage, y: ViewYear): string {
+  const edge = p.edges[3];
+  const share = p.format.kind === 'share', pct = p.format.kind === 'percent';
+  if (edge === undefined || (!share && !pct)) return '';
+  const shown = valueText(p, edge);
+  const near = y.rows.filter((r) => r.value < edge && valueText(p, r.value) === shown);
+  if (!near.length) return '';
+  const exact = (v: number) => `${(share ? v * 100 : v).toFixed(1)}%`;
+  return ` ${W.unrounded(near.slice(0, 3).map((r) => ({ name: nameOf(r.id), exact: exact(r.value) })), near.length - 3, shown)}`;
 }
 
 /** The summary paragraphs: the world figure and its change, the top countries, coverage and the caveats. */

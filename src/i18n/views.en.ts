@@ -3,6 +3,7 @@
 // adjectives that judge, and a sentence whose figure is missing is left out. Another language is another file with
 // the same keys.
 import { todaysMembers } from './members.en.ts';
+import { list } from './pages.en.ts';
 import { CYBER_TEXT } from './cyber.en.ts';
 import { TIV_NOTE } from './arms.en.ts';
 import { AQUEDUCT_BASELINE } from '../adapters/water.ts';
@@ -82,14 +83,14 @@ const armsCaveat = `Figures are in SIPRI’s trend-indicator value (TIV): ${TIV_
 
 /** The exchange points view: where networks meet to swap traffic, as PeeringDB lists them. */
 export const EXCHANGE_TEXT = {
-  caveat: 'An internet exchange point is a place where networks connect to swap traffic directly. The list is PeeringDB’s, kept up by the exchanges and networks themselves, so an exchange that is not listed is missing and a listing can be out of date. Networks are those PeeringDB counts as connected; a network at several exchanges counts at each.',
+  caveat: 'An internet exchange point is a place where networks connect to swap traffic directly. The list is PeeringDB’s, kept up by the exchanges and networks themselves, so an exchange that is not listed is missing and a listing can be out of date. A listed exchange may no longer be active. Networks are those PeeringDB counts as connected; a network at several exchanges counts at each.',
   mark: 'Exchange point, sized by networks connected',
   tip: (name: string, city: string, n: number, value: string) => `${name}${city ? `, ${city}` : ''}: ${value} ${n === 1 ? 'network' : 'networks'} connected`,
   block: 'Exchange points by networks connected',
-  blockCaption: 'As listed in PeeringDB.',
+  blockCaption: 'As listed in PeeringDB. A listed exchange may no longer be active.',
   more: (n: number) => `and ${n} more`,
   largest: 'Exchange points with the most networks connected',
-  largestCaption: (n: number, unplaced: number) => `The ${n} listed exchange points with the most connected networks. A network at several exchanges counts at each. Marks stand at each exchange’s first listed facility; ${unplaced} exchanges list no facility with a location and have no mark.`,
+  largestCaption: (n: number, unplaced: number) => `The ${n} listed exchange points with the most connected networks. A network at several exchanges counts at each. Marks stand at each exchange’s first listed facility; ${unplaced} exchanges list no facility with a location and have no mark. A listed exchange may no longer be active.`,
   exchange: 'Exchange point', country: 'Country', networks: 'Networks',
 };
 
@@ -614,6 +615,11 @@ export const VIEWS_TEXT = {
   divTop: (names: string[], values: string[]) => `The largest differences: ${names.map((n, i) => `${n} ${values[i]}`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`,
   blocNone: (bloc: string, year: number) => `None of ${todaysMembers(bloc)} has a figure for ${year}.`,
   blocCount: (bloc: string, k: number, n: number, year: number) => `${k} of ${todaysMembers(bloc, { count: n })} have a figure for ${year}.`,
+  /** After a sentence that names one of several places on the same top figure. */
+  jointFirst: (names: string[]) => `Joint first: ${list(names)}.`,
+  /** After a count at or above a band's edge: places shown at the edge's figure but below it. */
+  unrounded: (rows: { name: string; exact: string }[], more: number, shown: string) =>
+    `The count uses unrounded values: ${list([...rows.map((r) => `${r.name} (${r.exact})`), ...(more > 0 ? [`${more} more`] : [])])} ${rows.length + Math.max(more, 0) === 1 ? 'is' : 'are'} below it, though shown as ${shown}.`,
   notListed: (year: number) => `No figure for ${year}`,
   noData: 'No data',
   rank: (rank: number, of: number) => `${rank} of ${of}`,
