@@ -76,6 +76,8 @@ export interface ResourceMeta {
   csvTop: boolean;
   /** Arms: the delivery period every cell covers ("2021–2025"), written under the column heading. */
   period?: string;
+  /** The line under a column heading where a column needs the year and what its shares are of (chips). */
+  headSub?: string;
 }
 
 export interface Grid {

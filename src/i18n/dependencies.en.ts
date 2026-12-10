@@ -63,6 +63,8 @@ export const DEPS_TEXT = {
   scope: {
     oil: { short: 'of crude', head: 'suppliers: crude oil', note: `For oil, reliance is EIA’s net imports of all oil liquids (${BASIS.oil.short.imports}; exporters: ${BASIS.oil.short.exports}); suppliers are shares of crude-oil imports.` },
   } as Record<string, { short: string; head: string; note: string }>,
+  /** Under the chips column heading: the year of the flows and what the shares are of. */
+  chipsHead: (year: string) => `${year} · share of covered chip imports`,
   supplierOf: (name: string, share: string, importsOf: string) => `${name} supplies ${share} of its ${importsOf}`,
   /** A cell's tooltip: what the share is of. Net exporters in the low-net-trade band show net exports over use; the
    *  exporter bands and the country page show them over output, so the cell gives both. */

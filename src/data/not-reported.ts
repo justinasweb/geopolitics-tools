@@ -16,6 +16,8 @@ export interface NotReported {
 export const NOT_REPORTED: NotReported[] = [
   // UNHCR's figures stop counting Ukrainians in Russia from 2024: Russia falls from 1.23 million (2023) to 12,787 (2025).
   { indicators: ['refin', 'refinpc'], place: 'RUS', from: 2024, reason: 'ukrainians-in-russia' },
+  // Vietnam filed imports with UN Comtrade for 2015–2023 and nothing for 2024 (checked in the 2024 and 2025 files, 10 Dec 2026), yet is a large supplier in others' reports.
+  { indicators: ['chipimports', 'chipmachines'], place: 'VNM', from: 2024, reason: 'no-comtrade-report' },
 ];
 
 /** The case that hides a place's figure for an indicator in a year, if any. */

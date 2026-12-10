@@ -66,7 +66,12 @@ const fossil = 'from fossil fuels and cement';
 const highestStress = 'in WRI Aqueduct’s highest water-stress category (withdrawals above 80% of renewable supply)';
 const totalCaveat = 'Periods and coverage differ between countries.';
 const hungerCaveat = 'IPC and Cadre Harmonisé analyses cover the countries and areas that ask for them, often part of a country, for a few months; each country’s figure is its latest analysis starting in the year. A country with no analysis is shown as such: that does not mean no one there is hungry.';
-const chipsCaveat = (what: string) => `Imports of ${what} as the importing countries report them to UN Comtrade, at their value in US dollars. Chips cross borders several times as they are made, tested and packaged, so imports count some chips more than once. Taiwan does not report to Comtrade; its sales show in its partners’ imports.`;
+/** Taiwan's importer row: Comtrade has no "Taiwan" reporter; its own import report is filed under code 490 (checked in the 2024 files). */
+const TAIWAN_NOTE = 'The figure is the import report UN Comtrade files under “Other Asia, not elsewhere specified” (code 490), which the site reads as Taiwan’s own. It is not built from partners’ reports.';
+const reexport = 'Hong Kong and Singapore re-export much of what they import, and importers’ and exporters’ reports of the same trade often differ.';
+const comtradeBasis = 'as the importing countries report them to UN Comtrade, at their value in US dollars';
+const chipsCaveat = `Imports of integrated circuits (HS 8542) ${comtradeBasis}. Chips cross borders several times as they are made, tested and packaged, so imports count some chips more than once. ${reexport} Taiwan has no country code in UN Comtrade: its imports are the report filed under “Other Asia, not elsewhere specified”.`;
+const machinesCaveat = `HS 8486: machines and apparatus used mainly to make semiconductor wafers, devices, integrated circuits and flat-panel displays. Imports ${comtradeBasis}. ${reexport} Taiwan has no country code in UN Comtrade: its imports are the report filed under “Other Asia, not elsewhere specified”.`;
 const power5 = ['Under 20%', '20–40%', '40–60%', '60–80%', '80% or more'];
 const powerCaveat = 'Shares of the electricity generated inside each country, before trade in electricity. A small system can reach a high share with one large plant. Changes are in percentage points.';
 const armsPeriod = (y: number) => `${y - 4}–${y}`;
@@ -296,7 +301,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         lede: ({ top, value, share, top3, year }) => `${top} reported ${value} of chip imports in ${year}, ${share} of the total reported${top3 ? `; the top three importers ${top3}` : ''}.`,
         total: (v, y, ch) => `Importers reported ${v} of chip imports in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} reported ${s} of chip imports in ${y}.`,
-        caveat: chipsCaveat('integrated circuits (HS 8542)'),
+        caveat: chipsCaveat,
         description: (y) => `Imports of integrated circuits by country, ${y}, with the largest flows from supplier to buyer, on a map and in a table. Source: UN Comtrade.`,
       },
       chipmachines: {
@@ -305,7 +310,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         lede: ({ top, value, share, top3, year }) => `${top} reported ${value} of chipmaking machine imports in ${year}, ${share} of the total reported${top3 ? `; the top three importers ${top3}` : ''}.`,
         total: (v, y, ch) => `Importers reported ${v} of chipmaking machine imports in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} reported ${s} of them in ${y}.`,
-        caveat: chipsCaveat('machines for making semiconductors and chips (HS 8486)'),
+        caveat: machinesCaveat,
         description: (y) => `Imports of chipmaking machines by country, ${y}, with the largest flows from supplier to buyer, on a map and in a table. Source: UN Comtrade.`,
       },
     },
@@ -552,6 +557,7 @@ export const NOT_REPORTED_TEXT = {
   plain: 'Not reported',
   reasons: {
     'ukrainians-in-russia': 'UNHCR’s figures stop counting Ukrainians in Russia from 2024, so its later figure is not shown.',
+    'no-comtrade-report': 'Vietnam has filed no import report with UN Comtrade for 2024 or later, so it has no importer figure here. It still appears as a supplier in other countries’ reports.',
   } as Record<string, string>,
 };
 PLACE_NOTES.satellites = {
@@ -561,6 +567,8 @@ PLACE_NOTES.satellites = {
 PLACE_NOTES.ictexp = {
   IRL: 'Much of Ireland’s figure is services sold by multinational firms’ Irish subsidiaries, booked in Ireland.',
 };
+PLACE_NOTES.chipimports = { TWN: TAIWAN_NOTE };
+PLACE_NOTES.chipmachines = { TWN: TAIWAN_NOTE };
 PLACE_NOTES.launches = {
   NZL: 'Launches from Mahia are by Rocket Lab, a US company, and count for New Zealand because the site is there.',
   FRA: 'Launches from Kourou, in French Guiana, count for France; most are European Space Agency or Arianespace missions.',
