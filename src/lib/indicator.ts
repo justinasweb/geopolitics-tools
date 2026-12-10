@@ -6,7 +6,7 @@ import { indicator, licenceOf } from './data.ts';
 import { SHOWN_ONLY_INDICATORS } from '../data/licences.ts';
 import { bare, formatValue } from './format.ts';
 import { place } from './places.ts';
-import { ANSWER, DEFAULT_VERB, INDICATOR_PAGE, inSentence } from '../i18n/pages.en.ts';
+import { ANSWER, DEFAULT_VERB, INDICATOR_PAGE, inSentence, list } from '../i18n/pages.en.ts';
 import { tagged } from '../i18n/en.ts';
 import { areaAt, coverageChangedAt, foodTags, ofAnalysedAt, periodAt } from './hunger.ts';
 import type { Status } from './tags.ts';
@@ -102,6 +102,12 @@ export function answerFor(m: IndicatorModel, withTag = false): string {
   const name = place(top.id)?.name ?? top.id;
   const verb = ANSWER[m.indicator.id]?.verb ?? DEFAULT_VERB;
   const value = tagged(formatValue(top.value, m.indicator.format), withTag ? tagOf(m, top.id, top.year) : undefined);
+  // Joint leaders are all named (never an arbitrary first of them): the ones the ranking puts first with the same value.
+  const joint = m.common.filter((r) => r.rank === top.rank && r.value === top.value);
+  if (joint.length > 1) {
+    const names = list(joint.map((r, i) => inSentence(place(r.id)?.name ?? r.id, i === 0 && m.indicator.static)));
+    return INDICATOR_PAGE.answerJoint(names, verb, value, m.indicator.static ? undefined : top.year);
+  }
   const sentence = ANSWER[m.indicator.id]?.sentence;
   if (sentence) return sentence(inSentence(name), value, inSentence(name, true), m.indicator.static ? undefined : top.year);
   return m.indicator.static ? INDICATOR_PAGE.answerStatic(inSentence(name, true), verb, value) : INDICATOR_PAGE.answer(inSentence(name), verb, value, top.year);

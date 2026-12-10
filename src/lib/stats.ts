@@ -38,7 +38,9 @@ export function counts(l: Loaded): Map<number, number> {
 export function defaultYear(l: Loaded): number | undefined {
   if (l.indicator.static) return l.years.at(-1);
   const c = counts(l);
-  const years = [...c.keys()].sort((a, b) => a - b);
+  // A partial current year (launches so far) is never the default: it would rank 138 launches against full years.
+  const full = l.indicator.completeYear;
+  const years = [...c.keys()].filter((y) => full === undefined || y <= full).sort((a, b) => a - b);
   for (let i = years.length - 1; i >= 0; i--) {
     const y = years[i];
     const before = years.filter((x) => x < y && x >= y - 5).map((x) => c.get(x)!);
@@ -51,8 +53,11 @@ export function defaultYear(l: Loaded): number | undefined {
 /** Years after the default year that some places have already reported. */
 export const preliminaryYears = (l: Loaded) => {
   const d = defaultYear(l);
-  return d === undefined || l.indicator.static ? [] : [...counts(l).keys()].filter((y) => y > d).sort((a, b) => a - b);
+  return d === undefined || l.indicator.static ? [] : [...counts(l).keys()].filter((y) => y > d && (l.indicator.completeYear === undefined || y <= l.indicator.completeYear)).sort((a, b) => a - b);
 };
+
+/** Years after a count's last complete year ("2026 so far"): not ranked, not shown as a default anywhere. */
+export const partialYears = (l: Loaded) => (l.indicator.completeYear === undefined ? [] : [...counts(l).keys()].filter((y) => y > l.indicator.completeYear!).sort((a, b) => a - b));
 
 /** Competition ranking (1, 2, 2, 4) by value, largest first; among equal values, an "under" 0 comes before a blank one. */
 function rankRows(rows: Omit<Row, 'rank'>[]): Row[] {
@@ -98,7 +103,9 @@ export function figureFor(l: Loaded, id: string): { value: number; year: number;
   const years = l.indicator.static ? Object.keys(s).map(Number) : [d, d - 1, d - 2].filter((y) => s[y] !== undefined);
   const year = years[0];
   if (year === undefined) return null;
-  const rows = ranking(l, year);
+  // The rank is the one in the table the figure is in on the indicator page: the common year's for a place reporting
+  // it, "latest available"'s (a place's own year, up to two before) for one that does not, so the two always agree.
+  const rows = l.indicator.static || year === d ? ranking(l, year) : ranking(l, d, 2);
   const row = rows.find((r) => r.id === id);
   return row ? { value: row.value, year, rank: row.rank, of: rows.filter((r) => r.rank > 0).length, ...(row.under ? { under: true as const } : {}) } : null;
 }

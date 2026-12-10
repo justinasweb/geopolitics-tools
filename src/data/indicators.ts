@@ -74,6 +74,11 @@ export interface Indicator {
   /** Set from preliminaryLatest when the indicator loads: the latest year in the snapshot, tagged Preliminary wherever
    *  it is shown (country rows, rankings, maps, the Explorer, Compare, share images, CSVs). */
   preliminaryYear?: number;
+  /** A count of events that grows through the year (launches): the last year it is complete in this snapshot. A later year
+   *  is partial ("2026 so far"): the default year, rankings, hubs and country pages stop at this year, as the map views do. */
+  completeThrough?: (raw: Raw) => number | undefined;
+  /** Set from `completeThrough` when the indicator loads (see stats.ts `defaultYear`). */
+  completeYear?: number;
   /** The 0s the source prints as "under" a threshold, not as none (SIPRI's printed 0: under 0.5 million TIV), 1 by place and year. */
   underHalf?: (raw: Raw) => Series;
   /** Set from `underHalf` when the indicator loads: rankings put these 0s above the blank ones, and texts say "Under 0.5 million TIV". */
@@ -109,6 +114,8 @@ const wppOf = once(demography);
 const unhcrOf = once(displacement);
 const waterOf = once(water);
 const spaceOf = once(space);
+/** The last year complete at a date ("2026-12-04" → 2025), or the date's own year once it is the year's last day. */
+const completeThrough = (date: string): number => Number(date.slice(0, 4)) - (date.slice(5) >= '12-31' ? 0 : 1);
 const aiOf = once(ai);
 const sanctionsOf = once(sanctions);
 const oilOf = once(oil);
@@ -192,7 +199,7 @@ const LIST: Indicator[] = [
   { id: 'hungershare', group: 'security', source: 'ipc', format: share, scale: 'linear', load: (raw) => hungerSeries(ipcOf(raw), 'share'), partial: (raw) => partialSeries(ipcOf(raw)) },
   // Technology and space
   { id: 'satellites', group: 'tech', source: 'celestrak', format: count, scale: 'log', load: (raw) => spaceOf(raw).inOrbit },
-  { id: 'launches', group: 'tech', source: 'celestrak', format: count, scale: 'linear', load: (raw) => spaceOf(raw).launches },
+  { id: 'launches', group: 'tech', source: 'celestrak', format: count, scale: 'linear', completeThrough: (raw) => completeThrough(spaceOf(raw).asOf), load: (raw) => spaceOf(raw).launches },
   { id: 'aicompute', group: 'tech', source: 'epoch', format: share, scale: 'linear', static: true,
     load: (raw) => { const a = aiOf(raw); const c = computeAt(a.clusters, a.lastYear); return staticYear(Object.fromEntries(Object.entries(c.by).map(([id, v]) => [id, c.total ? v / c.total : null])), a.lastYear); } },
   // ITU's figures and the IMF's balance-of-payments figures, as the World Bank publishes them.
@@ -228,6 +235,7 @@ export function registry(raw: Raw, { reset = true }: { reset?: boolean } = {}) {
     if (d.partial) d.partialBy = undefined;
     if (d.underHalf) d.underHalfBy = undefined;
     if (d.preliminaryLatest) d.preliminaryYear = undefined;
+    if (d.completeThrough) d.completeYear = undefined;
   }
   const get = (id: string): Series => {
     const d = INDICATORS[id];
@@ -238,6 +246,7 @@ export function registry(raw: Raw, { reset = true }: { reset?: boolean } = {}) {
       if (d.estimates) d.estimatedBy = d.estimates(raw);
       if (d.partial) d.partialBy = d.partial(raw);
       if (d.underHalf) d.underHalfBy = d.underHalf(raw);
+      if (d.completeThrough) d.completeYear = d.completeThrough(raw);
       if (d.preliminaryLatest && (d.preliminaryLatest === true || d.preliminaryLatest(raw))) d.preliminaryYear = yearsOf(cache.get(id)!).at(-1);
     }
     return cache.get(id)!;

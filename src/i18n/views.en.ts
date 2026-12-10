@@ -58,6 +58,9 @@ export interface FamilyText {
   layers: Record<string, LayerText>;
 }
 
+/** What a layer's shares are of where the total is a sum of the rows the site has, not a world figure: the table's column
+ *  head, the summary's "of …", the tooltip's share and the total row all say it (a test requires one on every such layer). */
+const totalOfRows = (what: string, row: string) => ({ phrase: what, column: `Share of ${what}`, row, share: (s: string) => `${s} of ${what}` });
 const fossil = 'from fossil fuels and cement';
 /** Aqueduct's top category, said in full wherever a count of countries in it is given. */
 const highestStress = 'in WRI Aqueduct’s highest water-stress category (withdrawals above 80% of renewable supply)';
@@ -201,7 +204,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
     layers: {
       refout: {
         pick: 'Fled from', title: 'Refugees by country of origin', sub: 'where people fled from', measure: 'from here', figureLabel: 'Refugees from the country',
-        legend: (y) => `Refugees and others in need of protection, by origin, ${y}`, worldLabel: 'Total, all origins reported',
+        legend: (y) => `Refugees and others in need of protection, by origin, ${y}`, worldLabel: 'Total, all origins reported', totalOf: totalOfRows('the total UNHCR counted by origin', 'Total counted by origin'),
         lede: ({ top, value, share, top3, year }) => `${top} was the origin of ${value} refugees and others in need of international protection in ${year}, ${share} of all UNHCR counted${top3 ? `; the top three countries of origin ${top3}` : ''}.`,
         total: (v, y, ch) => `UNHCR counted ${v} refugees, asylum seekers and others in need of international protection in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${s} came from ${todaysMembers(b)} in ${y}.`,
@@ -210,7 +213,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       refin: {
         pick: 'Hosted', title: 'Refugees and others in need of protection', sub: 'by host country', measure: 'hosted', figureLabel: 'Refugees hosted',
-        legend: (y) => `Refugees and others in need of protection hosted, ${y}`, worldLabel: 'Total, all hosts reported',
+        legend: (y) => `Refugees and others in need of protection hosted, ${y}`, worldLabel: 'Total, all hosts reported', totalOf: totalOfRows('the total UNHCR counted by host country', 'Total counted by host country'),
         lede: ({ topIn, value, share, top3, year, past }) => `UNHCR ${past ? 'counted' : 'counts'} ${value} people in these groups in ${topIn} in ${year}, ${share} of all it counted in host countries${top3 ? `; the top three host countries ${top3}` : ''}.`,
         total: (v, y, ch) => `UNHCR counted ${v} refugees, asylum seekers and others in need of international protection in host countries in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} hosted ${s} of them in ${y}.`,
@@ -226,7 +229,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       idps: {
         pick: 'Displaced at home', title: 'People displaced inside their country', sub: 'by country', measure: 'displaced', figureLabel: 'Internally displaced',
-        legend: (y) => `People displaced inside their country, ${y}`, worldLabel: 'Total, all countries reported',
+        legend: (y) => `People displaced inside their country, ${y}`, worldLabel: 'Total, all countries reported', totalOf: totalOfRows('the total UNHCR counted', 'Total counted by UNHCR'),
         lede: ({ top, value, share, year }) => `${top} had ${value} people displaced inside the country in ${year}, ${share} of those UNHCR counted.`,
         total: (v, y, ch) => `UNHCR counted ${v} people displaced inside their own country in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${s} of them were in ${todaysMembers(b)} in ${y}.`,
@@ -242,7 +245,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       satellites: {
         pick: 'Satellites', title: 'Satellites in orbit', sub: 'by owning country', measure: 'in orbit', figureLabel: 'Satellites in orbit',
         // The latest year counts what was in orbit on the date of the catalogue's newest entry: "as of {date}", not the year.
-        legend: (y, asOf) => `Satellites in orbit, working or not, ${asOf ? `as of ${asOf}` : y}`, worldLabel: 'Total, all countries',
+        legend: (y, asOf) => `Satellites in orbit, working or not, ${asOf ? `as of ${asOf}` : y}`, worldLabel: 'Total owned by a single country', totalOf: totalOfRows('satellites owned by a single country', 'Total owned by a single country'),
         lede: ({ top, value, share, top3, year, asOf }) => `${top} ${asOf ? 'owns' : 'owned'} ${value} of the satellites in orbit ${asOf ? `as of ${asOf}` : `in ${year}`}, ${share} of those owned by a single country${top3 ? `; the top three countries ${asOf ? 'own' : 'owned'} ${top3}` : ''}.`,
         total: (v, y, ch, asOf) => `Countries ${asOf ? `own ${v} satellites in orbit as of ${asOf}` : `owned ${v} satellites in orbit in ${y}`}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} owned ${s} of them in ${y}.`,
@@ -250,13 +253,13 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         description: (y) => `Satellites in orbit by owning country, up to ${y}: each country’s count and share, on a map and in a table. Source: CelesTrak.`,
       },
       launches: {
-        pick: 'Launches', title: 'Orbital launches', sub: 'by country of the launch site', measure: 'launches', figureLabel: 'Orbital launches',
-        legend: (y) => `Orbital launches, ${y}`, worldLabel: 'Total, all countries',
-        lede: ({ topIn, value, share, top3, year }) => `In ${year}, ${value} orbital launches went up from ${topIn}, ${share} of the world’s${top3 ? `; the top three countries made ${top3}` : ''}.`,
-        total: (v, y, ch) => `There were ${v} orbital launches from countries’ sites in ${y}${ch ? `, ${ch}` : ''}.`,
+        pick: 'Launches', title: 'Orbital launches', sub: 'by country of the launch site (Baikonur counts for Russia, which runs it)', measure: 'launches', figureLabel: 'Orbital launches',
+        legend: (y) => `Orbital launches, ${y}`, worldLabel: 'Total assigned to a country', totalOf: totalOfRows('launches assigned to a country', 'Total assigned to a country'),
+        lede: ({ topIn, value, share, top3, year }) => `In ${year}, ${value} orbital launches went up from ${topIn}, ${share} of the launches assigned to a country${top3 ? `; the top three countries made ${top3}` : ''}.`,
+        total: (v, y, ch) => `${v} orbital launches were assigned to a country in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${s} of them went up from ${todaysMembers(b)} in ${y}.`,
-        caveat: 'Launches that put at least one satellite in orbit, counted for the country of the launch site, not the rocket’s maker or the customer. Failed launches are not in the catalogue. The current year is left out until it ends.',
-        description: (y) => `Orbital launches by country of the launch site, up to ${y}, on a map and in a table, with the launch sites. Source: CelesTrak.`,
+        caveat: 'Launches that put at least one satellite in orbit, counted for the country of the launch site, not the rocket’s maker or the customer. One exception: Baikonur is in Kazakhstan, but Russia leases and runs it under a lease to 2050, so its launches count for Russia. A launch from the sea counts for the state that runs the platform or submarine: the sites CelesTrak codes as the Yellow Sea and the South China Sea count for China, Jeju’s for South Korea and the Barents Sea submarine launches for Russia; Sea Launch’s Pacific platform, an international venture, counts for no country. Failed launches are not in the catalogue. A year still running is left out until it ends.',
+        description: (y) => `Orbital launches by country of the launch site (Baikonur counted for Russia), up to ${y}, on a map and in a table, with the launch sites. Source: CelesTrak.`,
       },
     },
   },
@@ -280,7 +283,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       entitylist: {
         pick: 'Export controls', title: 'US export controls on companies and bodies', sub: 'Entity List entries by country', measure: 'entries', figureLabel: 'Entity List entries',
-        legend: (y) => `US Entity List entries by country, ${y}`, worldLabel: 'Total, all countries',
+        legend: (y) => `US Entity List entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
         lede: ({ top, value, share, top3, year }) => `${top} had ${value} entries on the US Entity List in ${year}, ${share} of the total${top3 ? `; the top three countries had ${top3}` : ''}.`,
         total: (v, y) => `The US Entity List had ${v} entries with a country in ${y}.`,
         bloc: (b, s, y) => `${s} of the entries were in ${todaysMembers(b)} in ${y}.`,
@@ -289,7 +292,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       chipimports: {
         pick: 'Chip imports', title: 'Chip imports', sub: 'integrated circuits, by importer', measure: 'of chip imports reported', figureLabel: 'Chip imports',
-        legend: (y) => `Imports of integrated circuits, US dollars, ${y}`, worldLabel: 'Total, importers reporting',
+        legend: (y) => `Imports of integrated circuits, US dollars, ${y}`, worldLabel: 'Total, importers reporting', totalOf: totalOfRows('reported imports', 'Total reported by importers'),
         lede: ({ top, value, share, top3, year }) => `${top} reported ${value} of chip imports in ${year}, ${share} of the total reported${top3 ? `; the top three importers ${top3}` : ''}.`,
         total: (v, y, ch) => `Importers reported ${v} of chip imports in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} reported ${s} of chip imports in ${y}.`,
@@ -298,7 +301,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       chipmachines: {
         pick: 'Chipmaking machines', title: 'Chipmaking machine imports', sub: 'by importer', measure: 'of machine imports reported', figureLabel: 'Chipmaking machine imports',
-        legend: (y) => `Imports of chipmaking machines, US dollars, ${y}`, worldLabel: 'Total, importers reporting',
+        legend: (y) => `Imports of chipmaking machines, US dollars, ${y}`, worldLabel: 'Total, importers reporting', totalOf: totalOfRows('reported imports', 'Total reported by importers'),
         lede: ({ top, value, share, top3, year }) => `${top} reported ${value} of chipmaking machine imports in ${year}, ${share} of the total reported${top3 ? `; the top three importers ${top3}` : ''}.`,
         total: (v, y, ch) => `Importers reported ${v} of chipmaking machine imports in ${y}${ch ? `, ${ch}` : ''}.`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} reported ${s} of them in ${y}.`,
@@ -340,7 +343,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
     layers: {
       lendall: {
         pick: 'All sectors', title: 'Chinese loans and grants', sub: 'by recipient country', period: (y) => `2000–${y}`, measure: 'committed', figureLabel: 'Committed, 2000–2021',
-        legend: (y) => `Chinese loans and grants, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, all countries',
+        legend: (y) => `Chinese loans and grants, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, countries covered', totalOf: totalOfRows('the total AidData covers', 'Total, countries covered'),
         lede: ({ topIn, value, share, top3, year }) => `China committed ${value} in loans and grants to ${topIn} between 2000 and ${year}, ${share} of the total${top3 ? `; ${top3} was committed to the top three countries` : ''}.`,
         total: (v, y) => `China committed ${v} in loans and grants to the countries AidData covers between 2000 and ${y}, in 2021 dollars.`,
         bloc: (b, s, y) => `${s} of it was committed to ${todaysMembers(b)}, 2000–${y}.`,
@@ -349,7 +352,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       lendenergy: {
         pick: 'Energy', title: 'Chinese loans and grants for energy', sub: 'by recipient country', period: (y) => `2000–${y}`, measure: 'committed', figureLabel: 'Energy, committed',
-        legend: (y) => `Chinese loans and grants for energy, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, all countries',
+        legend: (y) => `Chinese loans and grants for energy, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, countries covered', totalOf: totalOfRows('the total AidData covers', 'Total, countries covered'),
         lede: ({ topIn, value, share, top3, year }) => `China committed ${value} for energy to ${topIn} between 2000 and ${year}, ${share} of the total${top3 ? `; ${top3} was committed to the top three countries` : ''}.`,
         total: (v, y) => `China committed ${v} for energy to the countries AidData covers between 2000 and ${y}, in 2021 dollars.`,
         bloc: (b, s, y) => `${s} of it was committed to ${todaysMembers(b)}, 2000–${y}.`,
@@ -358,7 +361,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       lendtransport: {
         pick: 'Transport', title: 'Chinese loans and grants for transport', sub: 'by recipient country', period: (y) => `2000–${y}`, measure: 'committed', figureLabel: 'Transport, committed',
-        legend: (y) => `Chinese loans and grants for transport, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, all countries',
+        legend: (y) => `Chinese loans and grants for transport, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, countries covered', totalOf: totalOfRows('the total AidData covers', 'Total, countries covered'),
         lede: ({ topIn, value, share, top3, year }) => `China committed ${value} for transport to ${topIn} between 2000 and ${year}, ${share} of the total${top3 ? `; ${top3} was committed to the top three countries` : ''}.`,
         total: (v, y) => `China committed ${v} for transport to the countries AidData covers between 2000 and ${y}, in 2021 dollars.`,
         bloc: (b, s, y) => `${s} of it was committed to ${todaysMembers(b)}, 2000–${y}.`,
@@ -367,7 +370,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       lendindustry: {
         pick: 'Industry and mining', title: 'Chinese loans and grants for industry and mining', sub: 'by recipient country', period: (y) => `2000–${y}`, measure: 'committed', figureLabel: 'Industry and mining, committed',
-        legend: (y) => `Chinese loans and grants for industry and mining, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, all countries',
+        legend: (y) => `Chinese loans and grants for industry and mining, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, countries covered', totalOf: totalOfRows('the total AidData covers', 'Total, countries covered'),
         lede: ({ topIn, value, share, top3, year }) => `China committed ${value} for industry, mining and construction to ${topIn} between 2000 and ${year}, ${share} of the total${top3 ? `; ${top3} was committed to the top three countries` : ''}.`,
         total: (v, y) => `China committed ${v} for industry, mining and construction to the countries AidData covers between 2000 and ${y}, in 2021 dollars.`,
         bloc: (b, s, y) => `${s} of it was committed to ${todaysMembers(b)}, 2000–${y}.`,
@@ -376,7 +379,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       lendbanking: {
         pick: 'Banking', title: 'Chinese loans and grants to banks', sub: 'by recipient country', period: (y) => `2000–${y}`, measure: 'committed', figureLabel: 'Banking, committed',
-        legend: (y) => `Chinese loans and grants to banks, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, all countries',
+        legend: (y) => `Chinese loans and grants to banks, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, countries covered', totalOf: totalOfRows('the total AidData covers', 'Total, countries covered'),
         lede: ({ topIn, value, share, top3, year }) => `China committed ${value} for banking and finance to ${topIn} between 2000 and ${year}, ${share} of the total${top3 ? `; ${top3} was committed to the top three countries` : ''}.`,
         total: (v, y) => `China committed ${v} for banking and finance to the countries AidData covers between 2000 and ${y}, in 2021 dollars.`,
         bloc: (b, s, y) => `${s} of it was committed to ${todaysMembers(b)}, 2000–${y}.`,
@@ -385,7 +388,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       lendother: {
         pick: 'Other sectors', title: 'Chinese loans and grants for other sectors', sub: 'by recipient country', period: (y) => `2000–${y}`, measure: 'committed', figureLabel: 'Other sectors, committed',
-        legend: (y) => `Chinese loans and grants for other sectors, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, all countries',
+        legend: (y) => `Chinese loans and grants for other sectors, 2000–${y}, US$ (2021 prices)`, worldLabel: 'Total, countries covered', totalOf: totalOfRows('the total AidData covers', 'Total, countries covered'),
         lede: ({ topIn, value, share, top3, year }) => `China committed ${value} for other sectors to ${topIn} between 2000 and ${year}, ${share} of the total${top3 ? `; ${top3} was committed to the top three countries` : ''}.`,
         total: (v, y) => `China committed ${v} for other sectors to the countries AidData covers between 2000 and ${y}, in 2021 dollars.`,
         bloc: (b, s, y) => `${s} of it was committed to ${todaysMembers(b)}, 2000–${y}.`,
@@ -424,7 +427,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
     layers: {
       exchanges: {
         pick: 'Exchange points', period: () => 'current listings', title: 'Internet exchange points', sub: 'by country', measure: 'exchange points', figureLabel: 'Exchange points listed',
-        legend: () => 'Internet exchange points listed in PeeringDB', worldLabel: 'Total, all countries',
+        legend: () => 'Internet exchange points listed in PeeringDB', worldLabel: 'Total listed with a country', totalOf: totalOfRows('PeeringDB listings with a country', 'Total listed with a country'),
         lede: ({ top, value, share }) => `${top} has ${value} internet exchange points listed in PeeringDB, the most of any country and ${share} of those listed.`,
         total: (v) => `PeeringDB lists ${v} internet exchange points with a country.`,
         bloc: (b, s) => `${s} of the listed exchange points are in ${todaysMembers(b)}.`,
@@ -475,7 +478,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
     layers: {
       sanctions: {
         pick: 'All three lists', title: 'Sanctions list entries', sub: 'US, EU and UK lists', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `Sanctions list entries by country, ${y}`, worldLabel: 'Total, all countries',
+        legend: (y) => `Sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
         lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the US, EU and UK sanctions lists ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
         total: (v, y) => `The three lists had ${v} entries with a country in ${y}.`,
         bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
@@ -484,7 +487,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       sanctionsus: {
         pick: 'US', title: 'US sanctions list entries', sub: 'Specially Designated Nationals list', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `US sanctions list entries by country, ${y}`, worldLabel: 'Total, all countries',
+        legend: (y) => `US sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
         lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the US Specially Designated Nationals list ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
         total: (v, y) => `The US list had ${v} entries with a country in ${y}.`,
         bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
@@ -493,7 +496,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       sanctionseu: {
         pick: 'EU', title: 'EU sanctions list entries', sub: 'consolidated financial sanctions list', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `EU sanctions list entries by country, ${y}`, worldLabel: 'Total, all countries',
+        legend: (y) => `EU sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
         lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the EU financial sanctions list ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
         total: (v, y) => `The EU list had ${v} entries with a country in ${y}.`,
         bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
@@ -502,7 +505,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       sanctionsuk: {
         pick: 'UK', title: 'UK sanctions list entries', sub: 'UK Sanctions List', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `UK sanctions list entries by country, ${y}`, worldLabel: 'Total, all countries',
+        legend: (y) => `UK sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
         lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the UK Sanctions List ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
         total: (v, y) => `The UK list had ${v} entries with a country in ${y}.`,
         bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
@@ -590,8 +593,11 @@ export const VIEWS_TEXT = {
   pointsLong: (n: string) => `${n} percentage points`,
   periodLabel: (years: number) => `${years}-year period`,
   sameAs: (prev: number | string) => `Same as ${prev}`,
-  top: (parts: string[], together: string | null, of = 'the world total') => `${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}${together ? `; together, ${together} of ${of}` : ''}.`,
+  top: (parts: string[], together: string | null, of = 'the world total') => `${parts.some((x) => x.includes(', joint ')) ? parts.join('; ') : parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}${together ? `; together, ${together} of ${of}` : ''}.`,
   topPart: (name: string, value: string, share: string | null) => `${name} ${value}${share ? ` (${share})` : ''}`,
+  /** Places tied on a value: "New Zealand and Russia, joint third, 17 each (5.4% each)". */
+  topJoint: (names: string[], rank: number, value: string, share: string | null) =>
+    `${names.join(' and ')}, joint ${['first', 'second', 'third'][rank - 1] ?? rank}, ${value} each${share ? ` (${share} each)` : ''}`,
   topNoShare: (parts: string[]) => `The highest: ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`,
   divTop: (names: string[], values: string[]) => `The largest differences: ${names.map((n, i) => `${n} ${values[i]}`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`,
   blocNone: (bloc: string, year: number) => `None of ${todaysMembers(bloc)} has a figure for ${year}.`,

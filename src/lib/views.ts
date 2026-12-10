@@ -254,13 +254,23 @@ export const divCounts = (y: ViewYear) => ({ up: y.rows.filter((r) => r.value > 
  *  highest and the top three; their table rows stay. */
 const sound = (p: ViewPage, y: ViewYear) => y.rows.filter((r) => !knownError(p.id, r.id));
 
+/** The places ranked first to third, with every place tied at a rank in them (New Zealand and Russia, joint third, both 17):
+ *  three rows, or more where a tie runs past third place. */
+export const topThree = (p: ViewPage, y: ViewYear): Row[] => {
+  const rows = sound(p, y);
+  const top = rows.filter((r) => r.rank > 0 && r.rank <= 3);
+  return top.length >= 3 ? top : rows.slice(0, 3);
+};
+
 /** The one-sentence answer under the title. */
 export function lede(p: ViewPage, year = p.year): string | null {
   const y = p.byYear[year];
   const top = y ? sound(p, y)[0] : undefined;
   if (!top) return null;
   if (p.layer.scale === 'div') return p.text.lede({ top: '', topIn: '', value: '', year, past: year < p.year, ...divCounts(y) });
-  const top3 = p.layer.sums && y.rows.length > 3 ? shareOf(sound(p, y).slice(0, 3).reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
+  // "The top three" is left out where a tie runs past third place: the summary names the joint ones.
+  const three = topThree(p, y);
+  const top3 = p.layer.sums && y.rows.length > 3 && three.length === 3 ? shareOf(three.reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
   return p.text.lede({
     top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year),
     world: y.world !== null && !p.layer.sums ? valueText(p, y.world) : undefined,
@@ -287,9 +297,17 @@ export function summary(p: ViewPage, year = p.year): string[] {
     const s = c ? yearSplit(c, year) : null;
     if (s) first.push(CYBER_TEXT.split(s, (v) => valueText(p, v)));
   } else if (p.layer.sums) {
-    const top = sound(p, y).slice(0, 3);
-    const together = top.length === 3 ? shareOf(top.reduce((s, r) => s + r.value, 0), y.world) : null;
-    first.push(W.top(top.map((r, i) => W.topPart(inSentence(nameOf(r.id), i === 0), valueText(p, r.value), shareOf(r.value, y.world))), together, p.text.totalOf?.phrase));
+    const top = topThree(p, y);
+    const together = top.length >= 3 ? shareOf(top.reduce((s, r) => s + r.value, 0), y.world) : null;
+    // Places tied on a value are one part ("New Zealand and Russia, joint third, 17 each (5.4% each)").
+    const parts: string[] = [];
+    for (let i = 0; i < top.length; ) {
+      const tied = top.filter((r) => r.rank === top[i].rank && r.value === top[i].value);
+      const names = tied.map((r, k) => inSentence(nameOf(r.id), i + k === 0));
+      parts.push(tied.length > 1 ? W.topJoint(names, top[i].rank, valueText(p, top[i].value), shareOf(top[i].value, y.world)) : W.topPart(names[0], valueText(p, top[i].value), shareOf(top[i].value, y.world)));
+      i += tied.length;
+    }
+    first.push(W.top(parts, together, p.text.totalOf?.phrase));
   } else {
     first.push(W.topNoShare(sound(p, y).slice(0, 3).map((r) => W.topPart(inSentence(nameOf(r.id)), valueText(p, r.value), null))));
   }

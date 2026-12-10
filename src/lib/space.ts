@@ -31,7 +31,7 @@ export function constellations(): { id: string; place: string | null; active: nu
   return Object.entries(d.constellations).map(([id, c]) => ({ id, place: d.owners[c.owner]?.place ?? null, active: c.active })).sort((a, b) => b.active - a.active);
 }
 
-export interface SiteYear { code: string; name: string; lat: number; lon: number; place: string | null; n: number; total: number }
+export interface SiteYear { code: string; name: string; lat: number; lon: number; place: string | null; n: number; total: number; in?: string; sea?: true }
 
 /** Launches by site in a year, most first; `total` is every launch from the site. Codes for one site are merged by name. */
 export function sitesIn(year: number): SiteYear[] {
@@ -39,7 +39,7 @@ export function sitesIn(year: number): SiteYear[] {
   if (!d) return [];
   const by = new Map<string, SiteYear>();
   for (const [code, s] of Object.entries(d.sites)) {
-    const x = by.get(s.name) ?? { code, name: s.name, lat: s.lat, lon: s.lon, place: s.state(year), n: 0, total: 0 };
+    const x = by.get(s.name) ?? { code, name: s.name, lat: s.lat, lon: s.lon, place: s.state(year), n: 0, total: 0, ...(s.in ? { in: s.in } : {}), ...(s.sea ? { sea: true as const } : {}) };
     x.n += s.byYear[year] ?? 0;
     x.total += Object.values(s.byYear).reduce((a, b) => a + b, 0);
     by.set(s.name, x);

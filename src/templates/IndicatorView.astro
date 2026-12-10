@@ -470,7 +470,7 @@ const bars = (rs: Row[], max: number) => rs.map((r) => ({ id: r.id, text: valueT
                 <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{p.year}</button></th>
                 <th scope="col" class="n" data-key="t" data-type="num"><button type="button">{SP.since}</button></th>
               </tr></thead>
-              <tbody>{sites.map((x) => <tr><th scope="row">{x.name}</th><td>{x.place ? nameOf(x.place) : SP.intl}</td><td class="n" data-v={x.n}>{count(x.n)}</td><td class="n" data-v={x.total}>{count(x.total)}</td></tr>)}</tbody>
+              <tbody>{sites.map((x) => <tr><th scope="row">{x.name}</th><td>{x.place ? SP.countsFor(nameOf(x.place), x.in ? nameOf(x.in) : null, !!x.sea) : x.sea ? SP.seaNone : SP.intl}</td><td class="n" data-v={x.n}>{count(x.n)}</td><td class="n" data-v={x.total}>{count(x.total)}</td></tr>)}</tbody>
             </table>
           </div>
           <SourceLine source={source} parts={[String(p.year)]} updated={updated} updatedLabel={updatedLabel} after={after} />
