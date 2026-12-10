@@ -27,9 +27,11 @@ export interface LayerText {
   totalOf?: { phrase: string; column: string; row?: string; share?: (share: string) => string; caveat?: string };
   /** The one-sentence answer under the title: `top` starts a sentence ("The United States"), `topIn` sits inside one.
    *  `past`: a year before the page's latest, said in the past tense. */
-  lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null }) => string;
+  lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null; release?: string | null }) => string;
   /** The first summary sentence, on the world figure. */
-  total?: (value: string, year: number, change: string | null, asOf?: string | null) => string;
+  total?: (value: string, year: number, change: string | null, asOf?: string | null, release?: string | null) => string;
+  /** The change in the total from the year before, where "more"/"less" would say more than the source does (cyber: a count in one release). */
+  changeIn?: (pct: string, more: boolean, prev: number | string, year: number) => string;
   /** A bloc's line in the panel, for layers that add up. */
   bloc?: (bloc: string, share: string, year: number, asOf?: string | null) => string;
   /** The diverging scale's two ends. */
@@ -469,8 +471,10 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         pick: 'Cyber incidents', title: 'Cyber incidents', sub: 'publicly known, by country affected', measure: 'incidents', figureLabel: 'Incidents affecting it',
         legend: (y) => `Publicly known cyber incidents affecting the country, started in ${y}`, worldLabel: 'Incidents that started in the year',
         ticks: ['1', '2–4', '5–14', '15–49', '50 or more'],
-        lede: ({ world, of, year }) => `EuRepoC coded ${world} publicly known cyber incidents that started in ${year}, affecting organisations or people in ${of} countries and territories.`,
-        total: (v, y, ch) => `EuRepoC coded ${v} publicly known cyber incidents that started in ${y}${ch ? `, ${ch}` : ''}.`,
+        lede: ({ world, of, year, release }) => `EuRepoC${release ? ` ${release}` : ''} records ${world} publicly known cyber incidents that started in ${year}, affecting organisations or people in ${of} countries and territories.`,
+        total: (v, y, ch, _asOf, release) => `EuRepoC${release ? ` ${release}` : ''} records ${v} publicly known cyber incidents that started in ${y}${ch ? `, ${ch}` : ''}.`,
+        // A count in one release, not a trend: later releases may add cases for the year, so it never says incidents fell.
+        changeIn: (pct, more, prev, year) => `${pct} ${more ? 'more' : 'fewer'} incidents recorded than for ${prev} in this release; later releases may add ${year} cases`,
         caveat: CYBER_TEXT.caveat,
         description: (y) => `Publicly known cyber incidents by country affected, ${y}, with the states they were attributed to and who attributed them, on a map and in a table. Source: EuRepoC.`,
         none: 'No incidents recorded', noneIn: (y) => `No incidents recorded for ${y}`, barsLabel: 'Incidents recorded, by country',

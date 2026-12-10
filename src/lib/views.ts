@@ -262,6 +262,9 @@ export const topThree = (p: ViewPage, y: ViewYear): Row[] => {
   return top.length >= 3 ? top : rows.slice(0, 3);
 };
 
+/** The dataset release behind a headline count (cyber incidents: EuRepoC's version and date), else null. */
+const releaseOf = (p: ViewPage): string | null => (p.id === 'cyber' ? CYBER_TEXT.release(cyberData()?.version ?? null) : null);
+
 /** The one-sentence answer under the title. */
 export function lede(p: ViewPage, year = p.year): string | null {
   const y = p.byYear[year];
@@ -272,7 +275,7 @@ export function lede(p: ViewPage, year = p.year): string | null {
   const three = topThree(p, y);
   const top3 = p.layer.sums && y.rows.length > 3 && three.length === 3 ? shareOf(three.reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
   return p.text.lede({
-    top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year),
+    top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year), release: releaseOf(p),
     world: y.world !== null && !p.layer.sums ? valueText(p, y.world) : undefined,
     // Banded layers: how many places are in the top band, of how many.
     ...(p.layer.edges ? { up: y.rows.filter((r) => r.value >= p.edges[3]).length, of: y.rows.length } : {}),
@@ -285,8 +288,8 @@ export function summary(p: ViewPage, year = p.year): string[] {
   const first: string[] = [];
   const ch = worldChange(p, year);
   if (y.world !== null && p.text.total) {
-    const change = ch === null || p.id === 'co2cum' ? null : flat(p, ch) ? null : W.changeIn(changeSize(p, ch, true), ch > 0, yearText(p, prevOf(p, year)));
-    first.push(p.text.total(valueText(p, y.world), year, change, asOfDate(p.loaded.indicator.id, year)));
+    const change = ch === null || p.id === 'co2cum' ? null : flat(p, ch) ? null : (p.text.changeIn ?? W.changeIn)(changeSize(p, ch, true), ch > 0, yearText(p, prevOf(p, year)), year);
+    first.push(p.text.total(valueText(p, y.world), year, change, asOfDate(p.loaded.indicator.id, year), releaseOf(p)));
   }
   if (p.layer.scale === 'div') {
     const ends = [...y.rows.slice(0, 2), ...y.rows.slice(-2).reverse()];
