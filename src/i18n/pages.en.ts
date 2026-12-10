@@ -618,13 +618,15 @@ export const SOURCE_NOTE: Record<string, string> = {
   unemployment: 'World Bank, from ILO modelled estimates', refinpc: 'UNHCR; World Bank population',
   gdppc: 'World Bank', sanctions: 'US CSL; EU sanctions list; UK Sanctions List',
   entitylist: 'US Consolidated Screening List (Entity List)',
+  // Epoch's two datasets, each credited by its own name (linked in src/lib/source-links.ts).
+  aicompute: 'Epoch AI, "Data on GPU clusters" (CC BY 4.0)', aimodels: 'Epoch AI, "Data on AI models" (CC BY 4.0)',
   outages: 'IODA (Georgia Tech)',
   // The view's credit adds the dataset version (src/lib/views.ts creditOf).
   cyber: 'EuRepoC Global Dataset of Cyber Incidents, CC BY-NC 4.0',
   // The original publisher as the World Bank's series metadata names it, then the World Bank and its licence.
-  netuser: 'ITU World Telecommunication/ICT Indicators Database, via World Bank, CC BY 4.0',
-  ictexp: 'IMF Balance of Payments Statistics, via World Bank, CC BY 4.0',
-  ictshare: 'IMF Balance of Payments Statistics, via World Bank, CC BY 4.0',
+  netuser: 'ITU World Telecommunication/ICT Indicators Database, via World Bank (IT.NET.USER.ZS), CC BY 4.0',
+  ictexp: 'IMF Balance of Payments Statistics, via World Bank (BX.GSR.CCIS.CD), CC BY 4.0',
+  ictshare: 'IMF Balance of Payments Statistics, via World Bank (BX.GSR.CCIS.ZS), CC BY 4.0',
   sanctionsus: 'US CSL (SDN list)', sanctionseu: 'EU sanctions list', sanctionsuk: 'UK Sanctions List',
 };
 

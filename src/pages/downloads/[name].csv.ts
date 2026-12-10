@@ -4,6 +4,7 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 import { INDICATOR_SLUGS } from '../../i18n/slugs.en';
 import { csvAllowed, indicatorModel } from '../../lib/indicator';
 import { creditLine, licenceOf, refreshed } from '../../lib/data';
+import { INDICATOR_CREDIT } from '../../data/licences';
 import { place } from '../../lib/places';
 import { ranked } from '../../lib/stats';
 import { live, routes } from '../../lib/routes';
@@ -45,7 +46,7 @@ function nuclearCsv(): string {
 export const GET: APIRoute = ({ props }) => {
   if ((props as { id: string }).id === NUCLEAR_CSV) return new Response(nuclearCsv(), { headers: { 'Content-Type': 'text/csv; charset=utf-8' } });
   const m = indicatorModel((props as { id: string }).id)!;
-  const source = m.sources.map(creditLine).join('; ');
+  const source = INDICATOR_CREDIT[m.indicator.id] ?? m.sources.map(creditLine).join('; ');
   const retrieved = (refreshed(m.source) ?? '').slice(0, 10);
   const prelim = new Set(m.preliminary);
   const lines = [['country', 'iso3', 'year', 'value', 'status', 'source', 'retrieved'].join(',')];

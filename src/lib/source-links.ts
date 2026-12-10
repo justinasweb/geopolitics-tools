@@ -13,6 +13,8 @@ export const SOURCE_LINKS: Record<string, [words: string, href: string][]> = {
   'IMF World Economic Outlook': [['IMF World Economic Outlook', 'https://www.imf.org/en/Publications/SPROLLs/world-economic-outlook-databases']],
   'USGS Mineral Commodity Summaries': [['USGS Mineral Commodity Summaries', 'https://www.usgs.gov/centers/national-minerals-information-center/mineral-commodity-summaries']],
   'SIPRI Arms Transfers Database': [['SIPRI Arms Transfers Database', 'https://www.sipri.org/databases/armstransfers']],
+  'Data on GPU clusters': [['Data on GPU clusters', 'https://epoch.ai/data/gpu-clusters'], ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/']],
+  'Data on AI models': [['Data on AI models', 'https://epoch.ai/data/notable-ai-models'], ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/']],
   'IMF PortWatch': [['IMF PortWatch', 'https://portwatch.imf.org/']],
   'Ember, Yearly Electricity Data': [['Ember, Yearly Electricity Data', 'https://ember-energy.org/data/yearly-electricity-data/']],
   'ipcinfo.org': [['ipcinfo.org', 'https://www.ipcinfo.org/'], ['cadreharmonise.org', 'https://www.cadreharmonise.org/'], ['CC BY-NC-SA 3.0 IGO', 'https://creativecommons.org/licenses/by-nc-sa/3.0/igo/']],

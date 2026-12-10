@@ -190,7 +190,7 @@ export const tagged = (text: string, status?: 'estimate' | 'projection' | 'preli
   (status ? `${text} (${STATUS_TEXT[status].toLowerCase()})` : text);
 
 export const SOURCE_TEXT = {
-  source: 'Source:', updated: 'Updated', cite: 'Copy citation', withheld: 'Withheld', noData: 'No data',
+  source: 'Source:', updated: 'Updated', fetched: 'Fetched', cite: 'Copy citation', withheld: 'Withheld', noData: 'No data',
   share: 'Share', copyLink: 'Copy link', shareOn: (p: string) => `Share on ${p}`,
   since: (prev: string) => `since ${prev}`,
 };

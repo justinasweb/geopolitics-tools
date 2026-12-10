@@ -19,12 +19,13 @@ import '../styles/atlas/table.css';
 import '../styles/atlas/filters.css';
 import '../styles/atlas/country.css';
 import { INDICATORS } from '../data/indicators';
-import { INDICATOR_TEXT } from '../i18n/en';
+import { INDICATOR_TEXT, SOURCE_TEXT } from '../i18n/en';
 import { ANSWER, DEFINITION, INDICATOR_PAGE as T, RELATED, SOURCE_NOTE, list } from '../i18n/pages.en';
 import { answerFor, breaksFor, csvAllowed, indicatorModel, labelsAt, tagsAt, textAt } from '../lib/indicator';
 import FigureLabels from '../components/FigureLabels.astro';
 import { HUNGER_TEXT } from '../i18n/hunger.en';
 import { creditLine, creditName, licenceOf, refreshed } from '../lib/data';
+import { INDICATOR_CREDIT } from '../data/licences';
 import { edgeTexts, formatValue } from '../lib/format';
 import { ownNotes, place } from '../lib/places';
 import { breaks, classOf, type Row } from '../lib/stats';
@@ -54,7 +55,7 @@ const credit = SOURCE_NOTE[id] ?? m.sources.map((s) => creditName(s)).join('; ')
 const updated = refreshed(m.source);
 // Arms: years of delivery, the edition and the day the file was imported (it is downloaded by hand, not fetched).
 const arms = ind.source === 'sipri';
-const updatedLabel = ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : arms ? ARMS_TEXT.imported : undefined;
+const updatedLabel = ind.source === 'ipc' ? HUNGER_TEXT.lastFetched : arms ? ARMS_TEXT.imported : ind.group === 'tech' ? SOURCE_TEXT.fetched : undefined;
 const sourceParts = (years: string, range = false): string[] => (arms ? armsParts(range ? years : `${years}`, true) : range ? [years] : ind.static ? [] : [ind.source === 'ipc' ? HUNGER_TEXT.covers(years) : years]);
 const projected = (y: number) => ind.projectedAfter !== undefined && y > ind.projectedAfter;
 // Places whose own actual figures end before the indicator's (WEO estimates), for the notice.
@@ -189,7 +190,7 @@ const description = indicatorDescription(id);
         {csv ? (
           <>
             <a class="gt-btn gt-btn--quiet" href={csv} download><Icon name="download" />{T.downloadCsv}</a>
-            <p class="gt-caption">{T.downloadNote(m.sources.map((s) => licenceOf(s)?.licence ?? '').filter(Boolean).join('; '), m.sources.map(creditLine).join('; '))}</p>
+            <p class="gt-caption">{T.downloadNote(m.sources.map((s) => licenceOf(s)?.licence ?? '').filter(Boolean).join('; '), INDICATOR_CREDIT[id] ?? m.sources.map(creditLine).join('; '))}</p>
           </>
         ) : <p class="gt-caption">{T.shownOnly}</p>}
       </div>

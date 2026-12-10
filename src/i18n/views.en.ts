@@ -278,7 +278,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         pick: 'Computing power', title: 'AI computing power', sub: 'share by country', measure: 'of known AI computing power', figureLabel: 'Share of AI computing power',
         legend: (y) => `Share of known AI supercomputer power, end of ${y}`,
         lede: ({ topIn, value, year }) => `At the end of ${year}, ${topIn} had ${value} of the computing power of the AI supercomputers Epoch AI knows of.`,
-        caveat: 'Each country’s share of the computing power of the AI supercomputers Epoch AI has found in operation, counted in H100 equivalents: how many of Nvidia’s H100 chips, a common chip for training AI, would do the same work. Many private systems are not included, so the shares are of documented systems only.',
+        caveat: 'Each country’s share of the computing power of the AI supercomputers Epoch AI has found in operation, counted in H100 equivalents: how many of Nvidia’s H100 chips, a common chip for training AI, would do the same work. Many private systems are not included, so the shares are of documented systems only. A cluster in several countries counts for the first one Epoch lists.',
         description: (y) => `Share of AI computing power by country, end of ${y}: known AI supercomputers on a map and in a table. Source: Epoch AI.`,
       },
       aimodels: {

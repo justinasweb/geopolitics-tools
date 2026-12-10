@@ -1,6 +1,8 @@
 // English words for the extras on the AI and chips views. Same rules as views.en.ts.
 
 export const AI_TEXT = {
+  /** After the notable models' source line: how Epoch decides a model is notable. */
+  notability: { text: 'Epoch’s notability criteria', href: 'https://epoch.ai/data/ai-models-documentation' },
   mark: 'AI supercomputer (size: computing power)',
   tip: (name: string, owner: string, h100e: string, year: string) => `${name}${owner ? ` (${owner})` : ''}: ${h100e} H100 equivalents, working since ${year}`,
   largest: 'Largest known AI supercomputers',
