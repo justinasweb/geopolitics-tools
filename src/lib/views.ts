@@ -293,7 +293,7 @@ function jointFirst(p: ViewPage, y: ViewYear, text: string, topId: string): stri
 
 /** A count of places at or above the top band's edge is on unrounded values: places a table shows at the edge's own
  *  figure (Bolivia 79.7%, shown "80%") but below it are named, so the count and the table do not seem to disagree. */
-function nearMisses(p: ViewPage, y: ViewYear): string {
+export function nearMisses(p: ViewPage, y: ViewYear): string {
   const edge = p.edges[3];
   const share = p.format.kind === 'share', pct = p.format.kind === 'percent';
   if (edge === undefined || (!share && !pct)) return '';

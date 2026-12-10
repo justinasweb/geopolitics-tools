@@ -25,7 +25,9 @@ export interface LayerText {
   worldLabel?: string;
   /** What the shares are of, where the total is not the world's ("the total for countries reporting"), the table's column
    *  for them and, where set, its total row, the tooltip's share ("19% of the total shown") and a line after the table's caption. */
-  totalOf?: { phrase: string; column: string; row?: string; share?: (share: string) => string; caveat?: string };
+  totalOf?: { phrase: string; column: string; row?: string; share?: (share: string) => string;
+    /** The panel's share line, when it says what the total is too (the food crisis panel keeps "of the total"). */
+    panelShare?: (share: string) => string; caveat?: string };
   /** The one-sentence answer under the title: `top` starts a sentence ("The United States"), `topIn` sits inside one.
    *  `past`: a year before the page's latest, said in the past tense. */
   lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null; release?: string | null }) => string;
@@ -63,7 +65,7 @@ export interface FamilyText {
 
 /** What a layer's shares are of where the total is a sum of the rows the site has, not a world figure: the table's column
  *  head, the summary's "of …", the tooltip's share and the total row all say it (a test requires one on every such layer). */
-const totalOfRows = (what: string, row: string) => ({ phrase: what, column: `Share of ${what}`, row, share: (s: string) => `${s} of ${what}` });
+const totalOfRows = (what: string, row: string) => ({ phrase: what, column: `Share of ${what}`, row, share: (s: string) => `${s} of ${what}`, panelShare: (s: string) => `${s} of ${what}` });
 const fossil = 'from fossil fuels and cement';
 /** Aqueduct's top category, said in full wherever a count of countries in it is given. */
 const highestStress = 'in WRI Aqueduct’s highest water-stress category (withdrawals above 80% of renewable supply)';
@@ -444,7 +446,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       },
       outages: {
         pick: 'Outages', period: () => 'last 12 months', title: 'Internet outages', sub: 'by country, last 12 months', measure: 'outages', figureLabel: 'Outages, last 12 months',
-        legend: () => 'Internet outages detected in the last 12 months', worldLabel: 'Total, all countries',
+        legend: () => 'Internet outages detected in the last 12 months', worldLabel: 'Total detected', totalOf: totalOfRows('outages detected', 'Total detected'),
         lede: ({ top, value, share }) => `${top} had ${value} internet outages in the last 12 months, the most of any country and ${share} of those IODA detected.`,
         total: (v) => `IODA detected ${v} country-level internet outages in the last 12 months.`,
         bloc: (b, s) => `${s} of the outages were in ${todaysMembers(b)}.`,
