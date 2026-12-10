@@ -74,7 +74,10 @@ A sample build has 129 country pages and 37 indicator pages; the real snapshot h
 - **Every number shows its source and year.** Key figures, table rows and section footers all carry them.
 - **Common year.** Indicator pages compare everyone on the latest year that at least 80% as many places have reported
   as in the best of the five years before (`defaultYear` in `src/lib/stats.ts`). Later years are preliminary and
-  listed as such. "Latest available" reaches back two years and marks the older rows.
+  listed as such. "Latest available" reaches back two years and marks the older rows. A count that grows through the year
+  (launches) never defaults to its running year (`completeThrough`). A country page's rank is the one in the indicator
+  page table its figure is in (common year, or latest available when the place's own year is older). Headlines name every
+  place tied for first.
 - **Dependence.** Net imports ÷ use: 50% or more "Imports most", 15% to under 50% "Imports some", −15% to under
   15% "Low net trade", below −15% "Exporter" (`src/lib/dependence.ts`). Arms and chips show the main supplier's share
   only. A row whose source is not in the snapshot says "No data yet". Potash and phosphate are a share of supply
