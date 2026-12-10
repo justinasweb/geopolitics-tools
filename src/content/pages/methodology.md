@@ -2,7 +2,7 @@
 title: "Methodology"
 lede: "How each measure is worked out, what the labels mean, and what the figures cannot tell you."
 description: "How geopolitics.tools works out import reliance, supplier shares, five-year arms totals, common years and coverage, and the limits of the figures."
-updated: "2026-12-06"
+updated: "2026-12-10"
 approved: true
 author: "owner"
 drafted: "2026-11-06"
@@ -94,6 +94,18 @@ Rice is counted as milled rice throughout. Production is FAOSTAT's paddy harvest
 ## Electricity
 
 Electricity figures are from Ember's yearly data. Each source's share of a place's generation is Ember's own share (to 0.01 points), not worked out from its terawatt-hours, which Ember rounds to 0.01 and which hide small systems: a 0.004 TWh solar plant is 0 there, and 17% of Montserrat's electricity. Totals are the sum of the terawatt-hours. Ember leaves a source's row out of a year rather than giving 0. If the missing source's largest earlier share of that place's generation was under 0.5%, the year is kept with the source counted as 0, and the place's note says so. Otherwise the year's breakdown is incomplete and the year is left out; tables name that case "Fuel breakdown incomplete in Ember", and the other kind of gap, a place with no annual data after an earlier year, "No annual data in Ember after {year}".
+
+## Technology and space
+
+**Launch sites.** An orbital launch counts for the country of its launch site, not the rocket's maker or the customer, with one exception: Baikonur is in Kazakhstan, but Russia leases and runs it (the lease runs to 2050), so its launches count for Russia, and the launch sites table lists it as "in Kazakhstan, counted for Russia". A launch from the sea counts for the state that runs the platform or submarine: the sites CelesTrak codes as the Yellow Sea and the South China Sea count for China, Jeju's for South Korea, and the Barents Sea submarine launches for Russia. Sea Launch's Pacific platform, an international venture, counts for no country. A year still running is left out until it ends.
+
+**Shares of what we have.** A share is of the total the page names, not of the world, wherever that total is a sum of the rows we have: "Share of reported imports" for chips and chipmaking machines, "Share of PeeringDB listings with a country", "Share of satellites owned by a single country", "Share of launches assigned to a country", "Share of entries with a country". A share is "of world" only where the total covers everything the source records: every row of SIPRI's file for arms, every incident in the EuRepoC release, and the source's own world figure for CO2. A count of places at or above a band's edge, such as 80% of people online, uses unrounded values, and the page names places that show the edge's figure but fall just below it.
+
+**Entity List.** The US Entity List is an export control, not a sanction, and comes from the Consolidated Screening List. Each record on the list counts once, for the country of its first address that names one; a record with addresses in several countries counts only for the first, and a record with no country is left out. Records are not merged by name or address, so an entity the list names in two records counts twice, and alternative names add no entries. The figure is dated by the day we fetched the list.
+
+**Cyber incidents.** Counts are of the publicly known incidents in one release of EuRepoC's Global Dataset of Cyber Incidents, named with its date beside the headline count. An incident counts in the year it started. A year's count can differ between releases as later releases add cases, so we say "fewer incidents recorded than for 2023 in this release", never that incidents fell.
+
+**Chips.** Imports of integrated circuits (HS 8542) and of chipmaking machines (HS 8486, machines and apparatus used mainly to make semiconductor wafers, devices, integrated circuits and flat-panel displays) are as the importing countries report them to UN Comtrade, in US dollars. Hong Kong and Singapore re-export much of what they import, and importers' and exporters' reports of the same trade often differ. Comtrade has no Taiwan code: Taiwan's own trade figures appear in Comtrade under "Other Asia, not elsewhere specified" (code 490), and the row says so. A country that has filed no report for the year is marked "not reported", not shown as zero; Vietnam filed none for 2024.
 
 ## Common years, preliminary years and coverage
 
