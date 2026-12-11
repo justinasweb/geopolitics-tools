@@ -104,6 +104,12 @@ describe('topic hubs', async () => {
     if (lead?.what.includes('onflict deaths')) expect(lead.what).toContain(`onflict deaths, ${y.period}`);
   });
 
+  it('counts the groupings-per-country map (the one that ranks countries) in the hub’s top-three badges, not a single grouping’s membership map', () => {
+    const by = (id: string) => mapLayers().find((d) => d.id === id);
+    expect(by('blocs-all')?.ranks).toBe(true);
+    expect(by('blocs-nato')?.ranks).toBe(false);
+  });
+
   it('ranks only the indicator groups of the topic', () => {
     for (const r of m.rankings) {
       expect(HUB_GROUPS.resources).toContain(INDICATORS[r.id].group);

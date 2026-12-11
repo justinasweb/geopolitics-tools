@@ -1385,7 +1385,7 @@ export function mapLayers(): LayerDef[] {
     ...riverIds().map((id) => ({ id: `rivers-${id}`, view: `view:rivers:${id}`, family: 'rivers', ranks: false, source: 'gdw', reads: ['aqueduct', 'aquastat'], build: () => riverLayer(id) })),
     ...NUCLEAR_PAGES.filter((id) => nuclearLive(id, data().sample)).map((id) => ({ id: `nuclear-${id}`, view: `view:nuclear:${id}`, family: 'nuclear', ranks: id === 'warheads', ...(id === 'warheads' ? { source: 'fas' } : id === 'treaties' ? { reads: ['unoda'] } : {}), build: () => nuclearLayer(id) })),
     ...HISTORY_BLOCS.map((id) => ({ id: `history-${id}`, view: `view:alliance-history:${id}`, family: 'alliance-history', ranks: false, build: () => historyLayer(id) })),
-    ...['all', ...blocPages().map((b) => b.id)].map((id) => ({ id: `blocs-${id}`, view: `view:blocs:${id}`, family: 'blocs', ranks: false, build: () => blocLayer(id) })),
+    ...['all', ...blocPages().map((b) => b.id)].map((id) => ({ id: `blocs-${id}`, view: `view:blocs:${id}`, family: 'blocs', ranks: id === 'all', build: () => blocLayer(id) })),
   ];
   return defs;
 }
