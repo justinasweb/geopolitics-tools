@@ -131,8 +131,10 @@ export function ledeFor(q: DisasterPage, days: number): string {
 /** The earthquakes page's line on USGS quakes in a period, with the largest. */
 export function quakeLine(q: DisasterPage, days: number): string {
   const qs = q.byDays[days].quakes;
-  const big = qs[0];
-  return DISASTERS_TEXT.quakes(num(qs.length), days, big ? { mag: big.mag!.toFixed(1), place: big.name.replace(/^M [\d.]+ - /, ''), date: formatDate(big.from) } : undefined);
+  // Quakes are sorted largest first; every one tied with the first at the magnitude shown is named.
+  const top = qs[0]?.mag?.toFixed(1);
+  const largest = qs.filter((x) => x.mag!.toFixed(1) === top).map((x) => ({ mag: top!, place: x.name.replace(/^M [\d.]+ - /, ''), date: formatDate(x.from) }));
+  return DISASTERS_TEXT.quakes(num(qs.length), days, largest);
 }
 
 /** The answer under the view's title, for its default period. */

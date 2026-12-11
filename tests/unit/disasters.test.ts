@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readState, writeState, type StateContext } from '../../src/scripts/map/state.ts';
 import { DISASTER_SLUGS } from '../../src/i18n/slugs.en.ts';
-import { KIND_TEXT } from '../../src/i18n/disasters.en.ts';
+import { DISASTERS_TEXT, KIND_TEXT } from '../../src/i18n/disasters.en.ts';
 import type { Hazard } from '../../src/adapters/hazards.ts';
 
 // The disasters map view, built from the sample files.
@@ -87,5 +87,15 @@ describe('disasters', () => {
     expect(readState('?year=30', ctx)).toEqual({});
     expect(writeState(new URL('https://x.test/disasters'), { year: 30 }, ctx).search).toBe('?days=30');
     expect(writeState(new URL('https://x.test/disasters?days=30'), { year: 365 }, ctx).search).toBe('');
+  });
+  it('names every earthquake tied for the largest magnitude', () => {
+    const eq = (id: string, mag: number, name: string, from: string) => ({ ...hz(id, 'none', []), kind: 'EQ' as const, mag, name, from });
+    const page = (quakes: Hazard[]) => ({ byDays: { 30: { quakes } } }) as unknown as Parameters<Disasters['quakeLine']>[0];
+    const one = D.quakeLine(page([eq('a', 7.8, 'M 7.8 - 10 km S of Ende, Indonesia', '2026-10-01'), eq('b', 7.4, 'M 7.4 - Elsewhere', '2026-10-02')]), 30);
+    expect(one).toContain('the largest, magnitude 7.8, was 10 km S of Ende, Indonesia on');
+    const tied = D.quakeLine(page([eq('a', 7.8, 'M 7.8 - 10 km S of Ende, Indonesia', '2026-10-01'), eq('b', 7.8, 'M 7.8 - Kablalan, Philippines', '2026-10-02'), eq('c', 7.4, 'M 7.4 - Elsewhere', '2026-10-03')]), 30);
+    expect(tied).toMatch(/the two largest, each magnitude 7\.8, were 10 km S of Ende, Indonesia on .+ and Kablalan, Philippines on /);
+    expect(tied).not.toContain('Elsewhere');
+    expect(DISASTERS_TEXT.quakes('0', 30, [])).not.toContain('largest');
   });
 });
