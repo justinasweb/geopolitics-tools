@@ -19,6 +19,15 @@ beforeAll(async () => {
 });
 
 describe('blocs views', () => {
+  it('adds up each measure in its own year only: a member with no figure that year is not counted, with an older one', async () => {
+    const { indicator } = await import('../../src/lib/data.ts');
+    for (const m of ['population', 'gdp']) {
+      const year = V.measureYear(m)!;
+      const l = indicator(m)!;
+      for (const [id, s] of Object.entries(l.values)) if (s[year] === undefined) expect(V.valueOf(m, id), `${m} ${id}`).toBeNull();
+    }
+  });
+
   it('has a page, a slug and a line on what it is for each of the 19 groupings', () => {
     const pages = V.blocPages();
     expect(pages).toHaveLength(19);

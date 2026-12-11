@@ -48,7 +48,8 @@ export interface BlocPage {
 
 const nameOf = (id: string) => place(id)?.name ?? id;
 
-/** A measure's latest usual year, every country's figure (a year back where the latest is missing), and the world sum. */
+/** A measure's latest usual year, every country's figure in that year only (a member with none is not counted, and the
+ *  lede says how many have one), and the world sum of the same year. */
 const measureCache = new Map<string, { year: number; by: Map<string, number>; world: number } | null>();
 function measure(id: string) {
   if (measureCache.has(id)) return measureCache.get(id)!;
@@ -56,7 +57,7 @@ function measure(id: string) {
   const year = l ? defaultYear(l) : undefined;
   let out = null;
   if (l && year !== undefined) {
-    const rows = ranking(l, year, 1);
+    const rows = ranking(l, year);
     out = { year, by: new Map(rows.map((r) => [r.id, r.value])), world: rows.reduce((s, r) => s + r.value, 0) };
   }
   measureCache.set(id, out);
