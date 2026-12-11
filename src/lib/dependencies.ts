@@ -23,6 +23,7 @@ const share = (v: number) => Number(v.toPrecision(6));
 function cellOf(r: DepRow): Cell {
   const c: Cell = {};
   if (r.state === 'pending') return { why: 'p' };
+  if (r.state === 'none' && r.unknownTotal !== undefined) return { tv: share(r.unknownTotal), ...(r.period ? { y: r.period } : {}) };
   if (r.state === 'none') return { why: r.resource === 'arms' && r.period ? 'i' : 'n' };
   if (r.noUse) return r.old && r.year !== undefined ? { why: 'u', o: 1, y: String(r.year) } : { why: 'u' };
   if (r.excess) c.why = r.excess === 'exports' ? 'x' : 'e';

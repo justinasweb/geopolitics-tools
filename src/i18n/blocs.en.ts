@@ -162,7 +162,8 @@ export const BLOCS_TEXT = {
    *  is "USGS, 2025" or "USGS, 2025, estimated". */
   summaryMinerals: (parts: string[], primary: boolean, first: boolean, src: string) =>
     `${first ? 'Together they' : 'They'} ${primary ? 'produce' : 'mine'} ${list(parts)} (${src}).`,
-  mineralPart: (share: string, mineral: string) => `${share} of the world’s ${mineral}`,
+  mineralPart: (share: string, mineral: string, nearlyAll = false) => `${nearlyAll ? 'nearly all' : share} of the world’s ${mineral}`,
+  nearlyAll: 'Nearly all',
   summaryOverlap: (parts: string[]) => `Of its members, ${list(parts)}.`,
   overlapPart: (n: number, other: string, first: boolean) => `${n} ${first ? `${n === 1 ? 'is' : 'are'} also in` : 'in'} ${other}`,
   allSummary: (n: number) => `The ${n} groupings range from defence alliances to trade agreements and forums; membership means different things in each.`,
@@ -194,6 +195,7 @@ export const HISTORY_EVENTS: Record<string, Record<number, string>> = {
   },
   g7: {
     1975: 'France, West Germany, Italy, Japan, the United Kingdom and the United States held the first summit.',
+    1977: 'The European Community began taking part in the summits; it is not a country, so it is not on the map.',
     1998: 'With Russia, the group met as the G8.',
     2014: 'The other members suspended their participation in the G8 in March 2014, and the group met as the G7 again.',
   },

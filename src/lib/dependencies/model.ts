@@ -34,6 +34,8 @@ export interface Cell {
   t?: [string, number];
   /** Arms: the share of imports from other or unknown suppliers, when larger than the named supplier's. */
   u?: number;
+  /** Arms: the recorded imports in million TIV when every delivery is from other or unknown suppliers (no supplier named). */
+  tv?: number;
   /** Year, or period for arms ("2020–2024"). */
   y?: string;
   /** The main supplier's year, when it comes from a trade source with another year ("2025"). */

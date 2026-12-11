@@ -20,6 +20,17 @@ describe('sanctions views', () => {
     }
   });
 
+  it('words the figures as the lists stood on their fetch days, not as a year’s designations', async () => {
+    const { sanctionsDates } = await import('../../src/lib/as-of.ts');
+    const dates = sanctionsDates('sanctions');
+    expect(dates).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}( \(.+\) and \d{1,2} [A-Z][a-z]{2} \d{4} \(.+\))?$/);
+    expect(sanctionsDates('chinaloans')).toBeNull();
+    const p = V.viewPage('sanctions')!;
+    expect(V.lede(p)).toMatch(/^As of /);
+    expect(V.lede(p)).not.toMatch(/^In \d{4}/);
+    expect(V.legendOf(p, p.year)).toMatch(/, as of /);
+  });
+
   it('adds the lists up to the all-lists total for each country', () => {
     const all = V.viewPage('sanctions')!;
     const lists = ['sanctionsus', 'sanctionseu', 'sanctionsuk'].map((id) => V.viewPage(id)).filter((p) => p !== undefined);

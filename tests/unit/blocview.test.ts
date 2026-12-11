@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BLOC_SLUGS } from '../../src/i18n/slugs.en.ts';
-import { BLOC_ABOUT } from '../../src/i18n/blocs.en.ts';
+import { BLOC_ABOUT, HISTORY_EVENTS } from '../../src/i18n/blocs.en.ts';
+import { NON_COUNTRY_MEMBERS } from '../../src/i18n/members.en.ts';
 
 // The blocs views, built from the membership table and the sample files.
 process.env.GT_DATA = 'sample';
@@ -19,6 +20,31 @@ beforeAll(async () => {
 });
 
 describe('blocs views', () => {
+  it('has a change-table row for every year a member that is not a country joined, as the history headline counts it (G7, 1977)', () => {
+    for (const [bloc, x] of Object.entries(NON_COUNTRY_MEMBERS)) {
+      for (const o of x.others) if (o.since !== undefined && HISTORY_EVENTS[bloc]) expect(HISTORY_EVENTS[bloc][o.since], `${bloc} ${o.name}`).toBeTruthy();
+    }
+    expect(HISTORY_EVENTS.g7[1977]).toBeTruthy();
+  });
+
+  it('says "nearly all" of a mineral when the members’ figures add to 99.5% or more of USGS’s rounded world total, never 101%', () => {
+    const share = (v: number) => ({ id: 'mineral:gallium', share: v, year: 2025, have: 2, of: 3, measure: 'primary' as const });
+    expect(V.nearlyAll(share(1.0033))).toBe(true);
+    expect(V.nearlyAll(share(0.995))).toBe(true);
+    expect(V.nearlyAll(share(0.99))).toBe(false);
+    expect(V.mineralSentences([share(1.0033)])[0]).toMatch(/produce nearly all of the world’s primary gallium/);
+    expect(V.mineralSentences([share(0.64)])[0]).toMatch(/64% of the world’s primary gallium/);
+  });
+
+  it('adds up each measure in its own year only: a member with no figure that year is not counted, with an older one', async () => {
+    const { indicator } = await import('../../src/lib/data.ts');
+    for (const m of ['population', 'gdp']) {
+      const year = V.measureYear(m)!;
+      const l = indicator(m)!;
+      for (const [id, s] of Object.entries(l.values)) if (s[year] === undefined) expect(V.valueOf(m, id), `${m} ${id}`).toBeNull();
+    }
+  });
+
   it('has a page, a slug and a line on what it is for each of the 19 groupings', () => {
     const pages = V.blocPages();
     expect(pages).toHaveLength(19);

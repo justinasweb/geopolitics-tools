@@ -96,6 +96,20 @@ describe('topic hubs', async () => {
     for (const c of sec.countries) for (const part of c.what.split('; ').filter((x) => x.startsWith('First on'))) expect(part).toMatch(/\d{4}|[A-Z][a-z]{2} \d{4}/);
   });
 
+  it('names the 12 months a conflict-deaths lead covers, not the month the slider stands on', () => {
+    const f = layerFile('conflict');
+    const y = f.data[f.years.indexOf(f.year)];
+    expect(y.period).toMatch(/^[A-Z][a-z]{2} \d{4}–[A-Z][a-z]{2} \d{4}$/);
+    const lead = hubModel('security')!.countries.find((c) => c.id === y.order[0]);
+    if (lead?.what.includes('onflict deaths')) expect(lead.what).toContain(`onflict deaths, ${y.period}`);
+  });
+
+  it('counts the groupings-per-country map (the one that ranks countries) in the hub’s top-three badges, not a single grouping’s membership map', () => {
+    const by = (id: string) => mapLayers().find((d) => d.id === id);
+    expect(by('blocs-all')?.ranks).toBe(true);
+    expect(by('blocs-nato')?.ranks).toBe(false);
+  });
+
   it('ranks only the indicator groups of the topic', () => {
     for (const r of m.rankings) {
       expect(HUB_GROUPS.resources).toContain(INDICATORS[r.id].group);

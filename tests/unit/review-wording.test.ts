@@ -107,6 +107,7 @@ describe('what a measure covers', () => {
     expect(BLOCS_TEXT.have('apec', 20, 21)).toBe('20 of 21 member economies have figures');
     const { COUNTRY_TEXT } = await import('../../src/i18n/pages.en.ts');
     expect(COUNTRY_TEXT.memberNameOf['apec:TWN']).toBe('APEC (member economy, as Chinese Taipei)');
+    expect(COUNTRY_TEXT.memberNameOf['brics:SAU']).toBe('BRICS (listed by BRICS; Saudi Arabia has not confirmed it)');
   });
 });
 

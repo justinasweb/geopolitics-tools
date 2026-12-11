@@ -35,6 +35,11 @@ describe('Dependencies model', () => {
     expect(bandOf('oil', { why: 'p' })).toBe(0);
   });
 
+  it('writes the recorded arms total of a place whose imports are all from other or unknown suppliers, not "no imports"', () => {
+    expect(cellText(grid, 'arms', { tv: 1, y: '2021–2025' })).toEqual(['1 million TIV', 'all from other or unknown suppliers']);
+    expect(cellText(grid, 'arms', { why: 'i', y: '2021–2025' })[1]).toBe('no imports');
+  });
+
   it('writes every value: share and supplier, exports, net exporter, top supplier', () => {
     expect(cellText(grid, 'oil', { v: 0.84, t: ['RUS', 0.86] })).toEqual(['84%', 'RUS 86% of crude']);
     expect(cellText(grid, 'oil', { v: -4, x: 0.9 })).toEqual(['Exports', '90% of output']);

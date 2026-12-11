@@ -37,6 +37,9 @@ export interface DepRow {
   resource: Resource;
   /** No data yet (source waiting on a key), or the source has no row for this country. */
   state: 'ok' | 'pending' | 'none';
+  /** Arms: the recorded imports (million TIV) of a place whose deliveries are all from other or unknown suppliers, so no
+   *  supplier is named (SIPRI records Yemen's 2021–2025 imports that way). */
+  unknownTotal?: number;
   source: string;
   year?: number;
   period?: string;
@@ -244,7 +247,7 @@ function concentration(resource: Resource, id: string): DepRow {
   if (!total) return { ...base, state: 'none', period: f.period };
   // Deliveries from suppliers that are not a country count in the total, never as a supplier shown.
   const named = ins.filter((p) => p.from !== OTHER_SUPPLIER);
-  if (!named.length) return { ...base, state: 'none', period: f.period };
+  if (!named.length) return { ...base, state: 'none', period: f.period, unknownTotal: total };
   const share = named[0].amount / total;
   const unknown = (total - named.reduce((s, p) => s + p.amount, 0)) / total;
   return { ...base, state: 'ok', period: f.period, main: { id: named[0].from, share }, ...(unknown > share ? { unknown } : {}), partners: named.slice(0, 3).map((p) => p.from) };

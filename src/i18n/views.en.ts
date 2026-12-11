@@ -30,7 +30,7 @@ export interface LayerText {
     panelShare?: (share: string) => string; caveat?: string };
   /** The one-sentence answer under the title: `top` starts a sentence ("The United States"), `topIn` sits inside one.
    *  `past`: a year before the page's latest, said in the past tense. */
-  lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null; release?: string | null }) => string;
+  lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null; release?: string | null; projected?: boolean }) => string;
   /** The first summary sentence, on the world figure. */
   total?: (value: string, year: number, change: string | null, asOf?: string | null, release?: string | null) => string;
   /** The change in the total from the year before, where "more"/"less" would say more than the source does (cyber: a count in one release). */
@@ -107,8 +107,8 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         legend: (y) => `People in food crisis or worse (IPC Phase 3+), latest analysis in ${y}`, worldLabel: 'Total, countries analysed',
         // Not a world total: each country's latest analysis in the year, for its own months and the people it covered.
         totalOf: { phrase: 'the total shown', column: 'Share of the total shown', row: 'Total across the analyses shown', share: (s) => `${s} of the total shown`, caveat: totalCaveat },
-        lede: ({ top, value, share, top3, year }) => `${top} had the most people in food crisis or worse in its latest analysis of ${year}: ${value}, ${share} of the total shown${top3 ? `; the top three had ${top3}` : ''}.`,
-        total: (v, y, ch) => `${v} people were in food crisis or worse across the analyses shown for ${y}${ch ? `, ${ch}` : ''}. ${totalCaveat}`,
+        lede: ({ top, value, share, top3, year, projected }) => `${top} ${projected ? 'was projected to have' : 'had'} the most people in food crisis or worse in its latest analysis of ${year}: ${value}, ${share} of the total shown${top3 ? `; the top three had ${top3}` : ''}.`,
+        total: (v, y, ch) => `The latest analyses shown for ${y} count ${v} people in food crisis or worse${ch ? `, ${ch}` : ''}. ${totalCaveat}`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} had ${s} of them in ${y}.`,
         caveat: hungerCaveat,
         description: (y) => `People in food crisis or worse (IPC Phase 3+) by country, ${y}, from IPC and Cadre Harmonisé analyses, on a map and in a table. Source: IPC.`,
@@ -116,7 +116,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       hungershare: {
         pick: 'Share', title: 'Share in food crisis', sub: 'of the people analysed, by country', measure: 'of the people analysed', figureLabel: 'Share in Phase 3 or worse',
         legend: (y) => `Share of the people analysed in IPC Phase 3 or worse, ${y}`, ticks: ['Under 5%', '5–10%', '10–20%', '20–30%', '30% or more'],
-        lede: ({ up, of, year }) => `In ${up} of the ${of} countries analysed in ${year}, 30% or more of the people analysed were in food crisis or worse.`,
+        lede: ({ up, of, year }) => `In the latest analyses, ${up} of the ${of} countries analysed in ${year} have 30% or more of the people analysed in food crisis or worse.`,
         caveat: `${hungerCaveat} The share is of the people analysed, which can be less than the whole population.`,
         description: (y) => `Share of people in food crisis or worse (IPC Phase 3+) by country, ${y}, on a map and in a table. Source: IPC.`,
       },
@@ -233,7 +233,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       refinpc: {
         pick: 'Per 1,000 residents', title: 'Refugees hosted per 1,000 residents', sub: 'by host country', measure: 'per 1,000 residents', figureLabel: 'Refugees hosted per 1,000 residents',
         legend: (y) => `Refugees hosted per 1,000 residents, ${y}`,
-        lede: ({ topIn, value, year }) => `In ${year}, ${topIn} hosted the most refugees for its population: ${value} per 1,000 residents.`,
+        lede: ({ topIn, value, year }) => `In ${year}, ${topIn} hosted the most refugees and others in need of international protection for its population: ${value} per 1,000 residents.`,
         caveat: 'UNHCR’s count of refugees and others in need of protection divided by the World Bank’s population figure.',
         description: (y) => `Refugees hosted per 1,000 residents by country, 2015–${y}, on a map and in a table. Sources: UNHCR, World Bank.`,
       },
@@ -490,39 +490,39 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
     layers: {
       sanctions: {
         pick: 'All three lists', title: 'Sanctions list entries', sub: 'US, EU and UK lists', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `Sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
-        lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the US, EU and UK sanctions lists ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
-        total: (v, y) => `The three lists had ${v} entries with a country in ${y}.`,
-        bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
+        legend: (y, asOf) => `Sanctions list entries by country, ${asOf ? `as of ${asOf}` : y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
+        lede: ({ topIn, value, share, top3, asOf, year, past }) => `${asOf ? `As of ${asOf}` : `In ${year}`}, ${value} entries on the US, EU and UK sanctions lists ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
+        total: (v, y, _ch, asOf) => `The three lists had ${v} entries with a country ${asOf ? `as of ${asOf}` : `in ${y}`}.`,
+        bloc: (b, s, y, asOf) => `${asOf ? `As of ${asOf}` : `In ${y}`}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
         caveat: 'Entries on the US Specially Designated Nationals list, the EU financial sanctions list and the UK Sanctions List. A target on two lists counts once for each. Each entry is a person, company, ship or aircraft, placed by the country of its first address, else its nationality. The counts are of entries, not of how strict the measures are.',
-        description: (y) => `Sanctions list entries by country, ${y}: the people, companies, ships and aircraft listed for each, on a map. Sources: US Treasury, EU, UK government.`,
+        description: () => `Sanctions list entries by country, as the lists stand: the people, companies, ships and aircraft listed for each, on a map. Sources: US Treasury, EU, UK government.`,
       },
       sanctionsus: {
         pick: 'US', title: 'US sanctions list entries', sub: 'Specially Designated Nationals list', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `US sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
-        lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the US Specially Designated Nationals list ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
-        total: (v, y) => `The US list had ${v} entries with a country in ${y}.`,
-        bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
+        legend: (y, asOf) => `US sanctions list entries by country, ${asOf ? `as of ${asOf}` : y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
+        lede: ({ topIn, value, share, top3, asOf, year, past }) => `${asOf ? `As of ${asOf}` : `In ${year}`}, ${value} entries on the US Specially Designated Nationals list ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
+        total: (v, y, _ch, asOf) => `The US list had ${v} entries with a country ${asOf ? `as of ${asOf}` : `in ${y}`}.`,
+        bloc: (b, s, y, asOf) => `${asOf ? `As of ${asOf}` : `In ${y}`}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
         caveat: 'The US Treasury’s Specially Designated Nationals list, as published in the US Consolidated Screening List. Export controls such as the Entity List are not included. Each entry is a person, company, ship or aircraft, placed by the country of its first address, else its nationality. The counts are of entries, not of how strict the measures are.',
-        description: (y) => `US sanctions list entries by country, ${y}: the people, companies, ships and aircraft listed for each, on a map. Source: US Consolidated Screening List.`,
+        description: () => `US sanctions list entries by country, as the lists stand: the people, companies, ships and aircraft listed for each, on a map. Source: US Consolidated Screening List.`,
       },
       sanctionseu: {
         pick: 'EU', title: 'EU sanctions list entries', sub: 'consolidated financial sanctions list', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `EU sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
-        lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the EU financial sanctions list ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
-        total: (v, y) => `The EU list had ${v} entries with a country in ${y}.`,
-        bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
+        legend: (y, asOf) => `EU sanctions list entries by country, ${asOf ? `as of ${asOf}` : y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
+        lede: ({ topIn, value, share, top3, asOf, year, past }) => `${asOf ? `As of ${asOf}` : `In ${year}`}, ${value} entries on the EU financial sanctions list ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
+        total: (v, y, _ch, asOf) => `The EU list had ${v} entries with a country ${asOf ? `as of ${asOf}` : `in ${y}`}.`,
+        bloc: (b, s, y, asOf) => `${asOf ? `As of ${asOf}` : `In ${y}`}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
         caveat: 'The EU’s consolidated list of persons, groups and entities subject to financial sanctions. Each entry is a person, company, ship or aircraft, placed by the country of its first address, else its nationality. The counts are of entries, not of how strict the measures are.',
-        description: (y) => `EU sanctions list entries by country, ${y}: the people, companies, ships and aircraft listed for each, on a map. Source: EU financial sanctions files.`,
+        description: () => `EU sanctions list entries by country, as the lists stand: the people, companies, ships and aircraft listed for each, on a map. Source: EU financial sanctions files.`,
       },
       sanctionsuk: {
         pick: 'UK', title: 'UK sanctions list entries', sub: 'UK Sanctions List', measure: 'entries', figureLabel: 'List entries',
-        legend: (y) => `UK sanctions list entries by country, ${y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
-        lede: ({ topIn, value, share, top3, year, past }) => `In ${year}, ${value} entries on the UK Sanctions List ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
-        total: (v, y) => `The UK list had ${v} entries with a country in ${y}.`,
-        bloc: (b, s, y) => `In ${y}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
+        legend: (y, asOf) => `UK sanctions list entries by country, ${asOf ? `as of ${asOf}` : y}`, worldLabel: 'Total with a country', totalOf: totalOfRows('entries with a country', 'Total with a country'),
+        lede: ({ topIn, value, share, top3, asOf, year, past }) => `${asOf ? `As of ${asOf}` : `In ${year}`}, ${value} entries on the UK Sanctions List ${past ? 'gave' : 'give'} ${topIn} as an address or nationality (counts entries, not how strict the measures are): ${share} of the entries with a country${top3 ? `, and ${top3} for the top three countries` : ''}.`,
+        total: (v, y, _ch, asOf) => `The UK list had ${v} entries with a country ${asOf ? `as of ${asOf}` : `in ${y}`}.`,
+        bloc: (b, s, y, asOf) => `${asOf ? `As of ${asOf}` : `In ${y}`}, ${s} of the entries give one of ${todaysMembers(b)} as an address or nationality.`,
         caveat: 'The UK government’s Sanctions List of designations under UK law. Each entry is a person, company, ship or aircraft, placed by the country of its first address, else its nationality. The counts are of entries, not of how strict the measures are.',
-        description: (y) => `UK sanctions list entries by country, ${y}: the people, companies, ships and aircraft listed for each, on a map. Source: UK Sanctions List.`,
+        description: () => `UK sanctions list entries by country, as the lists stand: the people, companies, ships and aircraft listed for each, on a map. Source: UK Sanctions List.`,
       },
     },
   },
@@ -562,6 +562,10 @@ PLACE_NOTES.refinpc = PLACE_NOTES.refin;
 export const NOT_REPORTED_TEXT = {
   since: (year: number) => `Not reported since ${year}`,
   plain: 'Not reported',
+  /** The label for a case from the year `from` on: its reason's own words where it has them (UNHCR still reports Russia,
+   *  for part of what it was), else "Not reported since" the year before. */
+  label: (reason: string, from: number) => (NOT_REPORTED_TEXT.labels[reason] ?? NOT_REPORTED_TEXT.since)(NOT_REPORTED_TEXT.labels[reason] ? from : from - 1),
+  labels: { 'ukrainians-in-russia': (from: number) => `Partial since ${from}, not ranked` } as Record<string, (year: number) => string>,
   reasons: {
     'ukrainians-in-russia': 'UNHCR’s figures stop counting Ukrainians in Russia from 2024, so its later figure is not shown.',
     'no-comtrade-report': 'Vietnam has filed no import report with UN Comtrade for 2024 or later, so it has no importer figure here. It still appears as a supplier in other countries’ reports.',

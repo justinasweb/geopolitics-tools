@@ -8,7 +8,7 @@ process.env.GT_DATA = 'sample';
 describe('chokepoints on the sample files', async () => {
   const { liveChokepoints, ranked, statusLine, viewLede } = await import('../../src/lib/chokepoints.ts');
   const { layerFile } = await import('../../src/lib/map/layers.ts');
-  const { CHOKEPOINTS_TEXT: X, changeCell } = await import('../../src/i18n/chokepoints.en.ts');
+  const { CHOKEPOINTS_TEXT: X, changeCell, ships } = await import('../../src/i18n/chokepoints.en.ts');
   const { live } = await import('../../src/lib/routes.ts');
   const by = (name: string) => liveChokepoints().find((c) => c.name === name)!;
 
@@ -35,10 +35,10 @@ describe('chokepoints on the sample files', async () => {
     expect(ranked().at(-1)!.status).toBe('unknown');
   });
 
-  it('names the furthest below with its crossings against the usual week, and the source’s warning on it', () => {
+  it('names the furthest below with its crossings a day against the usual week, and the source’s warning on it', () => {
     const h = by('Strait of Hormuz');
     const lede = viewLede()!;
-    expect(lede).toContain(`the furthest below was the Strait of Hormuz, with ${h.week!.total.toLocaleString('en')} crossings, against a usual ${Math.round(h.baseline! * 7).toLocaleString('en')}`);
+    expect(lede).toContain(`the furthest below was the Strait of Hormuz, with ${ships(h.avg7!)} crossings a day, against a usual ${ships(h.baseline!)}`);
     expect(lede.endsWith(` ${h.caveat!.short}`)).toBe(true);
   });
 
