@@ -57,8 +57,8 @@ export const DISASTERS_TEXT = {
   /** The answer under the title. */
   lede: (p: { days: number; n: string; red: number; forKind: string; top?: string; topN?: string }) =>
     p.n === '0'
-      ? `GDACS issued no orange or red alerts${p.forKind} in the last ${p.days} days.`
-      : `In the last ${p.days} days, GDACS issued ${p.n} orange and red alert${p.n === '1' ? '' : 's'}${p.forKind}${p.red ? `, ${p.red} of them red` : ''}.`
+      ? `GDACS had no orange or red alerts${p.forKind} in the last ${p.days} days.`
+      : `In the last ${p.days} days, GDACS had ${p.n} orange and red alert${p.n === '1' ? '' : 's'}${p.forKind}${p.red ? `, ${p.red} of them red` : ''}.`
         + (p.top ? ` ${p.top} was named in the most alerts: ${p.topN}.` : ''),
   /** `largest` is every quake at the top magnitude (as shown, to one decimal): one, or a tie. */
   quakes: (n: string, days: number, largest: { mag: string; place: string; date: string }[]) => {
