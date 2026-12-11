@@ -9,7 +9,7 @@ import { excludesNote, shareLabel, withheld } from './minerals.ts';
 import { alertsIn, firstDay, lastDay } from './disasters.ts';
 import { warheadsModel } from './nuclear.ts';
 import { cyberData, since } from './cyber.ts';
-import { ipcDay, isEnded, latestAnalyses } from './hunger.ts';
+import { analysisIn, ipcDay, isEnded, latestAnalyses } from './hunger.ts';
 import type { Analysis } from '../adapters/ipc.ts';
 import { INDICATORS, type Loaded } from '../data/indicators.ts';
 import { INDICATOR_TEXT } from '../i18n/en.ts';
@@ -130,7 +130,11 @@ function blocksFor(id: string): Blocks {
   const from = figure('refout', id);
   const unreported = hostedUnreported(id);
   if (hosted || from || unreported) out.refugees = { hosted: hosted ?? undefined, from: from ?? undefined, ...(unreported ? { hostedUnreported: unreported } : {}) };
-  const last = latestAnalyses().get(id);
+  // The analysis behind the food crises map's figure in its default year, so the page and the map agree; a place with none
+  // in that year keeps its latest.
+  const hl = indicator('hunger');
+  const hy = hl ? defaultYear(hl) : undefined;
+  const last = (hy === undefined ? undefined : analysisIn(id, hy)) ?? latestAnalyses().get(id);
   if (last) out.food = { analysis: last, ended: isEnded(last), ahead: last.from > ipcDay().slice(0, 7), day: ipcDay() };
   else if (latestAnalyses().size) out.foodNone = true;
   out.disasters = disastersFor(id);

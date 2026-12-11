@@ -137,9 +137,14 @@ describe('food crises views', () => {
 describe('country pages', () => {
   it('give a place IPC has analysed the analysis the maps show, ended or not, and no block to others', () => {
     const f = C.countryModel('SDN')!.blocks.food!;
-    expect(f.analysis).toBe(H.latestAnalyses().get('SDN'));
+    expect(f.analysis).toBe(H.analysisIn('SDN', V.familyPages('food-crises')[0].year));
     expect(f.ended).toBe(H.isEnded(f.analysis));
     expect(C.countryModel('FRA')?.blocks.food).toBeUndefined();
+  });
+
+  it('lead with the analysis behind the map’s figure for every place the map ranks', () => {
+    const p = V.familyPages('food-crises')[0];
+    for (const { id } of p.byYear[p.year].rows) expect(C.countryModel(id)?.blocks.food?.analysis, id).toBe(H.analysisIn(id, p.year));
   });
 
   it('say on a place IPC has not analysed that there is no analysis, rather than nothing', () => {
