@@ -132,11 +132,11 @@ const HUB_FACTS: Record<string, (on: string) => Fact[]> = {
     { id: 'rule', statement: 'Each map shows one source’s own figures for each country, with the year or period it covers.', ...code('docs/page-engine.md', on) },
   ],
   power: (on) => [
-    { id: 'sanctions', statement: 'Listings by country on the US, EU and UK sanctions lists.', places: ['USA', 'GBR'], ...code('src/data/views.ts', on) },
+    { id: 'sanctions', statement: 'The sanctions maps count entries on the US, EU and UK sanctions lists that link to each country, by the country of the entry’s first address, else its nationality.', places: ['USA', 'GBR'], ...code('src/data/views.ts', on) },
     { id: 'lending', statement: 'Loans and grants from China committed 2000–2021, by recipient, from AidData.', period: '2000–2021', places: ['CHN'], ...code('src/data/views.ts', on) },
     { id: 'blocs', statement: 'Membership of groupings of countries, from the groupings’ own member lists.', value: BLOC_ORDER.length, unit: 'groupings', ...code('src/data/blocs.csv', on) },
     { id: 'history', statement: 'Membership year by year for the groupings with a history.', value: HISTORY_BLOCS.length, unit: 'groupings', ...code('src/data/bloc-history.csv', on) },
-    { id: 'rule', statement: 'Each map shows one source’s own figures for each country, with the year it covers.', ...code('docs/page-engine.md', on) },
+    { id: 'rule', statement: 'Each map gives its figures for each country with the year or date they cover; the sanctions map that adds three lists combines sources.', ...code('docs/page-engine.md', on) },
   ],
 };
 

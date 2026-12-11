@@ -11,14 +11,14 @@
   "facts": [
     {
       "id": "sanctions",
-      "statement": "Listings by country on the US, EU and UK sanctions lists.",
+      "statement": "The sanctions maps count entries on the US, EU and UK sanctions lists that link to each country, by the country of the entry’s first address, else its nationality.",
       "places": [
         "USA",
         "GBR"
       ],
       "source": "geopolitics.tools code (src/data/views.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/views.ts",
-      "date": "2026-11-02"
+      "date": "2026-12-11"
     },
     {
       "id": "lending",
@@ -29,7 +29,7 @@
       ],
       "source": "geopolitics.tools code (src/data/views.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/views.ts",
-      "date": "2026-11-02"
+      "date": "2026-12-11"
     },
     {
       "id": "blocs",
@@ -38,7 +38,7 @@
       "unit": "groupings",
       "source": "geopolitics.tools code (src/data/blocs.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/blocs.csv",
-      "date": "2026-11-02"
+      "date": "2026-12-11"
     },
     {
       "id": "history",
@@ -47,14 +47,14 @@
       "unit": "groupings",
       "source": "geopolitics.tools code (src/data/bloc-history.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/bloc-history.csv",
-      "date": "2026-11-02"
+      "date": "2026-12-11"
     },
     {
       "id": "rule",
-      "statement": "Each map shows one source’s own figures for each country, with the year it covers.",
+      "statement": "Each map gives its figures for each country with the year or date they cover; the sanctions map that adds three lists combines sources.",
       "source": "geopolitics.tools code (docs/page-engine.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/docs/page-engine.md",
-      "date": "2026-11-02"
+      "date": "2026-12-11"
     }
   ]
 }

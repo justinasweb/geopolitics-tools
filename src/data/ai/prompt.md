@@ -76,8 +76,8 @@ never "the facts" or "the facts file".
 ## Task: hub
 
 Write the two-sentence introduction to the {subject} section of the site: the first sentence says what its maps show,
-the second that each map shows one source's own figures for each country, with the year or period they cover. At most
-60 words.
+the second says how the maps give their figures, as the facts state it (the year or date they cover, and where a fact
+says maps combine sources, that they do). Never say each map shows one source's figures. At most 60 words.
 
 ## Task: week
 
