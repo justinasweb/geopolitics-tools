@@ -11,6 +11,8 @@ import { live, routes } from '../../lib/routes';
 import { FORMER, NUCLEAR_CSV, codeIn, nameIn, warheadsModel } from '../../lib/nuclear';
 import { NUCLEAR_TEXT } from '../../i18n/nuclear.en';
 import { statusAt } from '../../data/indicators';
+import { notReported } from '../../data/not-reported';
+import { NOT_REPORTED_TEXT } from '../../i18n/views.en';
 
 export const getStaticPaths = (() => [
   ...routes().filter((r) => r.kind === 'indicator' && r.live && csvAllowed(indicatorModel(r.id)!))
@@ -43,6 +45,12 @@ function nuclearCsv(): string {
   return `${lines.join('\n')}\n`;
 }
 
+/** The status of a figure the site leaves out of rankings (src/data/not-reported.ts), in the maps' own words, lowercase. */
+const notReportedStatus = (indicator: string, id: string, year: number) => {
+  const n = notReported(indicator, id, year);
+  return n ? NOT_REPORTED_TEXT.label(n.reason, n.from).toLowerCase() : undefined;
+};
+
 export const GET: APIRoute = ({ props }) => {
   if ((props as { id: string }).id === NUCLEAR_CSV) return new Response(nuclearCsv(), { headers: { 'Content-Type': 'text/csv; charset=utf-8' } });
   const m = indicatorModel((props as { id: string }).id)!;
@@ -54,7 +62,7 @@ export const GET: APIRoute = ({ props }) => {
   for (const id of ids) {
     const p = place(id)!;
     for (const [y, v] of Object.entries(m.loaded.values[id]).sort((a, b) => Number(a[0]) - Number(b[0]))) {
-      const status = statusAt(m.indicator, id, Number(y)) ?? (prelim.has(Number(y)) ? 'preliminary' : '');
+      const status = notReportedStatus(m.indicator.id, id, Number(y)) ?? statusAt(m.indicator, id, Number(y)) ?? (prelim.has(Number(y)) ? 'preliminary' : '');
       lines.push([p.name, p.iso3, y, v, status, source, retrieved].map(cell).join(','));
     }
   }

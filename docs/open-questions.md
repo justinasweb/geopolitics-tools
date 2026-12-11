@@ -390,7 +390,7 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
   key; food crises are live (docs/maps.md). WEO is imported by hand (import kind `imf-weo`, docs/data-pipeline.md). PeeringDB agreed
   by email on 11 Nov 2026 that our use is within its AUP (`src/data/licences.ts`); exchange points are at
   `/internet/exchanges` (docs/maps.md).
-- **Refugees hosted in Russia.** Decided 5 Nov 2026: from 2024 Russia is marked "Not reported since 2023" on the
+- **Refugees hosted in Russia.** Decided 5 Nov 2026: from 2024 Russia is marked "Partial since 2024, not ranked" on the
   refugees-hosted maps and its country page (`src/data/not-reported.ts`).
 - **This week: the page refreshes on deploys.** Decided 5 Nov 2026: the data run starts a production rebuild at most
   once a day when the snapshot changed (docs/data-pipeline.md).

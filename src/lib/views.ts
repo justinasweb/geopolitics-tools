@@ -364,14 +364,14 @@ export const indicatorLabel = (p: ViewPage) => INDICATOR_TEXT[p.id]?.label ?? p.
 /** Places the view shows as not reported in a year (../data/not-reported.ts), hatched and left out of the ranking. */
 export const unreportedIn = (p: ViewPage, year: number): NotReported[] => NOT_REPORTED.filter((n) => n.indicators.includes(p.id) && year >= n.from);
 
-/** The map's word for them, the legend's and the tooltip's: "Not reported since 2023", or the plain words when cases differ. */
+/** The map's word for them, the legend's and the tooltip's: "Partial since 2024, not ranked" or "Not reported since 2023", or the plain words when cases differ. */
 export function unreportedText(p: ViewPage): { label: string; why: string } | null {
   const all = p.years.flatMap((y) => unreportedIn(p, y));
   if (!all.length) return null;
   const since = new Set(all.map((n) => n.from));
   const reasons = new Set(all.map((n) => n.reason));
   return {
-    label: since.size === 1 ? NOT_REPORTED_TEXT.since(all[0].from - 1) : NOT_REPORTED_TEXT.plain,
+    label: since.size === 1 && reasons.size === 1 ? NOT_REPORTED_TEXT.label(all[0].reason, all[0].from) : NOT_REPORTED_TEXT.plain,
     why: reasons.size === 1 ? NOT_REPORTED_TEXT.reasons[all[0].reason] ?? '' : '',
   };
 }

@@ -374,7 +374,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
                   {nrHosted && (
                     <div class="gt-cpstat">
                       <span class="gt-cpstat__l">{INDICATOR_TEXT.refin.label}</span>
-                      <span class="gt-cpstat__n gt-cpstat__n--word">{NOT_REPORTED_TEXT.since(nrHosted.since)}</span>
+                      <span class="gt-cpstat__n gt-cpstat__n--word">{NOT_REPORTED_TEXT.label(nrHosted.reason, nrHosted.since + 1)}</span>
                       {nrHosted.last && <span class="gt-caption">{BLOCK_TEXT.lastReported(formatValue(nrHosted.last.value, INDICATORS.refin.format), nrHosted.last.year)}</span>}
                       {NOT_REPORTED_TEXT.reasons[nrHosted.reason] && <span class="gt-caption">{NOT_REPORTED_TEXT.reasons[nrHosted.reason]}</span>}
                     </div>

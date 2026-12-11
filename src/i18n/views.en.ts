@@ -562,6 +562,10 @@ PLACE_NOTES.refinpc = PLACE_NOTES.refin;
 export const NOT_REPORTED_TEXT = {
   since: (year: number) => `Not reported since ${year}`,
   plain: 'Not reported',
+  /** The label for a case from the year `from` on: its reason's own words where it has them (UNHCR still reports Russia,
+   *  for part of what it was), else "Not reported since" the year before. */
+  label: (reason: string, from: number) => (NOT_REPORTED_TEXT.labels[reason] ?? NOT_REPORTED_TEXT.since)(NOT_REPORTED_TEXT.labels[reason] ? from : from - 1),
+  labels: { 'ukrainians-in-russia': (from: number) => `Partial since ${from}, not ranked` } as Record<string, (year: number) => string>,
   reasons: {
     'ukrainians-in-russia': 'UNHCR’s figures stop counting Ukrainians in Russia from 2024, so its later figure is not shown.',
     'no-comtrade-report': 'Vietnam has filed no import report with UN Comtrade for 2024 or later, so it has no importer figure here. It still appears as a supplier in other countries’ reports.',

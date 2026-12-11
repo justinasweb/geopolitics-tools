@@ -103,8 +103,8 @@ describe('registry map views', () => {
       expect(p.byYear[2024].rows.some((r) => r.id === 'RUS')).toBe(false);
       expect(V.unreportedIn(p, 2024).map((n) => n.place)).toEqual(['RUS']);
       const f = L.layerFile(`refugees-${id}`);
-      expect(f.missing.withheld).toBe('Not reported since 2023');
-      expect(f.text.withheld).toBe('Not reported since 2023');
+      expect(f.missing.withheld).toBe('Partial since 2024, not ranked');
+      expect(f.text.withheld).toBe('Partial since 2024, not ranked');
       expect(f.text.withheldWhy).toMatch(/stop counting Ukrainians in Russia from 2024/);
       expect(f.data.find((d) => d.year === 2024)!.v.RUS[0]).toBe(0);
       expect(f.data.find((d) => d.year === 2023)!.v.RUS[0]).toBeGreaterThan(0);

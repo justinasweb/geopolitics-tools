@@ -8,7 +8,7 @@ export interface NotReported {
   indicators: string[];
   /** Internal place id. */
   place: string;
-  /** The first year not shown; the label names the year before ("Not reported since 2023"). */
+  /** The first year not shown; the label names the year before ("Not reported since 2023"), unless the reason has its own words (NOT_REPORTED_TEXT.labels). */
   from: number;
   reason: string;
 }
