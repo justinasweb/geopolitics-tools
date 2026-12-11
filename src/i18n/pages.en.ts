@@ -100,6 +100,8 @@ export const DEP_TEXT = {
   /** Arms: the largest supplier that is a country, and, when larger, the share from other or unknown suppliers. */
   largestNamedSupplier: (name: string, share: string, of: string, unknown?: string) => `Largest named supplier: ${name}, ${share} of ${of}${unknown ? `; other or unknown suppliers, ${unknown}` : ''}`,
   noImports: (period: string) => `No major arms imports recorded, ${period}`,
+  /** Arms imports recorded, every delivery from other or unknown suppliers: the total and no named supplier. */
+  unknownOnly: (period: string, total: string) => `Major arms imports recorded, ${period}: ${total}, all from other or unknown suppliers`,
   noData: 'No data yet',
   noRow: 'Not reported by this source',
   /** A row's source and year: use and trade dated apart when the partners come from another source or year

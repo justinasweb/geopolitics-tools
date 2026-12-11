@@ -7,7 +7,8 @@ import '../styles/atlas/table.css';
 import { depStatus, oldNotes, rowSource, type DepRow, type DepTag } from '../lib/dependence';
 import { DEP_TEXT, RESOURCE_TEXT, SOURCE_SHORT } from '../i18n/pages.en';
 import StatusTag from './StatusTag.astro';
-import { formatShare } from '../lib/format';
+import { formatShare, formatValue } from '../lib/format';
+import { TIV_NOTE, TIV_UNIT } from '../i18n/arms.en';
 import { place } from '../lib/places';
 import { countryHref } from '../lib/routes';
 
@@ -26,6 +27,7 @@ const nameOf = (id: string) => place(id)?.name ?? id;
 function position(r: DepRow): string {
   const noun = RESOURCE_TEXT[r.resource].noun;
   if (r.state === 'pending') return DEP_TEXT.noData;
+  if (r.state === 'none' && r.unknownTotal !== undefined && r.period) return DEP_TEXT.unknownOnly(r.period, formatValue(r.unknownTotal, { kind: 'number', unit: TIV_UNIT }));
   if (r.state === 'none') return r.resource === 'arms' && r.period ? DEP_TEXT.noImports(r.period) : DEP_TEXT.noRow;
   if (r.main && r.resource === 'arms') return DEP_TEXT.largestNamedSupplier(nameOf(r.main.id), formatShare(r.main.share), RESOURCE_TEXT[r.resource].importsOf ?? 'imports', r.unknown ? formatShare(r.unknown) : undefined);
   if (r.main) return DEP_TEXT.mainSupplier(nameOf(r.main.id), formatShare(r.main.share), RESOURCE_TEXT[r.resource].importsOf);
@@ -38,7 +40,7 @@ function position(r: DepRow): string {
   return DEP_TEXT.imports(formatShare(Math.max(0, r.reliance ?? 0)), noun, old);
 }
 const crop = (r: DepRow) => ['wheat', 'maize', 'rice', 'soy'].includes(r.resource);
-const caveat = (r: DepRow) => (r.noProduction && !r.excess ? DEP_TEXT.noProduction : !r.excess ? null : r.excess === 'exports' && crop(r) ? DEP_TEXT.exportsNote(SOURCE_SHORT[r.source] ?? r.source) : DEP_TEXT.exceedsNote(SOURCE_SHORT[r.source] ?? r.source));
+const caveat = (r: DepRow) => (r.unknownTotal !== undefined ? TIV_NOTE : r.noProduction && !r.excess ? DEP_TEXT.noProduction : !r.excess ? null : r.excess === 'exports' && crop(r) ? DEP_TEXT.exportsNote(SOURCE_SHORT[r.source] ?? r.source) : DEP_TEXT.exceedsNote(SOURCE_SHORT[r.source] ?? r.source));
 /** Oil and gas: what the reported flows cover of the net imports (net exports), where it matters: the thin band says the
  *  list is incomplete, the partial band says how much it covers. */
 const coverNote = (r: DepRow) => {

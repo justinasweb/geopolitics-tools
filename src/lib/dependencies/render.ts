@@ -2,9 +2,9 @@
 // the page reads without scripts, and the browser script, which redraws as the reader changes them. Every cell
 // writes its value, so the tint and bar are never the only cue.
 import { DEPS_TEXT as T } from '../../i18n/dependencies.en.ts';
-import { ARMS_TEXT } from '../../i18n/arms.en.ts';
+import { ARMS_TEXT, TIV_UNIT } from '../../i18n/arms.en.ts';
 import { DEP_TEXT, onSupply } from '../../i18n/pages.en.ts';
-import { formatShare } from '../format.ts';
+import { formatShare, formatValue } from '../format.ts';
 import { esc } from '../explorer/render.ts';
 import { tagHtml } from '../tags.ts';
 import {
@@ -26,6 +26,7 @@ const WHY: Record<NonNullable<Cell['why']>, string> = { p: T.noData, n: T.noRow,
 
 /** A cell's two lines: the value, and under it the main supplier, the share of output or why there is none. */
 export function cellText(grid: Grid, r: ResourceId, c: Cell): [string, string] {
+  if (r === 'arms' && c.tv !== undefined) return [formatValue(c.tv, { kind: 'number', unit: TIV_UNIT }), T.allOtherUnknown];
   if (r === 'arms' && c.t) return [`${iso(grid, c.t[0])} ${formatShare(c.t[1])}`, c.u ? `${T.largestNamed}; ${T.otherUnknown(formatShare(c.u))}` : T.largestNamed];
   if (CONCENTRATION.includes(r)) return c.t ? [`${iso(grid, c.t[0])} ${formatShare(c.t[1])}`, T.topSupplier] : ['–', WHY[c.why ?? 'n']];
   // An old balance ("No recent data") in the past tense, with its year under it.
