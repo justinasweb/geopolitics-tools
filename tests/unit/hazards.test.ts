@@ -27,3 +27,16 @@ describe('parseQuakes', () => {
     expect(h[0].name).toContain('40 km SE of Palu');
   });
 });
+
+describe('parseDams', () => {
+  it('reads GDW\'s -99 and a zero year as missing, and shows them as Unknown', async () => {
+    const { parseDams } = await import('../../src/adapters/water.ts');
+    const { shownDam, capacityText } = await import('../../src/lib/dams.ts');
+    const head = 'GRAND_ID,DAM_NAME,RIVER,MAIN_BASIN,COUNTRY,ISO3,YEAR,DAM_HGT_M,CAP_MCM,MAIN_USE,LONG_DD,LAT_DD,STATUS';
+    const [a, b] = parseDams(`${head}\n1,Known,R,B,India,IND,1990,50,1200,Irrigation,77.1,30.1,\n2,Missing,R,B,India,IND,-99,-99,-99.000000000000000,Irrigation,77.2,30.2,\n`);
+    expect([a.year, a.height, a.capacity]).toEqual([1990, 50, 1200]);
+    expect([b.year, b.height, b.capacity]).toEqual([null, null, null]);
+    expect(capacityText(shownDam(b))).toBe('Unknown');
+    expect(parseDams(`${head}\n3,Zero,R,B,India,IND,0,5,10,Irrigation,77.2,30.2,\n`)[0].year).toBeNull();
+  });
+});

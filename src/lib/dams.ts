@@ -22,7 +22,7 @@ export function largeDams(min = 0): ShownDam[] {
 }
 
 /** The reservoir figure, with "destroyed …; former reservoir capacity" beside it for a dam that no longer stands. */
-export const capacityText = (d: ShownDam) => (d.capacity ? `${DAMS_TEXT.km3(d.capacity)}${d.destroyed ? ` (${DAMS_TEXT.destroyed(d.destroyed)})` : ''}` : '–');
+export const capacityText = (d: ShownDam) => (d.capacity ? `${DAMS_TEXT.km3(d.capacity)}${d.destroyed ? ` (${DAMS_TEXT.destroyed(d.destroyed)})` : ''}` : DAMS_TEXT.unknown);
 
 /** The source note naming GDW's own spellings for the dams shown under the site's, or null when there are none. */
 export function gdwNamesNote(dams: ShownDam[]): string | null {

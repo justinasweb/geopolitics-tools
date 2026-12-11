@@ -139,7 +139,7 @@ const gdwNames = gdwNamesNote(p.dams);
               <th scope="col" class="n" data-key="v" data-type="num" aria-sort="descending"><button type="button">{DX.capacity}</button></th>
               <th scope="col" class="n" data-key="y" data-type="num"><button type="button">{DX.year}</button></th>
             </tr></thead>
-            <tbody>{p.dams.map((d) => <tr><th scope="row">{d.name}</th><td>{d.river}</td><td>{d.place ? nameOf(d.place) : ''}</td><td class="n" data-v={d.capacity ?? ''}>{d.capacity ? DX.km3(d.capacity) : '–'}{d.destroyed && <><br /><span class="gt-caption">{DX.destroyed(d.destroyed)}</span></>}</td><td class="n" data-v={d.year ?? ''}>{d.year ?? '–'}</td></tr>)}</tbody>
+            <tbody>{p.dams.map((d) => <tr><th scope="row">{d.name}</th><td>{d.river}</td><td>{d.place ? nameOf(d.place) : ''}</td><td class="n" data-v={d.capacity ?? ''}>{d.capacity ? DX.km3(d.capacity) : DX.unknown}{d.destroyed && <><br /><span class="gt-caption">{DX.destroyed(d.destroyed)}</span></>}</td><td class="n" data-v={d.year ?? ''}>{d.year ?? DX.unknown}</td></tr>)}</tbody>
           </table>
         </div>
       )}

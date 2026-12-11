@@ -1179,7 +1179,7 @@ function riverLayer(id: string): LayerFile {
       },
       ...(dams.length ? [{
         label: R.damsHere, caption: R.damsHereCaption,
-        rows: dams.slice(0, 5).map((d) => ({ name: d.name, value: d.capacity ? DAMS_TEXT.km3(d.capacity) : '–', note: [d.river, d.year, d.destroyed && DAMS_TEXT.destroyed(d.destroyed)].filter(Boolean).join(', ') })),
+        rows: dams.slice(0, 5).map((d) => ({ name: d.name, value: d.capacity ? DAMS_TEXT.km3(d.capacity) : DAMS_TEXT.unknown, note: [d.river, d.year, d.destroyed && DAMS_TEXT.destroyed(d.destroyed)].filter(Boolean).join(', ') })),
         more: dams.length > 5 ? PT.morePartners(dams.length - 5) : undefined,
       }] : []),
     ];

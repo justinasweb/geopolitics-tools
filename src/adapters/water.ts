@@ -49,11 +49,17 @@ export function parseAquastat(text: string): Record<string, Resources> {
 
 export interface Dam { id: string; name: string; river: string; basin: string; place: string | null; year: number | null; height: number | null; capacity: number | null; use: string; lon: number | null; lat: number | null; status: string }
 
+/** GDW writes a missing value as -99 (and a missing year sometimes as 0): none of its sizes, heights or years is negative. */
+const gdwNum = (v: string | undefined) => {
+  const n = num(v);
+  return n === null || n < 0 ? null : n;
+};
+
 export function parseDams(text: string): Dam[] {
   const m = matcher('gdw', 'iso3');
   return csvRecords(text).map((r) => ({
-    id: r.GRAND_ID, name: r.DAM_NAME, river: r.RIVER, basin: r.MAIN_BASIN, place: m.match(r.ISO3), year: num(r.YEAR),
-    height: num(r.DAM_HGT_M), capacity: num(r.CAP_MCM), use: r.MAIN_USE, lon: num(r.LONG_DD), lat: num(r.LAT_DD), status: r.STATUS || 'Operating',
+    id: r.GRAND_ID, name: r.DAM_NAME, river: r.RIVER, basin: r.MAIN_BASIN, place: m.match(r.ISO3), year: gdwNum(r.YEAR) || null,
+    height: gdwNum(r.DAM_HGT_M), capacity: gdwNum(r.CAP_MCM), use: r.MAIN_USE, lon: num(r.LONG_DD), lat: num(r.LAT_DD), status: r.STATUS || 'Operating',
   }));
 }
 
