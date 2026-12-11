@@ -47,7 +47,7 @@ import { CYBER_TEXT } from '../../i18n/cyber.en.ts';
 import { groupsOf, mixOf } from '../electricity.ts';
 import { cells, conflictPage, deathClass, VIOLENCE, windowOf } from '../conflict.ts';
 import { CONFLICT_TEXT, monthText } from '../../i18n/conflict.en.ts';
-import { areaAt, coverageChangedAt, foodTags, latestAnalyses, monthSpan, panelNote, periodAt } from '../hunger.ts';
+import { analysisIn, areaAt, coverageChangedAt, foodTags, monthSpan, panelNote, periodAt } from '../hunger.ts';
 import { isPartial } from '../../adapters/ipc.ts';
 import { HUNGER_TEXT } from '../../i18n/hunger.en.ts';
 import { POWER_TEXT } from '../../i18n/electricity.en.ts';
@@ -297,7 +297,7 @@ function indicatorLayer(p: ViewPage): LayerFile {
     ...(p.family.id === 'food-crises' ? { breaks: foodBreaks(p) } : {}),
     ...(p.family.id === 'food-crises' ? { tagWords: { ended: STATUS_TEXT.ended, ...areaWords } } : {}),
     series: seriesOf(p.years.map((year) => Object.fromEntries(p.byYear[year].rows.map((r) => [r.id, r.value])))),
-    format: p.format, more: p.family.id === 'space' ? withSpace(viewMore(p)) : p.family.id === 'sanctions' ? withSanctions(viewMore(p), p.id) : p.id === 'outages' ? withOutages(viewMore(p)) : p.id === 'exchanges' ? withExchanges(viewMore(p)) : p.family.id === 'chinese-lending' ? withLending(viewMore(p), p.id) : p.family.id === 'electricity' ? withMix(viewMore(p), p) : p.family.id === 'food-crises' ? withPhases(viewMore(p)) : CHIP_LAYERS[p.id] ? withSuppliers(viewMore(p), p) : viewMore(p),
+    format: p.format, more: p.family.id === 'space' ? withSpace(viewMore(p)) : p.family.id === 'sanctions' ? withSanctions(viewMore(p), p.id) : p.id === 'outages' ? withOutages(viewMore(p)) : p.id === 'exchanges' ? withExchanges(viewMore(p)) : p.family.id === 'chinese-lending' ? withLending(viewMore(p), p.id) : p.family.id === 'electricity' ? withMix(viewMore(p), p) : p.family.id === 'food-crises' ? withPhases(viewMore(p), p) : CHIP_LAYERS[p.id] ? withSuppliers(viewMore(p), p) : viewMore(p),
     ...(p.id === 'launches' ? { overlays: [launchSites(p)] } : p.id === 'exchanges' ? { overlays: [exchangeMarks()] } : p.id === 'aicompute' ? { overlays: [aiClusters(p)] } : p.id === 'waterstress' ? { overlays: [damMarks()] } : p.family.id === 'arms' ? { overlays: [armsArcs(p)] } : p.id === 'cyber' ? { overlays: [cyberArcs(p)] } : CHIP_LAYERS[p.id] ? { overlays: [chipArcs(p)] } : {}),
   };
 }
@@ -334,11 +334,14 @@ function foodBreaks(p: ViewPage): Record<string, number[]> {
   return out;
 }
 
-/** Food crises: each country's latest IPC or Cadre Harmonisé analysis, people by phase, after its other blocks. */
-function withPhases(more: Record<string, PanelBlock[]>): Record<string, PanelBlock[]> {
+/** Food crises: each country's analysis behind its figure in the view's year (the one the map, table and ranked row use),
+ *  people by phase, after its other blocks. */
+function withPhases(more: Record<string, PanelBlock[]>, p: ViewPage): Record<string, PanelBlock[]> {
   const H = HUNGER_TEXT;
   const out = { ...more };
-  for (const [id, a] of latestAnalyses()) {
+  for (const { id } of p.byYear[p.year].rows) {
+    const a = analysisIn(id, p.year);
+    if (!a) continue;
     const f = (v: number) => formatValue(v, { kind: 'count' });
     out[id] = [...(out[id] ?? []), {
       label: H.latest, caption: H.latestCaption(a.system, a.period, monthSpan(a.from, a.to), f(a.analysed), isPartial(a) ? f(a.population!) : null),
