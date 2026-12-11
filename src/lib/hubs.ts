@@ -239,8 +239,9 @@ function countriesOf(families: string[]): HubCountry[] {
     const y = f.data[Math.max(0, f.years.indexOf(f.year))];
     // First only when ahead: a figure the next place shares (100% low-carbon) names no one first.
     const lead = y.order[0];
-    // Each map is named with the period its figures cover ("Arms imports, 2021–2025"), as they differ: a five-year total, a month.
-    const period = (y as { label?: string }).label ?? String(f.year);
+    // Each map is named with the period its figures cover ("Arms imports, 2021–2025"), as they differ: a five-year total, a
+    // 12-month window ("Nov 2025–Oct 2026"), where the step is a month.
+    const period = y.period ?? (y as { label?: string }).label ?? String(f.year);
     if (lead && y.v[lead]?.[1] !== y.v[y.order[1]]?.[1]) first.set(lead, [...(first.get(lead) ?? []), H.leadWords[d.id]?.(period, asOfDate(d.id.split('-').pop()!, f.year)) ?? H.mapIn(f.name, period)]);
     for (const id of y.order.slice(0, 3)) top3.set(id, (top3.get(id) ?? 0) + 1);
   }
