@@ -7,10 +7,12 @@ facts:
   - "Membership history: membership year by year for 11 groupings (src/data/bloc-history.csv)"
   - "Every figure carries its source and year (site rules)"
 updated: '2026-10-29'
-approved: false
+approved: true
 author: "ai"
 model: "manual (Claude chat)"
 factsHash: "sha256:9ad6b9b324ab2a2955f69795adaa01e3"
 drafted: "2026-12-11"
+approvedOn: "2026-12-11"
+approvedVia: "pr"
 ---
 
