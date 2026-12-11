@@ -182,8 +182,9 @@ export const COUNTRY_TEXT = {
   facts: { population: 'Population', administered: 'Administered by', status: 'Status', memberOf: 'Member of', membersAsOf: (date: string) => `as of ${date}` },
   /** A grouping's name in the "Member of" line, where the bloc's own name reads as a list of members. */
   memberName: { 'unsc-p5': 'UN Security Council (permanent member)' } as Record<string, string>,
-  /** The name for one place, where it takes part under another name (Taiwan in APEC, as Chinese Taipei). */
-  memberNameOf: { 'apec:TWN': 'APEC (member economy, as Chinese Taipei)' } as Record<string, string>,
+  /** The name for one place, where it takes part under another name (Taiwan in APEC, as Chinese Taipei) or its membership is
+   *  the grouping's own listing, not the place's confirmed one (Saudi Arabia in BRICS). */
+  memberNameOf: { 'apec:TWN': 'APEC (member economy, as Chinese Taipei)', 'brics:SAU': 'BRICS (listed by BRICS; Saudi Arabia has not confirmed it)' } as Record<string, string>,
   supplyChains: 'Its supply chains',
   compare: (other: string) => `Compare with ${other}`,
   allCountries: 'All countries',
