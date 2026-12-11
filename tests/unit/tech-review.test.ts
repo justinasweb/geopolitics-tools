@@ -56,9 +56,10 @@ describe('what a share is of', () => {
 });
 
 describe('launches', () => {
-  it('say in the heading, the caveat and the indicator name that Baikonur counts for Russia', () => {
+  it('keep the Baikonur rule in the caveat, not in the heading or the indicator name', () => {
     const t = m.T.VIEW_TEXT.space.layers.launches;
-    expect(t.sub).toContain('Baikonur counts for Russia, which runs it');
+    expect(t.sub).toBe('by country of the launch site');
+    expect(t.sub).not.toMatch(/Baikonur/);
     expect(t.caveat).toMatch(/Baikonur is in Kazakhstan[^.]*Russia leases and runs it/);
     expect(t.caveat).toMatch(/sea counts for the state that runs the platform/);
     expect(m.P.ANSWER.launches.caveats![0]).toContain('Baikonur');

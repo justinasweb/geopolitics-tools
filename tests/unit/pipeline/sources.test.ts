@@ -10,7 +10,7 @@ import euSanctions, { COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/s
 import gdacs from '../../../pipeline/sources/gdacs.ts';
 import { SOURCES } from '../../../pipeline/sources/index.ts';
 import ioda from '../../../pipeline/sources/ioda.ts';
-import owid, { COLUMNS as OWID_COLUMNS } from '../../../pipeline/sources/owid.ts';
+import owid, { COLUMNS as OWID_COLUMNS, releaseOf } from '../../../pipeline/sources/owid.ts';
 import treasury, { newestMonth } from '../../../pipeline/sources/treasury.ts';
 import unhcr, { foldPairs, num } from '../../../pipeline/sources/unhcr.ts';
 import usgsQuakes from '../../../pipeline/sources/usgs-quakes.ts';
@@ -86,6 +86,15 @@ describe('owid', () => {
     expect(out).toMatch(/World,2024,,/);
     expect(out).toMatch(/Kosovo,2024,,/);
     expect(r.dataTo).toBe('2024');
+  });
+
+  it('records the Global Carbon Budget release from OWID\'s README, and none when the README does not name one', async () => {
+    const readme = 'The files in this repository hold the Global Carbon Budget 2026 release, with energy measured using the substitution method.';
+    const r = await owid.fetch(ctxFor(fakeHttp([[/README/, () => readme], [/co2/, () => file]])));
+    expect(body(r, 'release.txt').trim()).toBe('2026');
+    expect(releaseOf(readme)).toBe('2026');
+    const none = await owid.fetch(ctxFor(fakeHttp([[/README/, () => 'Nothing here.'], [/co2/, () => file]])));
+    expect(none.files.map((f) => f.name)).toEqual(['owid-co2-data.csv']);
   });
 
   it('names the missing column when the file changes', async () => {

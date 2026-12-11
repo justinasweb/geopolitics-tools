@@ -165,6 +165,7 @@ export function isDelayed(source: string): boolean {
  *  (CC BY-NC-SA 3.0 IGO)"). */
 const EDITIONS: Record<string, (raw: Raw) => string | undefined> = {
   'imf-weo': (raw) => weoRelease(raw)?.release,
+  owid: (raw) => { const y = /^\d{4}/.exec(raw.text('owid', 'release.txt'))?.[0]; return y ? `${y} release` : undefined; },
   aqueduct: () => { const d = data().snapshot.sources.aqueduct?.fetched; return d ? AQUEDUCT_CREDIT(formatDate(d)) : undefined; },
   peeringdb: () => { const d = data().snapshot.sources.peeringdb?.fetched; return d ? PEERINGDB_CREDIT(formatDate(d)) : undefined; },
   ipc: () => { const s = data().snapshot.sources.ipc; const d = s?.changed ?? s?.fetched; return d ? IPC_CREDIT(formatDate(d)) : undefined; },
@@ -189,7 +190,7 @@ export function creditLine(source: string): string {
 }
 
 /** Sources whose edition is a credit their terms ask for, short enough after their short name ("IPC, fetched on …"). */
-const SHORT_WITH_EDITION = new Set(['ipc']);
+const SHORT_WITH_EDITION = new Set(['ipc', 'owid']);
 /** The short name for credits and captions ("World Bank"); a source with an edition is named in full with it, or by
  *  its short name with it (SHORT_WITH_EDITION). */
 export const creditName = (source: string): string => {

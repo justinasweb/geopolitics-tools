@@ -38,6 +38,17 @@ describe('tags in one-line summaries and share images', () => {
     expect(H.topLine(tied, () => '100%', (r) => (r.id === 'SWE' ? 'projection' : undefined))).toBe('Tied first at 100%: France and Sweden (projection)');
   });
 
+  it('ties places on their unrounded values: 4.99999 and 4.98 are not tied with 5 although they read 5.0', () => {
+    const exact = ['BHR', 'CYP', 'KWT', 'LBN', 'OMN', 'QAT'].map((id) => ({ id, value: 5, year: 2023 }));
+    const rows = [...exact, { id: 'ARE', value: 4.999991212, year: 2023 }, { id: 'SAU', value: 4.980808426, year: 2023 }];
+    const line = H.topLine(rows, (v) => v.toFixed(1));
+    expect(line.startsWith('Tied first at 5.0: ')).toBe(true);
+    expect(line).toContain('and 2 more');
+    expect(line).not.toMatch(/United Arab Emirates|Saudi/);
+    // Two places that read the same but differ are not tied: the top three.
+    expect(H.topLine(rows.slice(5), (v) => v.toFixed(1))).toMatch(/^Top 3: /);
+  });
+
   it('labels an estimate in the hubs’ and home page’s ranking lines', () => {
     const ids = Object.values(R.INDICATORS).filter((i) => ['energy', 'food'].includes(i.group) && I.indicatorModel(i.id)?.indexed).map((i) => i.id);
     for (const id of [...ids, 'milusd', 'co2pc', 'refin']) if (I.indicatorModel(id)) markTop(id);

@@ -122,7 +122,7 @@ export function rankingHtml(f: LayerFile, yearIndex: number, id: string, label: 
     if (k > 0 && i - idx[k - 1] > 1) rows.push('<li class="gt-bars__gap" aria-hidden="true"><span>…</span></li>');
     const pid = y.order[i];
     const w = max ? (100 * num(pid)) / max : 0;
-    rows.push(`<li${pid === id ? ' data-selected="true"' : ''}><span class="gt-bars__name"><span class="gt-bars__rank">${i + 1}</span>${pid === id ? `<span class="gt-bars__sel">${esc(nameOf(f, pid, y))}</span>` : `<button type="button" data-select="${esc(pid)}">${esc(nameOf(f, pid, y))}</button>`}</span>`
+    rows.push(`<li${pid === id ? ' data-selected="true"' : ''}><span class="gt-bars__name"><span class="gt-bars__rank">${y.v[pid]?.[4] || i + 1}</span>${pid === id ? `<span class="gt-bars__sel">${esc(nameOf(f, pid, y))}</span>` : `<button type="button" data-select="${esc(pid)}">${esc(nameOf(f, pid, y))}</button>`}</span>`
       + `<span class="gt-bars__track"><span class="gt-bars__fill" style="width:${w.toFixed(1)}%"></span></span><span class="gt-bars__val">${esc(y.v[pid]?.[1] ?? '')}</span></li>`);
   });
   return `<div class="gt-pblock gt-pgroup"><span class="gt-label">${esc(label)}</span><ol class="gt-bars gt-bars--tight gt-bars--rank" aria-label="${esc(label)}">${rows.join('')}</ol></div>`;
@@ -221,7 +221,7 @@ export function worldPanelHtml(f: LayerFile, yearIndex: number, o: { hint: strin
   const ids = y.order.slice(0, o.n ?? 10);
   const num = (pid: string) => Math.abs(f.series?.[pid]?.[yearIndex] ?? 0);
   const max = Math.max(0, ...ids.map(num));
-  const rows = ids.map((pid, i) => `<li><span class="gt-bars__name">${f.unranked ? '' : `<span class="gt-bars__rank">${i + 1}</span>`}<button type="button" data-select="${esc(pid)}">${esc(nameOf(f, pid, y))}</button></span>`
+  const rows = ids.map((pid, i) => `<li><span class="gt-bars__name">${f.unranked ? '' : `<span class="gt-bars__rank">${y.v[pid]?.[4] || i + 1}</span>`}<button type="button" data-select="${esc(pid)}">${esc(nameOf(f, pid, y))}</button></span>`
     + `<span class="gt-bars__track">${max ? `<span class="gt-bars__fill" style="width:${((100 * num(pid)) / max).toFixed(1)}%"></span>` : ''}</span><span class="gt-bars__val">${esc(y.v[pid]?.[1] ?? '')}</span></li>`).join('');
   const label = fill(f.unranked && f.text.bars ? f.text.bars : o.top, { year: when(y) });
   // Unordered classes (treaty status): how many places are in each, never a "largest" list.

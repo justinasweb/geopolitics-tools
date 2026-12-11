@@ -24,7 +24,7 @@ export const KIND_TEXT: Record<string, KindText> = {
   VO: { pick: 'Volcanoes', title: 'Volcano alerts', forKind: ' for volcanic eruptions', description: 'Volcanic eruption alerts by country over the last 30, 90 or 365 days, on a map and in a table. Source: GDACS.' },
 };
 
-const LEVEL = { red: 'Red', orange: 'Orange', green: 'Green', none: 'No PAGER alert' } as Record<string, string>;
+const LEVEL = { red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', none: 'No PAGER alert' } as Record<string, string>;
 
 export const DISASTERS_TEXT = {
   section: 'Disasters',
@@ -57,11 +57,16 @@ export const DISASTERS_TEXT = {
   /** The answer under the title. */
   lede: (p: { days: number; n: string; red: number; forKind: string; top?: string; topN?: string }) =>
     p.n === '0'
-      ? `GDACS issued no orange or red alerts${p.forKind} in the last ${p.days} days.`
-      : `In the last ${p.days} days, GDACS issued ${p.n} orange and red alert${p.n === '1' ? '' : 's'}${p.forKind}${p.red ? `, ${p.red} of them red` : ''}.`
+      ? `GDACS had no orange or red alerts${p.forKind} in the last ${p.days} days.`
+      : `In the last ${p.days} days, GDACS had ${p.n} orange and red alert${p.n === '1' ? '' : 's'}${p.forKind}${p.red ? `, ${p.red} of them red` : ''}.`
         + (p.top ? ` ${p.top} was named in the most alerts: ${p.topN}.` : ''),
-  quakes: (n: string, days: number, largest?: { mag: string; place: string; date: string }) =>
-    `USGS recorded ${n} earthquake${n === '1' ? '' : 's'} of magnitude 5.5 and over in the last ${days} days${largest ? `; the largest, magnitude ${largest.mag}, was ${largest.place} on ${largest.date}` : ''}.`,
+  /** `largest` is every quake at the top magnitude (as shown, to one decimal): one, or a tie. */
+  quakes: (n: string, days: number, largest: { mag: string; place: string; date: string }[]) => {
+    const [first] = largest;
+    const named = list(largest.map((q) => `${q.place} on ${q.date}`));
+    const lead = largest.length === 1 ? `the largest, magnitude ${first?.mag}, was` : `the ${['', '', 'two', 'three', 'four'][largest.length] ?? largest.length} largest, each magnitude ${first?.mag}, were`;
+    return `USGS recorded ${n} earthquake${n === '1' ? '' : 's'} of magnitude 5.5 and over in the last ${days} days${first ? `; ${lead} ${named}` : ''}.`;
+  },
   /** The summary under the map. */
   byKind: (parts: string[]) => `By kind: ${list(parts)}.`,
   kindPart: (n: number, kind: string) => `${n} ${kind}`,

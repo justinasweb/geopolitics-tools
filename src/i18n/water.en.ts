@@ -3,8 +3,9 @@
 import { AQUEDUCT_BASELINE } from '../adapters/water.ts';
 
 export const DAMS_TEXT = {
+  unknown: 'Unknown',
   mark: 'Large dam (size: reservoir capacity)',
-  tip: (name: string, river: string, place: string, year: string, cap: string) => `${name || 'Unnamed dam'}${river ? `, ${river}` : ''} (${place}): reservoir ${cap}${year ? `, built ${year}` : ''}`,
+  tip: (name: string, river: string, place: string, year: string, cap: string) => `${name || 'Unnamed dam'}${river ? `, ${river}` : ''} (${place}): reservoir ${cap === DAMS_TEXT.unknown ? cap.toLowerCase() : cap}${year ? `, built ${year}` : ''}`,
   km3: (mcm: number) => (mcm >= 1000 ? `${new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(mcm / 1000)} km³` : `${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(mcm)} million m³`),
   largest: 'Largest dams',
   largestCaption: (n: number) => `The ${n} dams with the largest reservoirs in Global Dam Watch, by capacity. The map shows dams holding at least 1 km³.`,
