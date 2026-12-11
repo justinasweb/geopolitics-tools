@@ -108,6 +108,30 @@ describe('food crises views', () => {
     expect(block.label).toBe('Latest analysis');
     expect(block.rows.map((r) => r.name)[0]).toBe('Phase 5, catastrophe');
   });
+
+  it('gives the lead card the analysis behind the map’s figure, with the same people in Phase 3 or worse', () => {
+    const p = V.familyPages('food-crises')[0];
+    const f = L.layerFile('food-crises-hunger');
+    for (const { id, value } of p.byYear[p.year].rows) {
+      const a = H.analysisIn(id, p.year)!;
+      expect(value).toBe(a.crisis);
+      const block = f.more![id].at(-1)!;
+      expect(block.caption).toContain(H.monthSpan(a.from, a.to));
+    }
+  });
+
+  it('names a part of a country by its area in a sentence ("the Gaza Strip"), not by the country', async () => {
+    const { inSentence } = await import('../../src/i18n/pages.en.ts');
+    expect(inSentence('Gaza Strip')).toBe('the Gaza Strip');
+    expect(inSentence('Gaza Strip', true)).toBe('The Gaza Strip');
+  });
+
+  it('says a leading projection was projected, and a leading assessment just had it', () => {
+    const p = V.familyPages('food-crises')[0];
+    const top = p.byYear[p.year].rows[0];
+    const kind = H.analysisIn(top.id, p.year)!.period;
+    expect(V.lede(p)).toContain(kind === 'current' ? ' had the most people' : ' was projected to have the most people');
+  });
 });
 
 describe('country pages', () => {

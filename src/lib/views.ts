@@ -262,6 +262,13 @@ export const topThree = (p: ViewPage, y: ViewYear): Row[] => {
   return top.length >= 3 ? top : rows.slice(0, 3);
 };
 
+/** The name a ranked place goes by in a sentence about a year's figure: the area its analysis covers where that is part of
+ *  the country (food crises: the Gaza Strip, not Palestine), else the place's own name. */
+const nameIn = (p: ViewPage, id: string, year: number, start = false): string => {
+  const area = p.family?.id === 'food-crises' ? analysisIn(id, year)?.area : null;
+  return inSentence(area ?? nameOf(id), start);
+};
+
 /** The dataset release behind a headline count (cyber incidents: EuRepoC's version and date), else null. */
 const releaseOf = (p: ViewPage): string | null => (p.id === 'cyber' ? CYBER_TEXT.release(cyberData()?.version ?? null) : null);
 
@@ -275,26 +282,26 @@ export function lede(p: ViewPage, year = p.year): string | null {
   const three = topThree(p, y);
   const top3 = p.layer.sums && y.rows.length > 3 && three.length === 3 ? shareOf(three.reduce((s, r) => s + r.value, 0), y.world) ?? undefined : undefined;
   const text = p.text.lede({
-    top: inSentence(nameOf(top.id), true), topIn: inSentence(nameOf(top.id)), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year), release: releaseOf(p),
+    top: nameIn(p, top.id, year, true), topIn: nameIn(p, top.id, year), value: valueText(p, top.value), share: shareOf(top.value, y.world) ?? undefined, top3, year, past: year < p.year, asOf: asOfDate(p.loaded.indicator.id, year), release: releaseOf(p),
     projected: p.family.id === 'food-crises' && analysisIn(top.id, year)?.period !== 'current',
     world: y.world !== null && !p.layer.sums ? valueText(p, y.world) : undefined,
     // Banded layers: how many places are in the top band, of how many.
     ...(p.layer.edges ? { up: y.rows.filter((r) => r.value >= p.edges[3]).length, of: y.rows.length } : {}),
   });
-  return `${text}${p.layer.edges ? nearMisses(p, y) : ''}${jointFirst(p, y, text, top.id)}`;
+  return `${text}${p.layer.edges ? nearMisses(p, y, year) : ''}${jointFirst(p, y, text, top.id, year)}`;
 }
 
 /** Places tied with the first on its value, named when the sentence names the first: no leader is picked by order. */
-function jointFirst(p: ViewPage, y: ViewYear, text: string, topId: string): string {
-  if (p.layer.neutral || p.layer.scale === 'div' || !text.includes(nameOf(topId))) return '';
+function jointFirst(p: ViewPage, y: ViewYear, text: string, topId: string, year: number): string {
+  if (p.layer.neutral || p.layer.scale === 'div' || !text.includes(nameIn(p, topId, year))) return '';
   const first = sound(p, y)[0];
   const tied = sound(p, y).filter((r) => r.rank === first.rank && r.value === first.value);
-  return tied.length > 1 ? ` ${W.jointFirst(tied.map((r, i) => inSentence(nameOf(r.id), i === 0)))}` : '';
+  return tied.length > 1 ? ` ${W.jointFirst(tied.map((r, i) => nameIn(p, r.id, year, i === 0)))}` : '';
 }
 
 /** A count of places at or above the top band's edge is on unrounded values: places a table shows at the edge's own
  *  figure (Bolivia 79.7%, shown "80%") but below it are named, so the count and the table do not seem to disagree. */
-export function nearMisses(p: ViewPage, y: ViewYear): string {
+export function nearMisses(p: ViewPage, y: ViewYear, year = p.year): string {
   const edge = p.edges[3];
   const share = p.format.kind === 'share', pct = p.format.kind === 'percent';
   if (edge === undefined || (!share && !pct)) return '';
@@ -302,7 +309,7 @@ export function nearMisses(p: ViewPage, y: ViewYear): string {
   const near = y.rows.filter((r) => r.value < edge && valueText(p, r.value) === shown);
   if (!near.length) return '';
   const exact = (v: number) => `${(share ? v * 100 : v).toFixed(1)}%`;
-  return ` ${W.unrounded(near.slice(0, 3).map((r) => ({ name: nameOf(r.id), exact: exact(r.value) })), near.length - 3, shown)}`;
+  return ` ${W.unrounded(near.slice(0, 3).map((r) => ({ name: nameIn(p, r.id, year), exact: exact(r.value) })), near.length - 3, shown)}`;
 }
 
 /** The summary paragraphs: the world figure and its change, the top countries, coverage and the caveats. */
@@ -329,13 +336,13 @@ export function summary(p: ViewPage, year = p.year): string[] {
     const parts: string[] = [];
     for (let i = 0; i < top.length; ) {
       const tied = top.filter((r) => r.rank === top[i].rank && r.value === top[i].value);
-      const names = tied.map((r, k) => inSentence(nameOf(r.id), i + k === 0));
+      const names = tied.map((r, k) => nameIn(p, r.id, year, i + k === 0));
       parts.push(tied.length > 1 ? W.topJoint(names, top[i].rank, valueText(p, top[i].value), shareOf(top[i].value, y.world)) : W.topPart(names[0], valueText(p, top[i].value), shareOf(top[i].value, y.world)));
       i += tied.length;
     }
     first.push(W.top(parts, together, p.text.totalOf?.phrase));
   } else {
-    first.push(W.topNoShare(sound(p, y).slice(0, 3).map((r) => W.topPart(inSentence(nameOf(r.id)), valueText(p, r.value), null))));
+    first.push(W.topNoShare(sound(p, y).slice(0, 3).map((r) => W.topPart(nameIn(p, r.id, year), valueText(p, r.value), null))));
   }
   const later = p.family.id === 'electricity' ? worldLater(p.id, p.year) : null;
   if (later) first.push(later);
