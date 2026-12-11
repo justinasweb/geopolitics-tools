@@ -162,7 +162,8 @@ export const BLOCS_TEXT = {
    *  is "USGS, 2025" or "USGS, 2025, estimated". */
   summaryMinerals: (parts: string[], primary: boolean, first: boolean, src: string) =>
     `${first ? 'Together they' : 'They'} ${primary ? 'produce' : 'mine'} ${list(parts)} (${src}).`,
-  mineralPart: (share: string, mineral: string) => `${share} of the world’s ${mineral}`,
+  mineralPart: (share: string, mineral: string, nearlyAll = false) => `${nearlyAll ? 'nearly all' : share} of the world’s ${mineral}`,
+  nearlyAll: 'Nearly all',
   summaryOverlap: (parts: string[]) => `Of its members, ${list(parts)}.`,
   overlapPart: (n: number, other: string, first: boolean) => `${n} ${first ? `${n === 1 ? 'is' : 'are'} also in` : 'in'} ${other}`,
   allSummary: (n: number) => `The ${n} groupings range from defence alliances to trade agreements and forums; membership means different things in each.`,

@@ -34,6 +34,11 @@ export interface BlocShare {
   measure?: 'mine' | 'primary';
 }
 
+/** From this share, a mineral's members "produce nearly all" of it: USGS's world figures are rounded (gallium's 900,000 kg),
+ *  so members' own figures can add to 100% or a little over, which no share of the world can be. */
+export const NEARLY_ALL = 0.995;
+export const nearlyAll = (s: BlocShare) => s.share >= NEARLY_ALL;
+
 export interface BlocPage {
   id: string;
   members: string[];
@@ -148,5 +153,5 @@ export function mineralSentences(ms: BlocShare[]): string[] {
   const name = (s: BlocShare) => `${s.measure === 'primary' ? 'primary ' : ''}${MINERAL_TEXT[s.id.slice(8)] ?? s.id.slice(8)}`;
   const usgs = (xs: BlocShare[]) => `${SOURCE_SHORT['usgs-minerals']}, ${xs[0].year}${xs.some((x) => x.estimated) ? `, ${SUMMARY.estimated}` : ''}`;
   const groups = [ms.filter((s) => s.measure !== 'primary'), ms.filter((s) => s.measure === 'primary')].filter((g) => g.length);
-  return groups.map((g, i) => T.summaryMinerals(g.map((s) => T.mineralPart(formatShare(s.share), name(s))), g[0].measure === 'primary', i === 0, usgs(g)));
+  return groups.map((g, i) => T.summaryMinerals(g.map((s) => T.mineralPart(formatShare(s.share), name(s), nearlyAll(s))), g[0].measure === 'primary', i === 0, usgs(g)));
 }

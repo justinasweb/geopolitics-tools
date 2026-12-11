@@ -19,6 +19,15 @@ beforeAll(async () => {
 });
 
 describe('blocs views', () => {
+  it('says "nearly all" of a mineral when the members’ figures add to 99.5% or more of USGS’s rounded world total, never 101%', () => {
+    const share = (v: number) => ({ id: 'mineral:gallium', share: v, year: 2025, have: 2, of: 3, measure: 'primary' as const });
+    expect(V.nearlyAll(share(1.0033))).toBe(true);
+    expect(V.nearlyAll(share(0.995))).toBe(true);
+    expect(V.nearlyAll(share(0.99))).toBe(false);
+    expect(V.mineralSentences([share(1.0033)])[0]).toMatch(/produce nearly all of the world’s primary gallium/);
+    expect(V.mineralSentences([share(0.64)])[0]).toMatch(/64% of the world’s primary gallium/);
+  });
+
   it('adds up each measure in its own year only: a member with no figure that year is not counted, with an older one', async () => {
     const { indicator } = await import('../../src/lib/data.ts');
     for (const m of ['population', 'gdp']) {
