@@ -26,7 +26,7 @@ export interface Hazard {
   /** When it began, to the minute (UTC), where the source gives a time: GDACS does. */
   start?: string;
   current: boolean;
-  /** GDACS's own severity line ("Maximum wind speed: 132 km/h"); empty for quakes, which have mag. */
+  /** GDACS's own severity line ("Maximum wind speed: 132 km/h"); empty for quakes, which have mag, and where GDACS gives none (its floods say "Magnitude 0" with severity 0). */
   severity: string;
   mag?: number;
   /** USGS's own PAGER level for a quake, as reported (green, yellow, orange, red); absent without one. */
@@ -43,7 +43,7 @@ const minute = (v: unknown) => (/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(String(v ?? ''
 
 const ALERTS = new Set(['green', 'orange', 'red']);
 
-interface GdacsFeature { geometry: { coordinates: number[] }; properties: Record<string, unknown> & { affectedcountries?: { iso3?: string }[]; severitydata?: { severitytext?: string } } }
+interface GdacsFeature { geometry: { coordinates: number[] }; properties: Record<string, unknown> & { affectedcountries?: { iso3?: string }[]; severitydata?: { severitytext?: string; severity?: number } } }
 
 export function parseGdacs(json: { features?: GdacsFeature[] }): Hazard[] {
   const m = matcher('gdacs', 'iso3');
@@ -54,7 +54,7 @@ export function parseGdacs(json: { features?: GdacsFeature[] }): Hazard[] {
     return {
       id: `${p.eventtype}${p.eventid}`, kind: p.eventtype as HazardKind, name: String(p.name ?? ''), alert: (ALERTS.has(alert) ? alert : 'green') as Alert,
       place: places[0] ?? null, places, lon: g.coordinates[0], lat: g.coordinates[1], from: day(p.fromdate), to: day(p.todate ?? p.fromdate),
-      start: minute(p.fromdate), current: String(p.iscurrent) === 'true', severity: p.severitydata?.severitytext ?? '',
+      start: minute(p.fromdate), current: String(p.iscurrent) === 'true', severity: p.severitydata?.severity === 0 ? '' : (p.severitydata?.severitytext ?? '').trim(),
     };
   });
 }

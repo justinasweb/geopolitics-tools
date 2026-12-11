@@ -40,3 +40,13 @@ describe('parseDams', () => {
     expect(parseDams(`${head}\n3,Zero,R,B,India,IND,0,5,10,Irrigation,77.2,30.2,\n`)[0].year).toBeNull();
   });
 });
+
+describe('parseGdacs', () => {
+  it('shows no severity where GDACS gives none (a flood\'s "Magnitude 0")', async () => {
+    const { parseGdacs } = await import('../../src/adapters/hazards.ts');
+    const f = (type: string, sev: { severity: number; severitytext: string }) => ({ geometry: { coordinates: [1, 2] }, properties: { eventtype: type, eventid: 1, name: 'x', alertlevel: 'Orange', fromdate: '2026-10-01T00:00:00', iscurrent: 'false', severitydata: sev } });
+    const [fl, tc] = parseGdacs({ features: [f('FL', { severity: 0, severitytext: 'Magnitude 0 ' }), f('TC', { severity: 130, severitytext: 'Tropical Storm (maximum wind speed of 130 km/h)' })] });
+    expect(fl.severity).toBe('');
+    expect(tc.severity).toBe('Tropical Storm (maximum wind speed of 130 km/h)');
+  });
+});
