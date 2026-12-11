@@ -233,7 +233,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       refinpc: {
         pick: 'Per 1,000 residents', title: 'Refugees hosted per 1,000 residents', sub: 'by host country', measure: 'per 1,000 residents', figureLabel: 'Refugees hosted per 1,000 residents',
         legend: (y) => `Refugees hosted per 1,000 residents, ${y}`,
-        lede: ({ topIn, value, year }) => `In ${year}, ${topIn} hosted the most refugees for its population: ${value} per 1,000 residents.`,
+        lede: ({ topIn, value, year }) => `In ${year}, ${topIn} hosted the most refugees and others in need of international protection for its population: ${value} per 1,000 residents.`,
         caveat: 'UNHCR’s count of refugees and others in need of protection divided by the World Bank’s population figure.',
         description: (y) => `Refugees hosted per 1,000 residents by country, 2015–${y}, on a map and in a table. Sources: UNHCR, World Bank.`,
       },
