@@ -30,7 +30,7 @@ export interface LayerText {
     panelShare?: (share: string) => string; caveat?: string };
   /** The one-sentence answer under the title: `top` starts a sentence ("The United States"), `topIn` sits inside one.
    *  `past`: a year before the page's latest, said in the past tense. */
-  lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null; release?: string | null }) => string;
+  lede: (p: { top: string; topIn: string; value: string; share?: string; top3?: string; world?: string; year: number; up?: number; down?: number; of?: number; past?: boolean; asOf?: string | null; release?: string | null; projected?: boolean }) => string;
   /** The first summary sentence, on the world figure. */
   total?: (value: string, year: number, change: string | null, asOf?: string | null, release?: string | null) => string;
   /** The change in the total from the year before, where "more"/"less" would say more than the source does (cyber: a count in one release). */
@@ -107,8 +107,8 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
         legend: (y) => `People in food crisis or worse (IPC Phase 3+), latest analysis in ${y}`, worldLabel: 'Total, countries analysed',
         // Not a world total: each country's latest analysis in the year, for its own months and the people it covered.
         totalOf: { phrase: 'the total shown', column: 'Share of the total shown', row: 'Total across the analyses shown', share: (s) => `${s} of the total shown`, caveat: totalCaveat },
-        lede: ({ top, value, share, top3, year }) => `${top} had the most people in food crisis or worse in its latest analysis of ${year}: ${value}, ${share} of the total shown${top3 ? `; the top three had ${top3}` : ''}.`,
-        total: (v, y, ch) => `${v} people were in food crisis or worse across the analyses shown for ${y}${ch ? `, ${ch}` : ''}. ${totalCaveat}`,
+        lede: ({ top, value, share, top3, year, projected }) => `${top} ${projected ? 'was projected to have' : 'had'} the most people in food crisis or worse in its latest analysis of ${year}: ${value}, ${share} of the total shown${top3 ? `; the top three had ${top3}` : ''}.`,
+        total: (v, y, ch) => `The latest analyses shown for ${y} count ${v} people in food crisis or worse${ch ? `, ${ch}` : ''}. ${totalCaveat}`,
         bloc: (b, s, y) => `${todaysMembers(b, { start: true })} had ${s} of them in ${y}.`,
         caveat: hungerCaveat,
         description: (y) => `People in food crisis or worse (IPC Phase 3+) by country, ${y}, from IPC and Cadre Harmonisé analyses, on a map and in a table. Source: IPC.`,
@@ -116,7 +116,7 @@ export const VIEW_TEXT: Record<string, FamilyText> = {
       hungershare: {
         pick: 'Share', title: 'Share in food crisis', sub: 'of the people analysed, by country', measure: 'of the people analysed', figureLabel: 'Share in Phase 3 or worse',
         legend: (y) => `Share of the people analysed in IPC Phase 3 or worse, ${y}`, ticks: ['Under 5%', '5–10%', '10–20%', '20–30%', '30% or more'],
-        lede: ({ up, of, year }) => `In ${up} of the ${of} countries analysed in ${year}, 30% or more of the people analysed were in food crisis or worse.`,
+        lede: ({ up, of, year }) => `In the latest analyses, ${up} of the ${of} countries analysed in ${year} have 30% or more of the people analysed in food crisis or worse.`,
         caveat: `${hungerCaveat} The share is of the people analysed, which can be less than the whole population.`,
         description: (y) => `Share of people in food crisis or worse (IPC Phase 3+) by country, ${y}, on a map and in a table. Source: IPC.`,
       },
