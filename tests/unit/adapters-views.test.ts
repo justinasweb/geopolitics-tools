@@ -47,6 +47,7 @@ describe('hazards', () => {
     expect(q(-160, 54, '100 km S of Sand Point, Alaska').place).toBe('USA');
     expect(q(-30, 0, 'central Mid-Atlantic Ridge').place).toBeNull();
     expect(q(139.7, 35.7, '').alert).toBe('orange');
+    expect(q(139.7, 35.7, '').pager).toBe('yellow');
     expect(placeFromText('190 km S of Tonga')).toBe('TON');
   });
 });

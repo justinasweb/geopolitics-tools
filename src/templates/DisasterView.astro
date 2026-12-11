@@ -235,7 +235,7 @@ const mapLabel = (days: number) => `${D.legend(days)}. ${p.byDays[days].rows.sli
                     <th scope="row">{q.name.replace(/^M [\d.]+ - /, '')}{q.tsunami && <small class="gt-caption"> ({D.tsunami})</small>}</th>
                     <td class="gt-nowrap">{formatDate(q.from)}</td>
                     <td class="n">{q.depth != null ? D.km(Math.round(q.depth)) : '–'}</td>
-                    <td>{q.alert === 'none' ? '–' : <span class="gt-dlevel">{D.level(q.alert)}</span>}</td>
+                    <td>{q.pager ? <span class="gt-dlevel">{D.level(q.pager)}</span> : '–'}</td>
                   </tr>
                 ))}
               </tbody>

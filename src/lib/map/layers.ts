@@ -732,7 +732,7 @@ function disasterLayer(p: DisasterPage): LayerFile {
       id: 'quakes', kind: 'points', label: D.marks.quake, symbol: 'hollow',
       items: all.map((q): Point => ({
         at: toMap(q.lon, q.lat), r: Math.max(3, ((q.mag ?? 5.5) - 5) * 4 + 1), m: mask(q, (i) => p.periods[i].quakes),
-        tip: D.tipQuake(q.name, formatDate(q.from), q.depth != null ? D.km(Math.round(q.depth)) : '', q.alert !== 'none' ? `PAGER: ${D.level(q.alert).toLowerCase()}` : ''),
+        tip: D.tipQuake(q.name, formatDate(q.from), q.depth != null ? D.km(Math.round(q.depth)) : '', q.pager ? `PAGER: ${D.level(q.pager).toLowerCase()}` : ''),
       })),
     });
   } else {

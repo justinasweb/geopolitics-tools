@@ -24,7 +24,7 @@ export const KIND_TEXT: Record<string, KindText> = {
   VO: { pick: 'Volcanoes', title: 'Volcano alerts', forKind: ' for volcanic eruptions', description: 'Volcanic eruption alerts by country over the last 30, 90 or 365 days, on a map and in a table. Source: GDACS.' },
 };
 
-const LEVEL = { red: 'Red', orange: 'Orange', green: 'Green', none: 'No PAGER alert' } as Record<string, string>;
+const LEVEL = { red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', none: 'No PAGER alert' } as Record<string, string>;
 
 export const DISASTERS_TEXT = {
   section: 'Disasters',

@@ -2,7 +2,7 @@
 // GDACS names the country; USGS does not, so a quake is placed in the country whose Natural Earth
 // shape contains it, else the country named at the end of USGS's place text ("…, Japan"), else in
 // none (at sea). Alert levels: GDACS's map directly; USGS PAGER alerts (expected losses) map yellow
-// and orange to orange; quakes without one are "none". Ported from the prototype's
+// and orange to orange on the map (the real level stays in `pager`); quakes without one are "none". Ported from the prototype's
 // src/adapters/hazards.js, where the fetcher did the placing.
 import { countryAt } from '../lib/geo.ts';
 import { type Raw, matcher } from './core.ts';
@@ -29,6 +29,8 @@ export interface Hazard {
   /** GDACS's own severity line ("Maximum wind speed: 132 km/h"); empty for quakes, which have mag. */
   severity: string;
   mag?: number;
+  /** USGS's own PAGER level for a quake, as reported (green, yellow, orange, red); absent without one. */
+  pager?: 'green' | 'yellow' | 'orange' | 'red';
   depth?: number;
   tsunami?: boolean;
 }
@@ -77,7 +79,7 @@ export function parseQuakes(json: { features?: QuakeFeature[] }): Hazard[] {
     const d = day(p.time);
     return {
       id: f.id, kind: 'EQ', name: p.title ?? `M ${p.mag}`, alert: PAGER[p.alert ?? ''] ?? 'none', place, places: place ? [place] : [],
-      lon, lat, depth, from: d, to: d, current: false, mag: p.mag, tsunami: Boolean(p.tsunami), severity: '',
+      lon, lat, depth, from: d, to: d, current: false, mag: p.mag, pager: p.alert && p.alert in PAGER ? (p.alert as Hazard['pager']) : undefined, tsunami: Boolean(p.tsunami), severity: '',
     };
   });
 }
