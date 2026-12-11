@@ -62,7 +62,7 @@ const gdwNames = gdwNamesNote(p.dams);
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{title} <span class="gt-mvhead__sub">{R.sub}</span></h1>
     {answer && <p class="gt-lede gt-mvhead__a">{answer}</p>}
-    <SourceLine source={creditOf(ws)} parts={[String(ws.year)]} updated={updated} />
+    <SourceLine source={[creditOf(ws), ...(dep ? [sourceName('aquastat')] : []), ...(p.dams.length ? [sourceName('gdw')] : [])].join('; ')} parts={[String(ws.year)]} updated={updated} />
     {summary && <AiText text={summary} />}
   </div>
 
