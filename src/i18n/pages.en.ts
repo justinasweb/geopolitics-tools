@@ -705,7 +705,7 @@ export const DEFINITION: Record<string, string> = {
   netuser: 'Share of the population who used the internet in the last three months, from any place and on any device: computer, phone, games machine or TV.',
   ictexp: 'Exports of telecom, computer and information services, in current US dollars, as each country reports them in its balance of payments.',
   ictshare: 'ICT service exports as a share of all the country’s service exports, from its balance of payments.',
-  sanctions: 'Entries on the US Consolidated Screening List, the EU financial sanctions list and the UK Sanctions List that give the country as an address or nationality.',
+  sanctions: 'Entries on the US Specially Designated Nationals list (from the US Consolidated Screening List, without its Entity List), the EU financial sanctions list and the UK Sanctions List, each placed in the country of its first address, else its nationality. A target on two lists counts once for each.',
   chinaloans: 'Loans and grants committed by Chinese government and state-owned lenders, in constant 2021 US dollars.',
 };
 
