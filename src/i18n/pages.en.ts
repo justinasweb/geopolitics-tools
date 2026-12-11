@@ -698,7 +698,7 @@ export const DEFINITION: Record<string, string> = {
   hunger: 'People in IPC Phase 3 (crisis) or worse in the latest analysis.',
   hungershare: 'The share of the analysed population in IPC Phase 3 (crisis) or worse.',
   satellites: 'Payloads in orbit at the end of the year, counted by owning country, whether working or not. The latest year counts what was in orbit on the date of the catalogue’s newest entry.',
-  launches: 'Orbital launches in the year that put at least one satellite in orbit, counted for the country of the launch site (Baikonur, in Kazakhstan, counts for Russia, which leases and runs it; a launch from the sea counts for the state that runs the platform). The year shown is the latest complete year.',
+  launches: 'Orbital launches in the year that put at least one satellite in orbit, counted for the country of the launch site. The year shown is the latest complete year.',
   aicompute: 'The country’s share of the computing power of AI supercomputers documented by Epoch AI in operation, in H100-equivalents (how many Nvidia H100 chips would do the same work).',
   netuser: 'Share of the population who used the internet in the last three months, from any place and on any device: computer, phone, games machine or TV.',
   ictexp: 'Exports of telecom, computer and information services, in current US dollars, as each country reports them in its balance of payments.',
