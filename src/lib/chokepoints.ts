@@ -64,10 +64,10 @@ export function viewLede(): string | null {
   return T.lede(days, below.length, list.length, years, furthest ? { name: displayName(furthest.name, true), change: changeWords(furthest.change!), counts: weekCounts(furthest), ...(furthest.caveat ? { note: furthest.caveat.short } : {}) } : null);
 }
 
-/** A chokepoint's crossings in its last 7 days against the usual week: "16 crossings, against a usual 607" (the usual
- *  a day times 7), or a day when a day of the 7 has no count. */
+/** A chokepoint's crossings in its last 7 days against the usual week, in the table's unit, a day: "0.3 crossings a day,
+ *  against a usual 13". */
 export function weekCounts(c: Chokepoint): string {
-  return c.week!.days === 7 ? T.weekCounts(count(c.week!.total), count(c.baseline! * 7)) : T.dayCounts(ships(c.avg7!), ships(c.baseline!));
+  return T.dayCounts(ships(c.avg7!), ships(c.baseline!));
 }
 
 /** The years most chokepoints are compared with ("2023–25" for a week of 2026). */

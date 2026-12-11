@@ -59,14 +59,13 @@ export const CHOKEPOINTS_TEXT = {
   daily: (from: string, to: string) => `${from} – ${to}`,
   estimated: 'estimated cargo',
   /** The view's summary line: how many are below their usual level, and which is furthest below, with its crossings
-   *  in the week against the usual week ("16 crossings on 9–15 November, against a usual 607") and the source's
+   *  in the week against the usual week ("16 crossings a day on 9–15 November, against a usual 607") and the source's
    *  warning on it, if any. */
   lede: (days: string, below: number, all: number, years: string, furthest: { name: string; change: string; counts: string; note?: string } | null) =>
     below === 0
       ? `In the week of ${days}, none of the ${all} chokepoints recorded at least 10% fewer crossings than the same week in ${years}.`
       : `In the week of ${days}, ${below} of the ${all} chokepoints recorded at least 10% fewer crossings than the same week in ${years}${furthest ? `; the furthest below was ${furthest.name}, with ${furthest.counts} (${furthest.change})` : ''}.${furthest?.note ? ` ${furthest.note}` : ''}`,
-  /** A week's crossings against the usual week: in all when all 7 days have counts, else a day. */
-  weekCounts: (n: string, usual: string) => `${n} crossings, against a usual ${usual}`,
+  /** A week's crossings against the usual week, as a day's average, the table's unit. */
   dayCounts: (n: string, usual: string) => `${n} crossings a day, against a usual ${usual}`,
   ledeNone: (days: string, all: number) => `In the week of ${days}, none of the ${all} chokepoints had counts for the same week in at least two of the three years before, so none can be compared.`,
   usualNote: 'Usual: the same week in each of the three years before (the median of their averages); no status where fewer than two of those years have counts.',
