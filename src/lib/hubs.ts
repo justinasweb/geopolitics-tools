@@ -265,13 +265,14 @@ function countriesOf(families: string[]): HubCountry[] {
 
 /**
  * How a ranking's top reads: its top three, or, when several places share the first figure as the page shows it
- * (low-carbon electricity at 100%), those places named as tied first (four at most, then how many more).
+ * (low-carbon electricity at 100%), those places (equal unrounded values) named as tied first (four at most, then how many more).
  */
 export function topLine<R extends { id: string; value: number }>(rows: R[], fmt: (v: number) => string, tag: (r: R) => Parameters<typeof tagged>[1] = () => undefined): string {
   // Each place named carries its figure's tag, as in the ranking's table: "India (estimate)".
   const named = (r: R) => tagged(nameOf(r.id), tag(r));
+  // Tied means equal values, not equal as written: 4.99999 and 4.98 are not tied with 5 although they read "5.0".
   const first = fmt(rows[0].value);
-  const tied = rows.filter((r) => fmt(r.value) === first);
+  const tied = rows.filter((r) => r.value === rows[0].value);
   if (tied.length < 2) return H.top3(rows.slice(0, 3).map(named).join(', '));
   const names = tied.slice(0, 4).map(named);
   return H.tiedFirst(first, list(tied.length > 4 ? [...names, H.more(tied.length - 4)] : names));

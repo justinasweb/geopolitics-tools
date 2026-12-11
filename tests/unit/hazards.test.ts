@@ -50,3 +50,17 @@ describe('parseGdacs', () => {
     expect(tc.severity).toBe('Tropical Storm (maximum wind speed of 130 km/h)');
   });
 });
+
+describe('ranks on unrounded values', () => {
+  it('shares a rank between equal values only, in the map layer and its ranking bars', async () => {
+    const { ranking } = await import('../../src/lib/stats.ts');
+    const values = { BHR: 5, KWT: 5, QAT: 5, ARE: 4.999991212, SAU: 4.980808426 };
+    const loaded = { indicator: { id: 'waterstress', static: true }, values: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { 2023: v }])) } as unknown as Parameters<typeof ranking>[0];
+    expect(Object.fromEntries(ranking(loaded, 2023).map((r) => [r.id, r.rank]))).toEqual({ BHR: 1, KWT: 1, QAT: 1, ARE: 4, SAU: 5 });
+    const { rankingHtml } = await import('../../src/scripts/map/panel.ts');
+    const v = (rank: number): [number, string, string, number, number] => [4, '5.0', '', 0, rank];
+    const f = { names: {}, text: {}, series: {}, data: [{ order: ['BHR', 'KWT', 'QAT', 'ARE'], v: { BHR: v(1), KWT: v(1), QAT: v(1), ARE: v(4) } }] } as never;
+    const html = rankingHtml(f, 0, 'ARE', 'Ranking');
+    expect([...html.matchAll(/gt-bars__rank">(\d+)</g)].map((m) => m[1])).toEqual(['1', '1', '1', '4']);
+  });
+});

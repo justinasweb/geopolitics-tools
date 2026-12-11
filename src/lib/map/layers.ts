@@ -223,7 +223,7 @@ function indicatorLayer(p: ViewPage): LayerFile {
       // No rank on a neutral layer (documented cyber incidents): the panel shows no "3 of 120".
       // Partial (IPC analyses of some areas) is the one per-place status these views tag in the panel.
       const partial = p.family.id === 'food-crises' && foodTags(r.id, year).includes('partial') ? 'partial' : 0;
-      v[r.id] = [classFor(p, r.value), valueText(p, r.value, r.id, year), share ? (y.worldOwn ? W.ofWorld(share) : p.text.totalOf?.panelShare?.(share) ?? W.ofTotal(share)) : '', partial, p.layer.neutral ? 0 : i + 1];
+      v[r.id] = [classFor(p, r.value), valueText(p, r.value, r.id, year), share ? (y.worldOwn ? W.ofWorld(share) : p.text.totalOf?.panelShare?.(share) ?? W.ofTotal(share)) : '', partial, p.layer.neutral ? 0 : r.rank || i + 1];
       // Food crises: the tooltip says more than the panel: the share "of the total shown", every tag (Part of country,
       // Period ended, the area the analysis covers) and its own notes (../hunger.ts).
       if (p.family.id === 'food-crises') {
