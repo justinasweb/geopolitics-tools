@@ -14,6 +14,10 @@ export const COLUMNS = [
 ];
 const FROM = 1990;
 const FILE = 'owid-co2-data.csv';
+const RELEASE_FILE = 'release.txt';
+
+/** The Global Carbon Budget release OWID says its CSV holds, from the repository's README ("hold the Global Carbon Budget 2026 release"). */
+export const releaseOf = (readme: string): string | null => /Global Carbon Budget\s+(\d{4})\s+release/i.exec(readme)?.[1] ?? null;
 
 const source: Source = {
   id: 'owid',
@@ -34,10 +38,13 @@ const source: Source = {
     check(data.some((r) => r[0] === 'World' && r[5] !== ''), 'no World row with CO2 values');
     const dataTo = Math.max(...data.filter((r) => r[5] !== '').map((r) => Number(r[1])));
     check(dataTo >= ctx.now.getUTCFullYear() - 3, `newest year with CO2 values is ${dataTo}; the file looks stale`);
+    // The release name comes from OWID's own README, next to the CSV; without it the files are kept and the site names none.
+    const release = releaseOf(await getText(ctx.http, url.replace(/[^/]+$/, 'README.md'), { timeout: 60_000 }).catch(() => ''));
+    if (!release) ctx.log('README names no Global Carbon Budget release; none recorded');
     const prev = await ctx.previous(FILE);
     guardShrink(ctx, FILE, data.length, prev, (p) => parseCsv(p).length - 1);
     ctx.log(`${data.length} rows, ${isos.size} countries, ${FROM}–${dataTo}`);
-    return { files: [text(FILE, toCsv(rows), 'text/csv')], rows: data.length, dataTo: String(dataTo) };
+    return { files: [text(FILE, toCsv(rows), 'text/csv'), ...(release ? [text(RELEASE_FILE, `${release}\n`, 'text/plain')] : [])], rows: data.length, dataTo: String(dataTo) };
   },
 };
 export default source;
