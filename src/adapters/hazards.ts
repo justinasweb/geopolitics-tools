@@ -23,7 +23,7 @@ export interface Hazard {
   lat: number;
   from: string;
   to: string;
-  /** When it began, to the minute (UTC), where the source gives a time: GDACS does. */
+  /** When it began, to the minute (UTC), where the source gives a time: GDACS and USGS do. */
   start?: string;
   current: boolean;
   /** GDACS's own severity line ("Maximum wind speed: 132 km/h"); empty for quakes, which have mag, and where GDACS gives none (its floods say "Magnitude 0" with severity 0). */
@@ -79,7 +79,7 @@ export function parseQuakes(json: { features?: QuakeFeature[] }): Hazard[] {
     const d = day(p.time);
     return {
       id: f.id, kind: 'EQ', name: p.title ?? `M ${p.mag}`, alert: PAGER[p.alert ?? ''] ?? 'none', place, places: place ? [place] : [],
-      lon, lat, depth, from: d, to: d, current: false, mag: p.mag, pager: p.alert && p.alert in PAGER ? (p.alert as Hazard['pager']) : undefined, tsunami: Boolean(p.tsunami), severity: '',
+      lon, lat, depth, from: d, to: d, start: minute(new Date(p.time).toISOString()), current: false, mag: p.mag, pager: p.alert && p.alert in PAGER ? (p.alert as Hazard['pager']) : undefined, tsunami: Boolean(p.tsunami), severity: '',
     };
   });
 }

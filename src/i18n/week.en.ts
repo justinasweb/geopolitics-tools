@@ -126,6 +126,12 @@ export const WEEK_TEXT = {
   },
   change: {
     rose: (level: string) => `earlier alert, rose to ${level}`,
+    /** "Earthquake M6.2, Japan, depth 35 km": `where` is the country's name, or USGS's own place text at sea. */
+    quake: (mag: number, where: string, depth?: number) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}`,
+    quakeOverflow: (x: number) => `And ${s(x, 'more earthquake', 'more earthquakes')}`,
+    quakeLinks: { usgs: 'USGS event page', map: 'Disasters map' },
+    /** At most this many earthquake rows before "And N more earthquakes". */
+    quakeRows: 5,
     overflow: (x: number) => `And ${s(x, 'more alert', 'more alerts')}`,
     food: (items: string[], total: number) => `New ${total === 1 ? 'food-crisis analysis' : 'food-crisis analyses'}: ${items.length < total ? `${items.join(', ')} and ${n(total - items.length)} more` : list(items)}`,
     conflict: (m: string, total: string, top?: string) => `UCDP published ${m}: ${total} events recorded worldwide${top ? `, most in ${top}` : ''}`,
@@ -210,6 +216,13 @@ export const WEEK_TEXT = {
   },
   activeNote: (span: string) => `Began before ${span === 'this week' ? 'this week' : 'these 7 days'} and still active (GDACS lists them as current); not counted above.`,
   activeMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
+  // Earthquakes (USGS catalogue, magnitude 5.5 and up), on the disaster card
+  quakesHead: (total: number, minMag: number) => `${s(total, 'earthquake', 'earthquakes')} of magnitude ${minMag} or more`,
+  quakesLabel: (minMag: number) => `Earthquakes of magnitude ${minMag} or more`,
+  quakeItem: (mag: number, where: string, depth?: number) => `M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}`,
+  quakesMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
+  quakesRule: (span: string, minMag: number, fallback: boolean, fetched: string) => `Earthquakes of magnitude ${minMag} or more that happened ${span}${fallback ? ' (fewer than three reached magnitude 6, so the list starts at 5.5)' : ''}, from the USGS catalogue fetched ${fetched}. Magnitudes and depths are USGS’s, and USGS revises them.`,
+  quakesSource: 'USGS Earthquake Hazards Program',
   alertsKey: 'Levels are GDACS’s own: red, the highest, is a solid triangle; orange is an outline.',
 
   // Conflict

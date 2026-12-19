@@ -408,3 +408,90 @@ describe('This week pages name one range everywhere', () => {
     expect(m.feed.find((f) => f.text.startsWith('Orange alert: drought'))?.text).toBe('Orange alert: drought, Ethiopia, Kenya, Somalia and 11 more');
   });
 });
+
+describe('This week earthquakes (USGS)', () => {
+  const quake = (id: string, mag: number, at: string, lon: number, lat: number, depth: number, place: string) => ({
+    type: 'Feature', id, geometry: { type: 'Point', coordinates: [lon, lat, depth] },
+    properties: { mag, place, time: Date.parse(at), title: `M ${mag} - ${place}`, alert: null, tsunami: 0 },
+  });
+  const catalogue = (list: ReturnType<typeof quake>[]) => ({ type: 'FeatureCollection', features: list });
+  const usgsFresh = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-22T05:00:00Z' };
+  const withQuakes = (list: ReturnType<typeof quake>[], over: Partial<WeekInput> = {}) => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue(list) }), sources: { ...base.sources, 'usgs-quakes': usgsFresh }, ...over }));
+  };
+  const big = [
+    quake('us1', 6.4, '2026-10-20T03:15:00Z', 140, 36, 35.4, '10 km E of Somewhere, Japan'),
+    quake('us2', 7.1, '2026-10-18T22:01:00Z', -75, -25, 18, 'South Pacific Ocean'),
+    quake('us3', 6.0, '2026-10-21T11:00:00Z', 140, 36, 10, 'Near the coast, Japan'),
+    quake('old', 6.8, '2026-10-01T00:00:00Z', 140, 36, 10, 'Before the week, Japan'),
+    quake('small', 5.7, '2026-10-19T00:00:00Z', 140, 36, 10, 'Small one, Japan'),
+  ];
+  const disaster = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'disaster') as Extract<(typeof w.cards)[number], { kind: 'disaster' }>;
+
+  it('keeps the period’s earthquakes of magnitude 6 or more, largest first, with time, depth and place', () => {
+    const q = disaster(withQuakes(big)).quakes!;
+    expect(q).toMatchObject({ minMag: 6, total: 3 });
+    expect(q.items.map((x) => [x.id, x.mag, x.time, x.depth])).toEqual([['us2', 7.1, '2026-10-18T22:01Z', 18], ['us1', 6.4, '2026-10-20T03:15Z', 35], ['us3', 6, '2026-10-21T11:00Z', 10]]);
+    expect(q.items[1].place).toBe('JPN');
+    expect(q.items[0].place).toBeNull();
+    expect(q.items[0].name).toBe('South Pacific Ocean');
+  });
+
+  it('falls back to magnitude 5.5 when fewer than three reach 6', () => {
+    const q = disaster(withQuakes(big.slice(0, 2).concat(big[4]))).quakes!;
+    expect(q).toMatchObject({ minMag: 5.5, total: 3 });
+    expect(disaster(withQuakes([big[0], big[3]])).quakes).toMatchObject({ minMag: 5.5, total: 1 });
+  });
+
+  it('has no earthquakes part when none happened in the period, the catalogue is absent or has not changed', () => {
+    expect(disaster(withQuakes([big[3]])).quakes).toBeUndefined();
+    expect(disaster(computeWeek(input())).quakes).toBeUndefined();
+    const old = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-02T06:00:00Z' };
+    const base = input();
+    const w = computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue(big) }), sources: { ...base.sources, 'usgs-quakes': old } }));
+    expect(disaster(w).quakes).toBeUndefined();
+  });
+
+  it('adds rows to What changed, each with the USGS event page, and the disaster card names them', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withQuakes(big), null);
+    const rows = m.changes.filter((r) => r.text.startsWith('Earthquake'));
+    expect(rows.map((r) => r.text)).toEqual(['Earthquake M7.1, South Pacific Ocean, depth 18 km', 'Earthquake M6.4, Japan, depth 35 km', 'Earthquake M6.0, Japan, depth 10 km']);
+    expect(rows[0]).toMatchObject({ source: 'USGS Earthquake Hazards Program', date: '18 Oct', datetime: '2026-10-18', anchor: 'wk-disaster' });
+    expect(rows[1].links![0]).toEqual({ text: 'USGS event page', href: 'https://earthquake.usgs.gov/earthquakes/eventpage/us1' });
+    const card = m.cards.find((c) => c.kind === 'disaster')!;
+    expect(card.headline).toMatch(/3 earthquakes of magnitude 6 or more$/);
+    expect(JSON.stringify(card.body)).toContain('M6.4, Japan, depth 35 km');
+  });
+
+  it('draws the card for earthquakes alone when GDACS has nothing new, and names the 5.5 fallback in its note', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const old = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-02T06:00:00Z' };
+    const base = input();
+    const w = computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue([big[4]]) }), sources: { ...base.sources, gdacs: old, 'usgs-quakes': usgsFresh } }));
+    const m = weekPageFor(w, null);
+    expect(m.changes.map((r) => r.text)).toContain('Earthquake M5.7, Japan, depth 10 km');
+    expect(m.quiet.map((x) => x.name)).not.toContain('GDACS disaster alerts');
+    expect(m.cards.find((c) => c.kind === 'disaster')!.headline).toBe('1 earthquake of magnitude 5.5 or more');
+    expect(JSON.stringify(m.cards)).toMatch(/fewer than three reached magnitude 6/);
+  });
+
+  it('gives the summary a count and each earthquake’s magnitude and depth; a week frozen without them gives none', async () => {
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = withQuakes(big);
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('quake'));
+    expect(f.map((x) => [x.id, x.value, x.unit])).toEqual([
+      ['quakes', 3, 'earthquakes'], ['quake-1', 7.1, 'magnitude'], ['quake-1-depth', 18, 'km'], ['quake-2', 6.4, 'magnitude'], ['quake-2-depth', 35, 'km'], ['quake-3', 6, 'magnitude'], ['quake-3-depth', 10, 'km'],
+    ]);
+    const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'disaster' ? { ...c, quakes: undefined } : c)) };
+    expect(weekFacts('2026-43', frozen, () => false).facts.filter((x) => x.id.startsWith('quake'))).toEqual([]);
+    expect(JSON.stringify(f)).not.toMatch(/\b0 earthquakes/);
+  });
+
+  it('keeps ten in the file and says how many more the map has', () => {
+    const many = Array.from({ length: 14 }, (_, i) => quake(`m${i}`, 6 + i / 100, `2026-10-${17 + (i % 5)}T0${i % 9}:00:00Z`, 140, 36, 10, 'Somewhere, Japan'));
+    expect(disaster(withQuakes(many)).quakes).toMatchObject({ total: 14, items: expect.any(Array) });
+    expect(disaster(withQuakes(many)).quakes!.items).toHaveLength(10);
+  });
+});

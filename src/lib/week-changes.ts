@@ -7,7 +7,7 @@ import { place } from './places.ts';
 import { viewHref } from './routes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month } from '../i18n/week.en.ts';
-import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis } from './week/model.ts';
+import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake } from './week/model.ts';
 
 export const nameOf = (id: string) => place(id)?.name ?? id;
 /** A food analysis's place, with the area it covers when IPC names one: "Palestine (Gaza Strip only)". */
@@ -33,9 +33,16 @@ export interface ChangeRow {
   /** The card below that has the detail. */
   anchor: string;
   tags: ('preliminary')[];
+  /** Further links from the row: an event page, a map. */
+  links?: { text: string; href: string }[];
 }
 export interface QuietItem { name: string; detail: string; href: string }
 export interface Summary { rows: ChangeRow[]; quiet: QuietItem | null }
+
+/** USGS's page for one event. */
+export const usgsEvent = (id: string) => `https://earthquake.usgs.gov/earthquakes/eventpage/${id}`;
+/** An earthquake's place: its country, or USGS's own text at sea ("western Indian-Antarctic Ridge"). */
+export const quakeWhere = (q: Quake) => (q.place ? nameOf(q.place) : q.name);
 
 export const anchorOf = (kind: string) => `wk-${kind}`;
 
@@ -51,16 +58,23 @@ export function summarize(c: Card): Summary {
   switch (c.kind) {
     case 'disaster': {
       const withheld = briefKind('disaster');
-      if (c.quiet) return quiet(W.quietDetail.disasterOld(day(changed)));
-      if (!c.alerts?.length) return quiet(W.quietDetail.disasterNone(c.active?.length ?? 0));
       const K = W.change.alertRows;
-      const rows = c.alerts.slice(0, K).map((a) => {
+      const rows: ChangeRow[] = (c.alerts ?? []).slice(0, K).map((a) => {
         const names = a.places.map(nameOf);
         const text = withheld ? W.brief.disaster(a.type, names) : W.feedItem.disaster(a.level, a.type, names);
         return row(a.rose ? changed : a.from, a.rose && !withheld ? `${text} (${W.change.rose(a.level)})` : text, W.source.disaster);
       });
-      if (c.alerts.length > K) rows.push(row(changed, W.change.overflow(c.alerts.length - K), W.source.disaster));
-      return { rows, quiet: null };
+      if ((c.alerts?.length ?? 0) > K) rows.push(row(changed, W.change.overflow(c.alerts.length - K), W.source.disaster));
+      // USGS earthquakes; a week frozen before they were kept has none.
+      const map = viewHref(MAPS.disaster);
+      const QK = W.change.quakeRows;
+      for (const q of c.quakes?.items.slice(0, QK) ?? []) {
+        rows.push({ ...row(q.time, W.change.quake(q.mag, quakeWhere(q), q.depth), W.quakesSource), links: [{ text: W.change.quakeLinks.usgs, href: usgsEvent(q.id) }, ...(map ? [{ text: W.change.quakeLinks.map, href: map }] : [])] });
+      }
+      if (c.quakes && c.quakes.total > Math.min(QK, c.quakes.items.length)) rows.push(row(c.quakes.src.changed, W.change.quakeOverflow(c.quakes.total - Math.min(QK, c.quakes.items.length)), W.quakesSource));
+      if (rows.length) return { rows, quiet: null };
+      if (c.quiet) return quiet(W.quietDetail.disasterOld(day(changed)));
+      return quiet(W.quietDetail.disasterNone(c.active?.length ?? 0));
     }
     case 'conflict': {
       if (c.quiet) return quiet(W.quietDetail.release(day(changed), month(c.month, true)));

@@ -17,11 +17,11 @@ import { creditName, data, isWithheld } from './data.ts';
 import { publishedText } from './ai/texts.ts';
 import { place } from './places.ts';
 import { viewHref, paths } from './routes.ts';
-import { computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
+import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
 import { isWeekId, lastClosedWeek, rollingWeek, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
-import { anchorOf, foodPlace, MAPS, nameOf, summarize, type ChangeRow, type QuietItem } from './week-changes.ts';
+import { anchorOf, foodPlace, MAPS, nameOf, quakeWhere, summarize, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
 import { formatValue } from './format.ts';
@@ -115,7 +115,7 @@ export interface AlertRow {
 export interface PairRow { name: string; a: number; b: number; aw: number; bw: number; value: string; change: string }
 export interface TableRow { head: string; sub?: string; cells: { text: string; num?: boolean; dir?: 'up' | 'down' | 'flat' }[] }
 export type Body =
-  | { type: 'alerts'; rows: AlertRow[]; empty?: string; active: AlertRow[]; activeSummary: string; activeNote: string; activeMore?: string; notes: string[] }
+  | { type: 'alerts'; quakes?: { label: string; items: { text: string; date: string; datetime: string; href: string }[]; more?: string }; rows: AlertRow[]; empty?: string; active: AlertRow[]; activeSummary: string; activeNote: string; activeMore?: string; notes: string[] }
   | { type: 'pair'; label: string; rows: PairRow[]; keyA: string; keyB: string; key: string; notes: string[] }
   | { type: 'ref'; label: string; rows: { name: string; width: number; value: string; note?: string }[]; notes: string[] }
   | { type: 'table'; cols: { text: string; num?: boolean }[]; rows: TableRow[]; notes: string[] }
@@ -203,15 +203,23 @@ function cardView(c: Card, w: WeekData): CardView {
       const shown = c.alerts.slice(0, 7);
       const active = c.active ?? [];
       const activeShown = active.slice(0, 5);
+      const qk = c.quakes;
+      const qHead = qk ? W.quakesHead(qk.total, qk.minMag) : '';
       return {
-        ...base, headline: W.alertsHead(c.alerts.length, red), source: W.source.disaster, period: periodText,
+        ...base, headline: !qk ? W.alertsHead(c.alerts.length, red) : c.alerts.length ? `${W.alertsHead(c.alerts.length, red)}; ${qHead}` : qHead[0].toUpperCase() + qHead.slice(1),
+        source: qk ? `${W.source.disaster}; ${W.quakesSource}` : W.source.disaster, period: periodText,
         body: {
           type: 'alerts',
+          ...(qk ? { quakes: {
+            label: W.quakesLabel(qk.minMag),
+            items: qk.items.map((q) => ({ text: W.quakeItem(q.mag, quakeWhere(q), q.depth), date: `${day(q.time)}, ${q.time.slice(11, 16)} UTC`, datetime: q.time.slice(0, 10), href: usgsEvent(q.id) })),
+            ...(qk.total > qk.items.length ? { more: W.quakesMore(qk.total - qk.items.length) } : {}),
+          } } : {}),
           rows: shown.map((a) => alertRow(a, day(a.from), span)),
           active: activeShown.map((a) => alertRow(a, W.sinceDay(day(a.from)), span)),
           activeSummary: W.activeSummary(active.filter((a) => a.level === 'red').length, active.filter((a) => a.level === 'orange').length, span), activeNote: W.activeNote(span),
           ...(c.alerts.length ? {} : { empty: W.alertsNone(span) }),
-          notes: [c.alerts.length > shown.length ? W.alertsMore(c.alerts.length - shown.length) : '', c.compared === false ? (w.week ? W.alertsRuleNewPast(span) : W.alertsRuleNew(span)) : W.alertsRule(span)].filter(Boolean),
+          notes: [qk ? W.quakesRule(span, qk.minMag, qk.minMag < QUAKE_MIN, day(qk.src.fetched, { year: true })) : '', c.alerts.length > shown.length ? W.alertsMore(c.alerts.length - shown.length) : '', c.compared === false ? (w.week ? W.alertsRuleNewPast(span) : W.alertsRuleNew(span)) : W.alertsRule(span)].filter(Boolean),
           ...(active.length > activeShown.length ? { activeMore: W.activeMore(active.length - activeShown.length) } : {}),
         },
       };

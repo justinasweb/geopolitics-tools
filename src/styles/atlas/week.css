@@ -118,6 +118,8 @@
 .gt-alerts__more[open] .gt-alerts__fewer { display: inline; }
 .gt-alerts__more[open] > span { display: block; }
 .gt-alerts__note { display: block; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
+.gt-alerts__quakes { display: grid; gap: 4px; margin-top: 6px; }
+.gt-alerts__quakes .gt-label, .gt-alerts__quakes .gt-caption { margin: 0; }
 .gt-alerts__still { display: block; margin-top: 6px; }
 .gt-alerts__still > .gt-caption { margin: 0 0 4px; }
 .gt-alerts__still .gt-alerts { opacity: 1; }
@@ -135,6 +137,7 @@
 .gt-changes__main { display: grid; gap: 2px; min-width: 0; }
 .gt-changes__text { margin: 0; font: 400 16px/24px var(--sans); overflow-wrap: anywhere; }
 .gt-changes__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
+.gt-changes__links { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; font: 400 13px/18px var(--sans); }
 .gt a.gt-changes__go { font: 600 15px/20px var(--sans); color: var(--brand); text-decoration: none; white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; }
 .gt a.gt-changes__go:hover { text-decoration: underline; }
 .gt-changes__none, .gt-changes__quiet { margin: 0; font: 400 15px/24px var(--sans); max-width: 80ch; }

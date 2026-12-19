@@ -16,6 +16,15 @@ const DOWN = '<path d="M6 2v8M2.5 6.5 6 10l3.5-3.5"/>';
 const FLAT = '<path d="M2 6h8"/>';
 ---
 {body.type === 'alerts' && (body.rows.length > 0 ? <AlertList rows={body.rows} /> : body.empty && <p class="gt-caption">{body.empty}</p>)}
+{body.type === 'alerts' && body.quakes && (
+  <div class="gt-alerts__quakes">
+    <h4 class="gt-label">{body.quakes.label}</h4>
+    <ul class="gt-weeklinks">
+      {body.quakes.items.map((i) => <li><a href={i.href} rel="noopener">{i.text}</a><time class="gt-alerts__date" datetime={i.datetime}>{i.date}</time></li>)}
+    </ul>
+    {body.quakes.more && <p class="gt-caption">{body.quakes.more}</p>}
+  </div>
+)}
 {body.type === 'alerts' && body.active.length > 0 && (
   <details class="gt-alerts__still">
     <summary>{body.activeSummary}</summary>

@@ -19,7 +19,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rawDir } from '../../src/adapters/core.ts';
-import { computeWeek, CARD_SOURCES, type WeekData } from '../../src/lib/week/model.ts';
+import { computeWeek, CARD_SOURCES, EXTRA_SOURCES, type WeekData } from '../../src/lib/week/model.ts';
 import { addDays, lastClosedWeek, weekRange } from '../../src/lib/week/period.ts';
 import { loadState, unpackSources } from './runner.ts';
 import type { State } from './state.ts';
@@ -81,7 +81,7 @@ export async function freezeWeek(stores: Stores, state: State, ledger: Ledger, i
   try {
     const sources: Record<string, Record<string, Rec>> = {};
     const info: Record<string, { fetched: string; changed?: string }> = {};
-    for (const ids of Object.values(CARD_SOURCES)) {
+    for (const ids of [...Object.values(CARD_SOURCES), EXTRA_SOURCES]) {
       for (const s of ids) {
         const st = state.sources[s];
         if (!st?.lastSuccess || !Object.keys(st.files ?? {}).length) continue;

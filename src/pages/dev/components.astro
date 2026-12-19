@@ -104,13 +104,14 @@ const wkShipping = [
 const wkRows = [
   { kind: 'disaster', label: 'Disaster', text: 'Red alert: tropical cyclone, Philippines', source: 'GDACS', date: '21 Oct', datetime: '2026-10-21', anchor: 'wk-disaster', tags: [] as 'preliminary'[] },
   { kind: 'disaster', label: 'Disaster', text: 'Orange alert: drought, Ethiopia, Kenya, Somalia and 11 more', source: 'GDACS', date: '20 Oct', datetime: '2026-10-20', anchor: 'wk-disaster', tags: [] as 'preliminary'[] },
+  { kind: 'disaster', label: 'Disaster', text: 'Earthquake M6.4, Japan, depth 35 km', source: 'USGS Earthquake Hazards Program', date: '20 Oct', datetime: '2026-10-20', anchor: 'wk-disaster', tags: [] as 'preliminary'[], links: [{ text: 'USGS event page', href: '#' }, { text: 'Disasters map', href: '#' }] },
   { kind: 'food', label: 'Food crisis', text: 'New food-crisis analysis: Sudan (IPC)', source: 'IPC', date: '19 Oct', datetime: '2026-10-19', anchor: 'wk-food', tags: [] as 'preliminary'[] },
   { kind: 'conflict', label: 'Conflict', text: 'UCDP published September 2026: 5,210 events recorded worldwide, most in Ukraine', source: 'UCDP GED Candidate', date: '14 Oct', datetime: '2026-10-14', anchor: 'wk-conflict', tags: ['preliminary'] as 'preliminary'[] },
   { kind: 'sanctions', label: 'Sanctions', text: 'UK Sanctions List: 6 added, 2 removed', source: 'UK Sanctions List', date: '21 Oct', datetime: '2026-10-21', anchor: 'wk-sanctions', tags: [] as 'preliminary'[] },
   { kind: 'prices', label: 'Prices', text: 'Prices for September 2026 published; biggest move on the month: gold up 5%', source: 'World Bank Pink Sheet', date: '2 Oct', datetime: '2026-10-02', anchor: 'wk-prices', tags: [] as 'preliminary'[] },
 ];
 const wkQuiet = [{ name: 'IODA outages', detail: 'no outages began', href: '#' }, { name: 'IPC food crises', detail: 'no new analyses', href: '#' }];
-const wkAlerts: Body = { type: 'alerts', notes: ['Counted: alerts that began, or rose to orange or red, in the last 7 days.'],
+const wkAlerts: Body = { type: 'alerts', quakes: { label: 'Earthquakes of magnitude 6 or more', items: [{ text: 'M6.4, Japan, depth 35 km', date: '20 Oct, 03:15 UTC', datetime: '2026-10-20', href: '#' }] }, notes: ['Counted: alerts that began, or rose to orange or red, in the last 7 days.'],
   activeSummary: '1 orange alert still active, began before these 7 days', activeNote: 'Began before these 7 days and still active (GDACS lists them as current); not counted above.',
   rows: [
     { level: 'red', levelText: 'Red', what: 'Tropical cyclone', places: ['Philippines'], more: null, date: '21 Oct' },

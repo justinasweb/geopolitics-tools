@@ -2,7 +2,7 @@
 title: "Methodology"
 lede: "How each measure is worked out, what the labels mean, and what the figures cannot tell you."
 description: "How geopolitics.tools works out import reliance, supplier shares, five-year arms totals, common years and coverage, and the limits of the figures."
-updated: "2026-12-10"
+updated: "2026-12-19"
 approved: true
 author: "owner"
 drafted: "2026-11-06"
@@ -80,6 +80,12 @@ Crude oil flows into the United States are EIA's US crude oil imports by country
 Chokepoint figures are IMF PortWatch's daily counts of ships crossing each of its 28 chokepoints, worked out from the position signals ships send (AIS), and its estimated cargo in metric tonnes, from each ship's size: estimates from ship signals, not official statistics. Where ships switch their signals off or the signals are jammed or faked, fewer ships are counted than cross; the page says so where PortWatch warns of it. We fetch the figures from PortWatch daily; PortWatch's counts end some days before that, on a day every figure names.
 
 A chokepoint's **usual** traffic is the same week in the three years before: for a week of 2026, we take the average ships a day over the same seven days in 2023, 2024 and 2025, and use the median of those three averages. Each page says it plainly, as "the median for that week in 2023–25". A year counts when at least five of the seven days have counts; with fewer than two such years there is no usual level and no status. Its status compares the last 7 days' average with it: 30% or more below, 10% to 29% below, near usual (from 9% below to 14% above), or 15% or more above, read from the change as shown in whole percent, so a status never contradicts the number beside it. The monthly table compares each month with the same days in the same three years. The shaded **usual range** on the chart uses the same years: for each day, the lowest to the highest count on that day in each of them; a day missing in any of them has no range.
+
+## This week
+
+**What changed.** The list at the top of This week has one row for each change a source reported in the period, with the source and its date: a new orange or red GDACS alert, new IPC or Cadre Harmonisé analyses, a new month of UCDP events, a national-scale internet outage that began, each sanctions list that gained or lost entries, a new month of World Bank prices and an earthquake from the list below. A source with nothing new is named in one line, "No new data", with the date of its latest release. A row is a count of what the sources reported, not a judgement of it.
+
+**Earthquakes.** The earthquakes are those in the USGS catalogue, which the site reads every hour and which holds magnitude 5.5 and above. A week lists the earthquakes of magnitude 6 or more that happened in the period; when fewer than three reach 6, it lists those of 5.5 or more and says so. Each has the magnitude, depth and time USGS gives, the country that holds the epicentre (or USGS's own name for the place at sea), and a link to its USGS event page. USGS revises magnitudes and depths in the days after an earthquake, and a closed week keeps the values as they stood when it closed. Earthquakes that GDACS rates orange or red also appear as GDACS alerts, which are judged by expected harm, not magnitude, so one earthquake can appear in both.
 
 ## Critical minerals
 

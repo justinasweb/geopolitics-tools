@@ -14,7 +14,7 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, type AlertItem, type Card, type QuakesPart, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
 import type { Fact, FactsFile } from './facts.ts';
 import { withheld } from '../../data/licences.ts';
@@ -22,6 +22,7 @@ import { withheld } from '../../data/licences.ts';
 /** Where each source's data can be checked. */
 export const WEEK_LINKS: Record<string, string> = {
   disaster: 'https://www.gdacs.org/',
+  quakes: 'https://earthquake.usgs.gov/earthquakes/map/',
   conflict: 'https://ucdp.uu.se/downloads/',
   prices: 'https://www.worldbank.org/en/research/commodity-markets',
   outage: 'https://ioda.inetintel.cc.gatech.edu/',
@@ -34,7 +35,7 @@ export const WEEK_LINKS: Record<string, string> = {
 const LIST_PLACE: Record<string, string | undefined> = { US: 'USA', UK: 'GBR' };
 /** Names the summary may use that the checker would otherwise read as a figure or a country ("Thai 5%", "US hard red
  *  winter"): the sources, the lists and the price series. */
-const NAMES = ['GDACS', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
+const NAMES = ['GDACS', 'USGS', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
 /** At most this many alerts and outages are listed one by one; the counts cover them all. */
 export const WEEK_ITEMS = 8;
 
@@ -81,6 +82,23 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
   };
 }
 
+/** The week's earthquakes from the USGS catalogue: the count, then each one's magnitude and its depth. */
+function quakeFacts(q: QuakesPart): Fact[] {
+  const src = { source: 'USGS Earthquake Hazards Program', link: WEEK_LINKS.quakes, date: q.src.changed.slice(0, 10) };
+  const out: Fact[] = [{
+    id: 'quakes', statement: `USGS recorded ${q.total} ${plural(q.total, 'earthquake', 'earthquakes')} of magnitude ${q.minMag} or more in the week.`,
+    value: q.total, unit: 'earthquakes', ...src,
+  }];
+  for (const [i, x] of q.items.slice(0, WEEK_ITEMS).entries()) {
+    const where = x.place ? nameOf(x.place) : x.name;
+    const places = x.place && known([x.place]).length ? [x.place] : [];
+    const day = x.time.slice(0, 10);
+    out.push({ id: `quake-${i + 1}`, statement: `USGS recorded an earthquake of magnitude ${x.mag.toFixed(1)} in ${where} on ${long(day)}.`, value: x.mag, unit: 'magnitude', period: day, places, ...src });
+    if (x.depth !== undefined) out.push({ id: `quake-${i + 1}-depth`, statement: `The magnitude ${x.mag.toFixed(1)} earthquake in ${where} on ${long(day)} was at a depth of ${x.depth} km.`, value: x.depth, unit: 'km', period: day, places, ...src });
+  }
+  return out;
+}
+
 function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => boolean): Fact[] {
   const date = c.src.changed.slice(0, 10);
   switch (c.kind) {
@@ -101,6 +119,8 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
         const places = known(x.places);
         out.push({ id: `alert-${i + 1}`, period: x.from.slice(0, 10), places, ...src, statement: alertStatement(x, places, true) });
       }
+      // USGS earthquakes (weeks frozen before they were kept have none).
+      if (c.quakes) out.push(...quakeFacts(c.quakes));
       return out;
     }
     case 'conflict': {

@@ -12,7 +12,7 @@
 //
 // Imports adapters only (no build modules), so the data run can call it under plain Node.
 import type { Raw } from '../../adapters/core.ts';
-import { parseGdacs, type HazardKind } from '../../adapters/hazards.ts';
+import { parseGdacs, parseQuakes, type HazardKind } from '../../adapters/hazards.ts';
 import { ged } from '../../adapters/ucdp.ts';
 import { prices } from '../../adapters/prices.ts';
 import { outages } from '../../adapters/digital.ts';
@@ -28,6 +28,17 @@ export const CARD_SOURCES: Record<CardKind, string[]> = {
   shipping: ['portwatch'], disaster: ['gdacs'], conflict: ['ucdp'], prices: ['pinksheet'], food: ['ipc'], outage: ['ioda'],
   sanctions: ['csl', 'eu-sanctions', 'uk-sanctions'],
 };
+
+/** Sources a card draws on besides its own `CARD_SOURCES`: kept in a frozen week, but not part of its baseline copies or of
+ *  its "quiet" test (the disaster card's USGS earthquakes: the catalogue changes every hour, GDACS's alerts do not). */
+export const EXTRA_SOURCES = ['usgs-quakes'];
+/** Earthquakes on the disaster card: those of this magnitude or more that happened in the period; when fewer than
+ *  QUAKES_FEW reach it, those of QUAKE_FALLBACK or more (the catalogue starts at 5.5). */
+export const QUAKE_MIN = 6;
+export const QUAKE_FALLBACK = 5.5;
+export const QUAKES_FEW = 3;
+/** At most this many are kept in the week's file (the count covers them all). */
+export const QUAKES_KEPT = 10;
 
 /** The Pink Sheet series on the prices card: energy, grains, metals. */
 export const PRICE_CODES = ['NGAS_EUR', 'WHEAT_US_HRW', 'MAIZE', 'RICE_05', 'COPPER', 'GOLD'];
@@ -63,6 +74,21 @@ export interface DisasterCard extends Base {
   active: AlertItem[];
   /** Whether GDACS's file from the week's start was there to tell which earlier alerts rose in the week. */
   compared: boolean;
+  /** USGS earthquakes of the period; absent when the catalogue was not in the snapshot, or in weeks frozen before it was kept. */
+  quakes?: QuakesPart;
+}
+/** One earthquake from the USGS catalogue: `time` to the minute (UTC), `depth` in km, `place` the country that holds it
+ *  (null at sea), `name` USGS's own place text for when there is none. The event page is derived from the id. Weeks
+ *  frozen before this field have no `quakes` on the card. */
+export interface Quake { id: string; mag: number; time: string; depth?: number; place: string | null; name: string }
+export interface QuakesPart {
+  /** The magnitude the list starts at: QUAKE_MIN, or QUAKE_FALLBACK when few reached it. */
+  minMag: number;
+  /** All earthquakes of that magnitude or more in the period, largest first; at most QUAKES_KEPT are listed in `items`. */
+  total: number;
+  items: Quake[];
+  /** The USGS catalogue's own dates: when the site fetched it and when it last changed. */
+  src: SourceInfo;
 }
 export interface ConflictCard extends Base {
   kind: 'conflict';
@@ -240,7 +266,26 @@ export function disasterCard(input: WeekInput): { card: DisasterCard; feed: Feed
   const feed: FeedItem[] = counted.filter((h) => inPeriod(h.from, { from, to: p.to })).map((h) => ({
     kind: 'disaster', date: h.from, ...(h.start ? { time: h.start.slice(11, 16) } : {}), level: h.alert as 'red' | 'orange', type: h.kind, places: h.places,
   }));
-  return { card: { kind: 'disaster', src, quiet, alerts, active, compared: base !== null }, feed };
+  const quakes = quakesOf(input);
+  return { card: { kind: 'disaster', src, quiet, alerts, active, compared: base !== null, ...(quakes ? { quakes } : {}) }, feed };
+}
+
+/** The period's earthquakes from the USGS catalogue, or null when there are none to name or the catalogue has not
+ *  changed since the period began (hourly fetches: "changed" is the last day the catalogue gained or revised an event). */
+function quakesOf(input: WeekInput): QuakesPart | null {
+  const sources = input.sources['usgs-quakes'];
+  if (!sources) return null;
+  const src = { fetched: sources.fetched, changed: sources.changed ?? sources.fetched };
+  if (quietOf(src, input.period)) return null;
+  const all = attempt(() => cached(input.raw, 'quakes', (r) => parseQuakes(r.json('usgs-quakes', 'earthquakes.json'))));
+  if (!all) return null;
+  const inWeek = all.filter((h) => inPeriod(h.from, input.period) && h.mag !== undefined);
+  const big = inWeek.filter((h) => h.mag! >= QUAKE_MIN);
+  const picked = big.length >= QUAKES_FEW ? big : inWeek.filter((h) => h.mag! >= QUAKE_FALLBACK);
+  if (!picked.length) return null;
+  const items = picked.sort((a, b) => b.mag! - a.mag! || (b.start ?? '').localeCompare(a.start ?? '') || a.id.localeCompare(b.id)).slice(0, QUAKES_KEPT)
+    .map((h): Quake => ({ id: h.id, mag: h.mag!, time: h.start!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, '') }));
+  return { minMag: big.length >= QUAKES_FEW ? QUAKE_MIN : QUAKE_FALLBACK, total: picked.length, items, src };
 }
 
 export function conflictCard(input: WeekInput): { card: ConflictCard; feed: FeedItem[] } | null {
@@ -364,7 +409,7 @@ export function computeWeek(input: WeekInput): WeekData {
 }
 
 /** A card with figures to show: not quiet, and not a sanctions card still waiting for an earlier copy. */
-export const hasFigures = (c: Card) => !c.quiet && !(c.kind === 'sanctions' && c.since === null);
+export const hasFigures = (c: Card) => (!c.quiet && !(c.kind === 'sanctions' && c.since === null)) || (c.kind === 'disaster' && !!c.quakes);
 
 /** Orange and red alerts in the period: the count at the top of the page. */
 export const alertCount = (w: WeekData) => {
