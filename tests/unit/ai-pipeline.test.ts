@@ -8,6 +8,8 @@ import { anthropicClient, cleanReply, draftText, NoKeyError, type DraftClient, t
 import { duplicateFacts, factsHash, refusals, validateFacts, type FactsFile } from '../../src/lib/ai/facts.ts';
 import { buildPrompt, promptSections } from '../../src/lib/ai/prompt.ts';
 import { territoryStatement } from '../../src/lib/ai/page-facts.ts';
+import { mainSupplierFacts } from '../../src/lib/ai/dossier-facts.ts';
+import type { DepRow } from '../../src/lib/dependence.ts';
 import { approveText, driftOnly, readText, saveDraft, stateOf, textHash, usage, writeText, type StoredText } from '../../src/lib/ai/store.ts';
 import { HISTORY_BLOCS, historySpans } from '../../src/lib/history.ts';
 import { RIVERS } from '../../src/data/rivers.ts';
@@ -347,6 +349,23 @@ describe('the facts files in the repository', () => {
         if (s.to !== null) expect(covered(f, `left-${s.place}-${s.to}`, s.place, s.to), `${b} ${s.place} left ${s.to}`).toBe(true);
       }
     }
+  });
+
+  it('give a main supplier whose flows cover part of the net imports one fact for its share and one for the coverage', () => {
+    const base = { period: '2025', places: ['CHN'], source: 'EIA; UN Comtrade', link: 'https://example.org/', date: '2026-12-08' };
+    const row = (coverage: DepRow['coverage']) => ({ resource: 'gas', main: { id: 'AUS', share: 0.384 }, coverage }) as unknown as DepRow;
+    const facts = (r: DepRow) => mainSupplierFacts(r, { of: 'China', noun: 'gas', id: 'CHN', base });
+    const partial = facts(row({ share: 0.63, band: 'partial', missing: [] }));
+    expect(partial.map((f) => f.id)).toEqual(['main-supplier-gas', 'main-supplier-gas-coverage']);
+    // The supplier's statement carries no second number; the coverage is a fact of its own, in %, with the same source, period and date.
+    expect(partial[0]).toMatchObject({ statement: 'Australia is the main supplier of China’s gas imports, as a share of the flows covered.', value: 38.4, unit: '%' });
+    expect(partial[1]).toMatchObject({ value: 63, unit: '%', share: true, period: '2025', source: 'EIA; UN Comtrade', link: 'https://example.org/', date: '2026-12-08', places: ['CHN'] });
+    expect(partial[1].statement).toBe('The flows covered, behind the main supplier’s share of China’s gas imports, are 63% of its net imports.');
+    for (const f of partial) expect(strayNumbers(f, []), f.id).toEqual([]);
+    // Full coverage or none given: the supplier's fact only.
+    expect(facts(row({ share: 1, band: 'full', missing: [] })).map((f) => f.id)).toEqual(['main-supplier-gas']);
+    expect(facts(row(undefined)).map((f) => f.id)).toEqual(['main-supplier-gas']);
+    expect(facts(row(undefined))[0].statement).toBe('Australia is the main supplier of China’s gas imports.');
   });
 
   it('say nothing twice', () => {
