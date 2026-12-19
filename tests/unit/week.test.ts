@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Raw } from '../../src/adapters/core.ts';
-import { entries, changes } from '../../src/adapters/sanctions.ts';
+import { entries, changes, programmeKey } from '../../src/adapters/sanctions.ts';
 import { computeWeek, hasFigures, alertCount, phase5Count, phase5Partial, type WeekInput } from '../../src/lib/week/model.ts';
 import { addDays, rollingWeek, isWeekId, isoWeek, lastClosedWeek, prevWeek, weekId, weekRange } from '../../src/lib/week/period.ts';
 import * as changesModule from '../../src/lib/week-changes.ts';
@@ -250,7 +250,7 @@ describe('sanctions entries', () => {
     expect([...e.US!]).toEqual([['x', 'CHN']]);
     expect([...e.UK!]).toEqual([['UK1', 'RUS'], ['UK2', 'IRN']]);
     expect(e.EU).toBeUndefined();
-    expect(changes({ UK: new Map([['UK1', 'RUS']]) }, e)).toEqual([{ list: 'UK', added: ['UK2'], removed: [], places: ['IRN'] }]);
+    expect(changes({ UK: new Map([['UK1', 'RUS']]) }, e)).toEqual([{ list: 'UK', added: ['UK2'], removed: [], places: ['IRN'], programmes: ['Iran'], types: ['person'] }]);
   });
 
   it('keeps the SDN list and the Entity List apart within the US count: added by the list now, removed by the list then', () => {
@@ -258,7 +258,7 @@ describe('sanctions entries', () => {
     const el = 'Entity List (EL) - Bureau of Industry and Security';
     const before = entries(memRaw({ 'csl/consolidated.json': { results: [{ id: 'a', source: sdn }, { id: 'b', source: el }, { id: 'c', source: el }] } }));
     const after = entries(memRaw({ 'csl/consolidated.json': { results: [{ id: 'a', source: sdn }, { id: 'd', source: sdn }, { id: 'e', source: el }] } }));
-    expect(changes(before, after)).toEqual([{ list: 'US', added: ['d', 'e'], removed: ['b', 'c'], places: [null, null], parts: { sdn: { added: ['d'], removed: [] }, entity: { added: ['e'], removed: ['b', 'c'] } } }]);
+    expect(changes(before, after)).toEqual([{ list: 'US', added: ['d', 'e'], removed: ['b', 'c'], places: [null, null], programmes: ['', 'ENTITY-LIST'], types: ['entity', 'entity'], parts: { sdn: { added: ['d'], removed: [] }, entity: { added: ['e'], removed: ['b', 'c'] } } }]);
   });
 });
 
@@ -629,5 +629,75 @@ describe('This week shipping card (IMF PortWatch)', () => {
     const w = computeWeek(input());
     expect(w.cards.map((c) => summarize(c).rows.filter((r) => r.kind === 'shipping'))).toEqual(w.cards.map(() => []));
     expect(weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('chokepoint'))).toBe(false);
+  });
+});
+
+describe('This week sanctions detail: programme and type of the added entries', () => {
+  const sdn = 'Specially Designated Nationals (SDN) - Treasury Department';
+  const el = 'Entity List (EL) - Bureau of Industry and Security';
+  const rec = (id: string, source: string, type: string | undefined, programs: string[], country = 'RU') => ({ id, source, ...(type ? { type } : {}), programs, addresses: [{ country }] });
+  const before = { results: [rec('old', sdn, 'Entity', ['RUSSIA-EO14024'])] };
+  const after = { results: [
+    rec('old', sdn, 'Entity', ['RUSSIA-EO14024']),
+    rec('r1', sdn, 'Individual', ['RUSSIA-EO14024']), rec('r2', sdn, 'Entity', ['RUSSIA-EO14024']), rec('r3', sdn, 'Entity', ['RUSSIA-EO14024']),
+    rec('u1', sdn, 'Vessel', ['UKRAINE-EO13662']), rec('i1', sdn, 'Aircraft', ['IRAN-EO13846'], 'IR'), rec('t1', sdn, 'Individual', ['SDGT'], 'AF'), rec('t2', sdn, 'Individual', ['DPRK4'], 'KP'),
+    rec('e1', el, undefined, [], 'CN'),
+  ] };
+  const week = () => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, 'csl/consolidated.json': after }), baseline: { date: base.baseline!.date, raw: memRaw({ 'csl/consolidated.json': before }) } }));
+  };
+  /** A list as a week frozen before the split was kept has it. */
+  type SanctionsList = Extract<ReturnType<typeof computeWeek>['cards'][number], { kind: 'sanctions' }>['lists'][number];
+  const withoutSplit = (l: SanctionsList): SanctionsList => {
+    const out = { ...l };
+    delete out.programmes;
+    delete out.otherProgrammes;
+    delete out.types;
+    return out;
+  };
+  const us = () => (week().cards.find((c) => c.kind === 'sanctions') as Extract<ReturnType<typeof computeWeek>['cards'][number], { kind: 'sanctions' }>).lists.find((l) => l.list === 'US')!;
+
+  it('groups a programme family together: executive-order and version suffixes dropped, the UK regime named, the EU code as it is', () => {
+    expect(['RUSSIA-EO14024', 'IRAN-EO13846', 'DPRK4', 'CYBER2', 'ILLICIT-DRUGS-EO14059', 'IRAN-HR', 'SDGT'].map((p) => programmeKey('US', p))).toEqual(['RUSSIA', 'IRAN', 'DPRK', 'CYBER', 'ILLICIT-DRUGS', 'IRAN-HR', 'SDGT']);
+    expect(programmeKey('US', '', true)).toBe('ENTITY-LIST');
+    expect(['The Russia (Sanctions) (EU Exit) Regulations 2019', 'The Iran (Sanctions) (Nuclear) (EU Exit) Regulations 2019', 'The Iran (Sanctions) Regulations 2023', 'The Global Human Rights Sanctions Regulations 2020', 'The Counter-Terrorism (International Sanctions) (EU Exit) Regulations 2019', 'Isil (Da\'esh) and Al-Qaeda (United Nations Sanctions) (EU Exit) Regulations 2019'].map((p) => programmeKey('UK', p)))
+      .toEqual(['Russia', 'Iran', 'Iran', 'Global Human Rights', 'Counter-Terrorism', 'Isil (Da\'esh) and Al-Qaeda']);
+    expect(programmeKey('EU', 'RUSDA')).toBe('RUSDA');
+  });
+
+  it('keeps the top three programmes of the added entries with the rest counted together, and the types', () => {
+    expect(us()).toMatchObject({
+      added: 8, programmes: [{ key: 'RUSSIA', n: 3 }, { key: 'DPRK', n: 1 }, { key: 'ENTITY-LIST', n: 1 }], otherProgrammes: 3,
+      types: { person: 3, entity: 3, vessel: 1, aircraft: 1 },
+    });
+  });
+
+  it('writes the split on the row, with US labels, and keeps the entries-not-strictness caveat on the card', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(week(), null, null);
+    const row = m.changes.find((r) => r.kind === 'sanctions')!;
+    expect(row.text).toBe('US SDN list and Entity List: 8 added');
+    expect(row.detail).toBe('Added: by programme, Russia-related: 3, North Korea: 1, Entity List (export controls): 1, other: 3; by type, 3 people, 3 entities, 1 ship, 1 aircraft.');
+    const card = m.cards.find((c) => c.kind === 'sanctions')!;
+    expect(JSON.stringify(card.body)).toMatch(/counts? entries, not how strict the measures are|figures count entries, not how strict/);
+    expect(JSON.stringify(card.body)).toContain('United States, entries added: by programme, Russia-related: 3');
+  });
+
+  it('gives the summary a fact for each programme and type; a week frozen without them, none, never a 0', async () => {
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = { ...week(), week: '2026-43' };
+    const f = weekFacts('2026-43', w, () => false).facts.filter((x) => /sanctions-us-(programme|type)/.test(x.id));
+    expect(f.map((x) => [x.id, x.value])).toEqual([['sanctions-us-programme-1', 3], ['sanctions-us-programme-2', 1], ['sanctions-us-programme-3', 1], ['sanctions-us-type-person', 3], ['sanctions-us-type-entity', 3], ['sanctions-us-type-vessel', 1], ['sanctions-us-type-aircraft', 1]]);
+    expect(f[0].statement).toContain('under the programme “Russia-related”');
+    const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'sanctions' ? { ...c, lists: c.lists.map(withoutSplit) } : c)) };
+    expect(weekFacts('2026-43', frozen, () => false).facts.some((x) => /programme|type-/.test(x.id))).toBe(false);
+  });
+
+  it('leaves the split off a row when the week lacks it, and a list with nothing added has none', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = week();
+    const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'sanctions' ? { ...c, lists: c.lists.map(withoutSplit) } : c)) };
+    expect(weekPageFor(frozen, null, null).changes.find((r) => r.kind === 'sanctions')!.detail).toBeUndefined();
   });
 });

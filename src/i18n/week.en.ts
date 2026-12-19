@@ -67,6 +67,27 @@ export const LIST_NAMES: Record<string, string> = {
   UK: 'the UK Sanctions List',
 };
 
+/** Programme and regime names for the added-entries split. US: OFAC's programme families (the code's executive-order and
+ *  version suffixes dropped); EU: the FSF's programme codes; UK: the regime's own name is the key. A key with no entry
+ *  here is shown as the source gives it. These are the site's wording of each source's codes: check them against the
+ *  source's programme lists (docs/open-questions.md). */
+const PROGRAMMES: Record<string, Record<string, string>> = {
+  US: {
+    'ENTITY-LIST': 'Entity List (export controls)', RUSSIA: 'Russia-related', UKRAINE: 'Ukraine-/Russia-related', SDGT: 'Counter terrorism', IRAN: 'Iran-related', 'IRAN-HR': 'Iran human rights',
+    SDNTK: 'Narcotics trafficking (Kingpin Act)', SDNT: 'Narcotics trafficking', IFSR: 'Iranian financial sanctions', 'ILLICIT-DRUGS': 'Counter narcotics', GLOMAG: 'Global Magnitsky',
+    DPRK: 'North Korea', NPWMD: 'Non-proliferation', TCO: 'Transnational criminal organizations', VENEZUELA: 'Venezuela-related', CYBER: 'Cyber-related', BELARUS: 'Belarus',
+    BALKANS: 'Western Balkans', CUBA: 'Cuba', BURMA: 'Burma-related', IRAQ: 'Iraq-related', DRCONGO: 'Democratic Republic of the Congo', NICARAGUA: 'Nicaragua', LIBYA: 'Libya',
+    FTO: 'Foreign terrorist organizations', MAGNIT: 'Magnitsky', SUDAN: 'Sudan', SOMALIA: 'Somalia', LEBANON: 'Lebanon', YEMEN: 'Yemen', CAR: 'Central African Republic', MALI: 'Mali',
+  },
+  EU: {
+    UKR: 'Ukraine (territorial integrity)', IRN: 'Iran', SYR: 'Syria', BLR: 'Belarus', PRK: 'North Korea', HR: 'Human rights', AFG: 'Afghanistan', MMR: 'Myanmar', COD: 'Democratic Republic of the Congo',
+    IRQ: 'Iraq', VEN: 'Venezuela', LBY: 'Libya', CHEM: 'Chemical weapons', MDA: 'Moldova', TUN: 'Tunisia', CYB: 'Cyber-attacks', SOM: 'Somalia', NIC: 'Nicaragua', HTI: 'Haiti',
+    CAF: 'Central African Republic', YEM: 'Yemen', SSD: 'South Sudan', GTM: 'Guatemala', GIN: 'Guinea', MLI: 'Mali', TERR: 'Terrorism', TAQA: 'ISIL (Da’esh) and Al-Qaeda',
+  },
+};
+const TARGET_WORDS: Record<string, [string, string]> = { person: ['person', 'people'], entity: ['entity', 'entities'], vessel: ['ship', 'ships'], aircraft: ['aircraft', 'aircraft'] };
+const TARGET_ORDER = ['person', 'entity', 'vessel', 'aircraft'];
+
 /** The Pink Sheet series on the prices card, with the unit the Pink Sheet prices each in (US dollars). */
 export const PRICE_TEXT: Record<string, { name: string; unit: string }> = {
   NGAS_EUR: { name: 'Natural gas, Europe', unit: '$/MMBtu' },
@@ -324,6 +345,16 @@ export const WEEK_TEXT = {
   sanctionsPlaces: (items: string[]) => (items.length === 1
     ? `The country named most often in the new entries, by address or nationality, is ${items[0]}.`
     : `The countries named most often in the new entries, by address or nationality, are ${list(items)}.`),
+  /** The added entries split by programme (top three, then "other") and by type: "Russia-related: 113, Iran-related: 20, other: 12; 130 entities, 15 people". */
+  sanctionsSplit: (list: string, programmes: { key: string; n: number }[], other: number, types: Partial<Record<string, number>>) => {
+    const by = [...programmes.map((p) => `${PROGRAMMES[list]?.[p.key] ?? p.key}: ${n(p.n)}`), ...(other ? [`other: ${n(other)}`] : [])].join(', ');
+    const kinds = TARGET_ORDER.filter((t) => types[t]).map((t) => `${n(types[t]!)} ${TARGET_WORDS[t][types[t] === 1 ? 0 : 1]}`).join(', ');
+    return [by ? `by programme, ${by}` : '', kinds ? `by type, ${kinds}` : ''].filter(Boolean).join('; ');
+  },
+  programme: (list: string, key: string) => PROGRAMMES[list]?.[key] ?? key,
+  target: (t: string, x: number) => TARGET_WORDS[t]?.[x === 1 ? 0 : 1] ?? t,
+  sanctionsSplitRow: (detail: string) => `Added: ${detail}.`,
+  sanctionsSplitNote: (name: string, detail: string) => `${name}, entries added: ${detail}. Programmes are each source’s own grouping; the US Entity List has none.`,
   sanctionsEntry: 'An entry can be a person, company, ship or aircraft; the figures count entries, not how strict the measures are.',
   sanctionsSince: (d: string) => `Compared with the lists as they stood on ${d}.`,
 

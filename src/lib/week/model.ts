@@ -18,7 +18,7 @@ import { prices } from '../../adapters/prices.ts';
 import { outages } from '../../adapters/digital.ts';
 import { chokepoints as readChokepoints } from '../../adapters/portwatch.ts';
 import { ipc, isPartial, latestOf } from '../../adapters/ipc.ts';
-import { changes, entries, type List, type UsPart } from '../../adapters/sanctions.ts';
+import { changes, entries, type List, type Target, type UsPart } from '../../adapters/sanctions.ts';
 import { addDays, inPeriod, type Period } from './period.ts';
 
 export type CardKind = 'shipping' | 'disaster' | 'conflict' | 'prices' | 'food' | 'outage' | 'sanctions';
@@ -40,6 +40,8 @@ export const QUAKE_FALLBACK = 5.5;
 export const QUAKES_FEW = 3;
 /** At most this many are kept in the week's file (the count covers them all). */
 export const QUAKES_KEPT = 10;
+/** Sanctions: the added entries are split by this many programmes, the rest counted together. */
+export const PROGRAMMES_SHOWN = 3;
 /** A GDACS earthquake alert and a USGS earthquake are one event when within this many minutes and kilometres. */
 export const QUAKE_MATCH_MINUTES = 60;
 export const QUAKE_MATCH_KM = 100;
@@ -147,7 +149,15 @@ export interface SanctionsCard extends Base {
   since: string | null;
   /** `parts`, on the US row: its counts per US list (SDN list and Entity List), adding up to the row's. Weeks frozen
    *  before 17 Nov 2026 have none. */
-  lists: { list: List; added: number; removed: number; parts?: Record<UsPart, { added: number; removed: number }> }[];
+  lists: {
+    list: List; added: number; removed: number; parts?: Record<UsPart, { added: number; removed: number }>;
+    /** The added entries by programme or regime (the source's own group key, src/adapters/sanctions.ts `programmeKey`): the
+     *  three with the most, and how many entries are in other programmes or in none. Absent in weeks frozen before 19 Dec 2026
+     *  and where a list's copies lack the fields. */
+    programmes?: { key: string; n: number }[]; otherProgrammes?: number;
+    /** The added entries by type (person, entity, vessel, aircraft). */
+    types?: Partial<Record<Target, number>>;
+  }[];
   /** Places named most often in the added entries. */
   places: { place: string; n: number }[];
 }
@@ -422,6 +432,17 @@ export function foodCard(input: WeekInput): { card: FoodCard; feed: FeedItem[] }
   return { card: { kind: 'food', src, quiet, day: p.to, phase5: p5.length, partial: p5.filter((r) => r.analysed).length, rows: quiet ? [] : p5, added: quiet ? [] : added }, feed };
 }
 
+/** The added entries' programmes (top three, then the rest) and types, from the two lists `changes` gives. */
+function split(programmes?: string[], types?: Target[]) {
+  if (!programmes || !types || !programmes.length) return {};
+  const by = new Map<string, number>();
+  for (const k of programmes) if (k) by.set(k, (by.get(k) ?? 0) + 1);
+  const top = [...by].map(([key, n]) => ({ key, n })).sort((a, b) => b.n - a.n || a.key.localeCompare(b.key)).slice(0, PROGRAMMES_SHOWN);
+  const kinds: Partial<Record<Target, number>> = {};
+  for (const t of types) kinds[t] = (kinds[t] ?? 0) + 1;
+  return { programmes: top, otherProgrammes: programmes.length - top.reduce((t, x) => t + x.n, 0), types: kinds };
+}
+
 export function sanctionsCard(input: WeekInput): { card: SanctionsCard; feed: FeedItem[] } | null {
   const src = info(input, CARD_SOURCES.sanctions);
   const files: [string, string][] = [['csl', 'consolidated.json'], ['eu-sanctions', 'sanctions.csv'], ['uk-sanctions', 'sanctions.csv']];
@@ -438,7 +459,7 @@ export function sanctionsCard(input: WeekInput): { card: SanctionsCard; feed: Fe
     card: {
       kind: 'sanctions', src, quiet, since: base.date,
       lists: diff.map((d) => ({
-        list: d.list, added: d.added.length, removed: d.removed.length,
+        list: d.list, added: d.added.length, removed: d.removed.length, ...split(d.programmes, d.types),
         ...(d.parts ? { parts: { sdn: { added: d.parts.sdn.added.length, removed: d.parts.sdn.removed.length }, entity: { added: d.parts.entity.added.length, removed: d.parts.entity.removed.length } } } : {}),
       })),
       places: [...counts].map(([place, n]) => ({ place, n })).sort((a, b) => b.n - a.n || a.place.localeCompare(b.place)).slice(0, 3),

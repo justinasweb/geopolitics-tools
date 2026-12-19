@@ -308,7 +308,7 @@ function cardView(c: Card, w: WeekData): CardView {
         body: {
           type: 'table', cols: [{ text: W.sanctionsCols.list }, { text: W.sanctionsCols.added, num: true }, { text: W.sanctionsCols.removed, num: true }],
           rows: c.lists.filter((l) => l.added || l.removed).map((l) => ({ head: W.list(l.list).name, sub: W.list(l.list).sub, cells: [{ text: String(l.added), num: true }, { text: String(l.removed), num: true }] })),
-          notes: [c.places.length ? W.sanctionsPlaces(c.places.map((x) => `${nameOf(x.place)} (${x.n})`)) : '', W.sanctionsEntry].filter(Boolean),
+          notes: [...c.lists.filter((l) => l.added && l.programmes).map((l) => W.sanctionsSplitNote(W.list(l.list).name, W.sanctionsSplit(l.list, l.programmes!, l.otherProgrammes ?? 0, l.types ?? {}))), c.places.length ? W.sanctionsPlaces(c.places.map((x) => `${nameOf(x.place)} (${x.n})`)) : '', W.sanctionsEntry].filter(Boolean),
         },
       };
     }

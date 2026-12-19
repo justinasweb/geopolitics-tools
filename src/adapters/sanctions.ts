@@ -15,6 +15,20 @@ export type List = 'US' | 'EU' | 'UK';
 export const LISTS: List[] = ['US', 'EU', 'UK'];
 export type Target = 'person' | 'entity' | 'vessel' | 'aircraft';
 
+/**
+ * A programme (US), regime (UK) or EU programme code as one group key, so one family counts together: the US codes lose
+ * their executive-order and version suffixes ("RUSSIA-EO14024" → "RUSSIA", "DPRK4" → "DPRK"); the UK's regulation title
+ * gives the regime's name ("The Russia (Sanctions) (EU Exit) Regulations 2019" → "Russia"); the EU's code stands as it is.
+ * The US Entity List has no programme: its entries group as "ENTITY-LIST". Words for the keys are in src/i18n/week.en.ts.
+ */
+export const ENTITY_LIST_KEY = 'ENTITY-LIST';
+export function programmeKey(list: List, raw: string, entityList = false): string {
+  const s = raw.trim();
+  if (list === 'US') return entityList ? ENTITY_LIST_KEY : s.split('-EO')[0].replace(/\d+$/, '').trim();
+  if (list === 'UK') return s.replace(/^The /, '').replace(/ \((?:\w+ )*Sanctions\).*$| Sanctions Regulations.*$| \(EU Exit\).*$| Regulations \d{4}$/, '').trim();
+  return s;
+}
+
 export interface Listing { list: List; place: string; programme: string; type: Target; year: number | null }
 
 export const typeOf = (t: unknown): Target => {
@@ -139,7 +153,11 @@ export const listingsAt = (s: Sanctions, year: number): Series => {
  * entry is on (`usPart`) so their counts can be given apart. A list whose file is not in the copy is left out.
  */
 export type UsPart = 'sdn' | 'entity';
-export type Entries = Partial<Record<List, Map<string, string | null>>> & { usPart?: Map<string, UsPart> };
+export type Entries = Partial<Record<List, Map<string, string | null>>> & {
+  usPart?: Map<string, UsPart>;
+  /** Each entry's programme group (`programmeKey`) and type, by list and id. */
+  meta?: Partial<Record<List, Map<string, { programme: string; type: Target }>>>;
+};
 
 export function entries(raw: Raw): Entries {
   const out: Entries = {};
@@ -147,6 +165,7 @@ export function entries(raw: Raw): Entries {
     const at = country('csl');
     const m = new Map<string, string | null>();
     const part = new Map<string, UsPart>();
+    const meta = new Map<string, { programme: string; type: Target }>();
     for (const r of raw.json<{ results?: (CslRecord & { id?: string; entity_number?: string | number })[] }>('csl', 'consolidated.json').results ?? []) {
       const sdn = SDN.test(r.source ?? '');
       if (!sdn && !ENTITY_LIST.test(r.source ?? '')) continue;
@@ -154,25 +173,29 @@ export function entries(raw: Raw): Entries {
       if (!id) continue;
       m.set(id, at(r.addresses?.find((a) => a?.country)?.country) ?? at(r.nationalities?.[0]) ?? at(r.citizenships?.[0]));
       part.set(id, sdn ? 'sdn' : 'entity');
+      meta.set(id, { programme: programmeKey('US', r.programs?.[0] ?? '', !sdn), type: typeOf(r.type) });
     }
     out.US = m;
     out.usPart = part;
+    (out.meta ??= {}).US = meta;
   }
   if (raw.has('eu-sanctions', 'sanctions.csv')) {
     const at = country('eu-sanctions');
-    out.EU = new Map(groups(csvRecords(raw.text('eu-sanctions', 'sanctions.csv')), 'Entity_LogicalId')
-      .map((g) => [g[0].Entity_LogicalId, at(first(g, 'Address_CountryIso2Code')) ?? at(first(g, 'Citizenship_CountryIso2Code'))]));
+    const g = groups(csvRecords(raw.text('eu-sanctions', 'sanctions.csv')), 'Entity_LogicalId');
+    out.EU = new Map(g.map((x) => [x[0].Entity_LogicalId, at(first(x, 'Address_CountryIso2Code')) ?? at(first(x, 'Citizenship_CountryIso2Code'))]));
+    (out.meta ??= {}).EU = new Map(g.map((x) => [x[0].Entity_LogicalId, { programme: programmeKey('EU', first(x, 'Entity_Regulation_Programme')), type: typeOf(first(x, 'Entity_SubjectType_ClassificationCode')) }]));
   }
   if (raw.has('uk-sanctions', 'sanctions.csv')) {
     const at = country('uk-sanctions');
     const firstOf = (v: string) => v.split(/[;|]|\s{2,}/)[0]?.trim() ?? '';
-    out.UK = new Map(groups(csvRecords(raw.text('uk-sanctions', 'sanctions.csv')), 'Unique ID')
-      .map((g) => [g[0]['Unique ID'], at(first(g, 'Address Country')) ?? at(firstOf(first(g, 'Nationality(/ies)')))]));
+    const g = groups(csvRecords(raw.text('uk-sanctions', 'sanctions.csv')), 'Unique ID');
+    out.UK = new Map(g.map((x) => [x[0]['Unique ID'], at(first(x, 'Address Country')) ?? at(firstOf(first(x, 'Nationality(/ies)')))]));
+    (out.meta ??= {}).UK = new Map(g.map((x) => [x[0]['Unique ID'], { programme: programmeKey('UK', first(x, 'Regime Name')), type: typeOf(first(x, 'Designation Type')) }]));
   }
   return out;
 }
 
-export interface ListChange { list: List; added: string[]; removed: string[]; places: (string | null)[]; parts?: Record<UsPart, { added: string[]; removed: string[] }> }
+export interface ListChange { list: List; added: string[]; removed: string[]; places: (string | null)[]; /** The added entries' programme groups and types, one each, in `added`'s order (absent without the copy's fields). */ programmes?: string[]; types?: Target[]; parts?: Record<UsPart, { added: string[]; removed: string[] }> }
 
 /** Entries in `after` and not `before` (added) and the other way round (removed), per list both copies have. The US
  *  list also gives them per US list (`parts`): an added entry by the list it is on now, a removed one by the list it
@@ -183,6 +206,8 @@ export function changes(before: Entries, after: Entries): ListChange[] {
     const added = [...a.keys()].filter((k) => !b.has(k));
     const removed = [...b.keys()].filter((k) => !a.has(k));
     const out: ListChange = { list, added, removed, places: added.map((k) => a.get(k) ?? null) };
+    const meta = after.meta?.[list];
+    if (meta && added.every((k) => meta.has(k))) { out.programmes = added.map((k) => meta.get(k)!.programme); out.types = added.map((k) => meta.get(k)!.type); }
     if (list === 'US' && before.usPart && after.usPart) {
       const of = (ids: string[], m: Map<string, UsPart>, p: UsPart) => ids.filter((k) => m.get(k) === p);
       out.parts = {

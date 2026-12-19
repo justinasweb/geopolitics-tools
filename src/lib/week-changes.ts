@@ -37,6 +37,8 @@ export interface ChangeRow {
   tags: ('preliminary')[];
   /** Newly below or disrupted since the previous week's shipping card (tag "New"). */
   fresh?: boolean;
+  /** A second line under the row: what the figures split into. */
+  detail?: string;
   /** Further links from the row: an event page, a map. */
   links?: { text: string; href: string }[];
 }
@@ -145,7 +147,11 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       if (!c.since) return quiet(W.quietDetail.sanctionsNoBase);
       const moved = (c.lists ?? []).filter((l) => l.added || l.removed);
       if (!moved.length) return quiet(W.quietDetail.sanctionsNone);
-      return { rows: moved.map((l) => { const r = W.change.listRow(l.list); return row(changed, W.change.sanctions(r.name, l.added, l.removed), r.source); }), quiet: null };
+      return { rows: moved.map((l) => {
+        const r = W.change.listRow(l.list);
+        const detail = l.added && l.programmes ? W.sanctionsSplit(l.list, l.programmes, l.otherProgrammes ?? 0, l.types ?? {}) : '';
+        return { ...row(changed, W.change.sanctions(r.name, l.added, l.removed), r.source), ...(detail ? { detail: W.sanctionsSplitRow(detail) } : {}) };
+      }), quiet: null };
     }
   }
 }

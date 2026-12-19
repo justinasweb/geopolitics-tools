@@ -185,6 +185,10 @@ Built: the shipping card and its rows in "What changed" list the chokepoints at 
 
 Still open: a chokepoint that stays below usual for months shows on every week's card, because the card reports status, not a new event; a "newly below" rule would need last week's copy. The "chokepoints below normal" count for the homepage strip and the digest is not built. A chokepoint whose last data day differs from the latest is left out.
 
+### Sanctions programme names on This week (raised 19 Dec 2026)
+
+The added-entries split uses each source's programme groups: the US list's first programme with its executive-order and version suffix dropped, the UK's regime (from its regulation's title), the EU's programme code. `PROGRAMMES` in `src/i18n/week.en.ts` gives words for the common US and EU codes ("RUSSIA" → "Russia-related", "SDGT" → "Counter terrorism", EU "TAQA" → "ISIL (Da’esh) and Al-Qaeda"); a code with no entry shows as the source writes it (EU "RUSDA", "RUS", "SDN"). Justinas: check the wording against OFAC's and the EU's programme lists, and say which unnamed EU codes to name. An entry with several US programmes counts under the first only.
+
 ### SIPRI reuse terms: ask for written permission? (raised 9 Dec 2026)
 
 **The question.** Ask SIPRI for written permission for the arms pages, as with the IMF?

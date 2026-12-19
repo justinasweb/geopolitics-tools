@@ -20,6 +20,7 @@ const { rows, quiet, span, id = 'wk-changes' } = Astro.props;
           <span class="gt-changes__kind"><WeekGlyph kind={r.kind} />{r.label}{r.fresh && <b class="gt-changes__new">{W.change.new}</b>}</span>
           <div class="gt-changes__main">
             <p class="gt-changes__text">{r.text}</p>
+            {r.detail && <p class="gt-changes__detail">{r.detail}</p>}
             <p class="gt-changes__meta"><span>{r.source}</span><span class="gt-source__sep" aria-hidden="true">·</span><time datetime={r.datetime}>{r.date}</time>{r.tags.map((t) => <StatusTag status={t} small />)}</p>
             {r.links && r.links.length > 0 && <p class="gt-changes__links">{r.links.map((l, i) => <>{i > 0 && <span class="gt-source__sep" aria-hidden="true">·</span>}<a href={l.href} rel={l.href.startsWith('http') ? 'noopener' : undefined}>{l.text}</a></>)}</p>}
           </div>

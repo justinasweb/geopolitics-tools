@@ -250,6 +250,13 @@ function sanctionsFacts(c: SanctionsCard, weekStart: string, date: string): Fact
       push(id, LIST_NAMES.US, l.added, l.removed, src, true);
     } else if (l.list === 'US') push(id, `${LIST_NAMES.sdn} and ${LIST_NAMES.entity}`, l.added, l.removed, src, true);
     else push(id, LIST_NAMES[l.list] ?? `the ${t.name} sanctions lists`, l.added, l.removed, src);
+    // The added entries by programme and by type, where the week has them (frozen before 19 Dec 2026: none).
+    if (l.added && l.programmes) {
+      const name = LIST_NAMES[l.list] ?? `the ${t.name} sanctions lists`;
+      const of = (x: number) => `${entries(x)} added to ${name}`;
+      for (const [i, p] of l.programmes.entries()) out.push({ id: `${id}-programme-${i + 1}`, statement: `${of(p.n)} under the programme “${W.programme(l.list, p.key)}”${when}.`, value: p.n, unit: 'entries', ...src });
+      for (const [k, x] of Object.entries(l.types ?? {})) out.push({ id: `${id}-type-${k}`, statement: `${of(x!)} that were ${W.target(k, x!)}${when}.`, value: x!, unit: 'entries', ...src });
+    }
   }
   if (c.places.length) {
     const places = known(c.places.map((p) => p.place));
