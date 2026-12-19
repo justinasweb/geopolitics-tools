@@ -25,7 +25,8 @@ import { readText, saveDraft } from '../src/lib/ai/store.ts';
 import { publishedText } from '../src/lib/ai/texts.ts';
 import { weekFacts } from '../src/lib/ai/week-facts.ts';
 import { place } from '../src/lib/places.ts';
-import { changesOf } from '../src/lib/week-changes.ts';
+import { withheld } from '../src/data/licences.ts';
+import { changesOf, type Env } from '../src/lib/week-changes.ts';
 import { siteName } from '../src/lib/site.ts';
 import { digestKeyboard, WEEK } from '../src/lib/review.ts';
 import type { WeekData } from '../src/lib/week/model.ts';
@@ -89,6 +90,10 @@ function writeFacts(f: FactsFile) {
 
 /** The digest post: the week, its approved summary (with the AI note) or its counts, and the link. Plain text, so
  *  what the owner sees is exactly what the channel gets. */
+/** What the digest's rows read: the pure licence check and credit names, no links. The digest never loads the data snapshot
+ *  (the week workflow and CI may have none), so unlike the page it does not leave withheld sources out of a sample build. */
+const DIGEST_ENV: Env = { isWithheld: withheld, credit: (id) => W.datasetSource[id] ?? id, links: false };
+
 /**
  * The post for the channel: the approved summary, or, when the week has none, the page's "What changed" rows (the same
  * wording and order, `changesOf`, with each row's source in brackets): up to T.digestRows of them, then "And N more
@@ -100,7 +105,7 @@ export function digestPost(id: string, w: WeekData, summaryText: string | null, 
   const lines = [T.digestTitle(weekNumber(id), range(from, to, { long: true })), ''];
   if (summaryText) lines.push(summaryText, '', T.digestAi);
   else {
-    const { rows, quiet } = changesOf(w, previous, false);
+    const { rows, quiet } = changesOf(w, previous, DIGEST_ENV);
     if (rows.length) {
       lines.push(T.digestChangesLead, ...rows.slice(0, T.digestRows).map((r) => `• ${r.text} (${r.source})`));
       if (rows.length > T.digestRows) lines.push(T.digestMore(rows.length - T.digestRows));

@@ -168,6 +168,8 @@ export const WEEK_TEXT = {
   },
   /** The slower sources whose files changed in the period: the dataset as the site names it, and where it is used. */
   datasetName: { unhcr: 'UNHCR refugee data', faostat: 'FAOSTAT food and agriculture data', treasury: 'US Treasury holdings of US securities (TIC)', 'imf-weo': 'IMF World Economic Outlook', worldbank: 'World Bank indicators', owid: 'Our World in Data CO2 data' } as Record<string, string>,
+  /** The source named in a dataset row's brackets where no data snapshot is loaded (the digest): the page's credit without its edition. */
+  datasetSource: { unhcr: 'UNHCR', faostat: 'FAOSTAT', treasury: 'US Treasury TIC', 'imf-weo': 'IMF World Economic Outlook', worldbank: 'World Bank', owid: 'Global Carbon Budget' } as Record<string, string>,
   /** A caveat beside a dataset's latest period: the IMF's outlook runs to projection years. */
   datasetNote: { 'imf-weo': 'includes projections' } as Record<string, string>,
   change: {

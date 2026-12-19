@@ -24,8 +24,15 @@ const SOURCE_PAGE: Record<string, string> = {
   disaster: 'https://www.gdacs.org/', outage: 'https://ioda.inetintel.cc.gatech.edu/', prices: 'https://www.worldbank.org/en/research/commodity-markets',
   conflict: 'https://ucdp.uu.se/', food: 'https://www.ipcinfo.org/', sanctions: 'https://www.trade.gov/consolidated-screening-list',
 };
-const briefKind = (kind: string) => (CARD_SOURCES[kind as CardKind] ?? []).some(isWithheld);
-const mapOrSource = (kind: string) => (!briefKind(kind) && MAPS[kind] ? viewHref(MAPS[kind]) : undefined) ?? SOURCE_PAGE[kind];
+/** What the rows read from the build's data, injectable so a caller without a data snapshot (the Telegram digest, CI) never
+ *  loads one: whether a source's licence is withheld (data.ts's `isWithheld`, which a sample build never withholds, or the
+ *  pure `withheld` of src/data/licences.ts), and a source's name in the credit (data.ts's `creditName`, with its edition). */
+export interface Env { isWithheld: (source: string) => boolean; credit: (source: string) => string; links: boolean }
+/** The page's: the snapshot's own answers, and links to the route registry. */
+export const PAGE_ENV: Env = { isWithheld, credit: creditName, links: true };
+
+const briefKind = (kind: string, env: Env = PAGE_ENV) => (CARD_SOURCES[kind as CardKind] ?? []).some(env.isWithheld);
+const mapOrSource = (kind: string, env: Env) => (!briefKind(kind, env) && MAPS[kind] ? viewHref(MAPS[kind]) : undefined) ?? SOURCE_PAGE[kind];
 
 export interface ChangeRow {
   kind: string;
@@ -75,20 +82,21 @@ export const anchorOf = (kind: string) => `wk-${kind}`;
 const first = (names: string[]) => names.slice(0, W.change.places);
 
 /** `previous`: the previous frozen week's shipping card, when there is one with figures (a quiet card has none). */
-export function summarize(c: Card, previous?: ShippingCard | null, links = true): Summary {
+export function summarize(c: Card, previous?: ShippingCard | null, env: Env = PAGE_ENV): Summary {
+  const { links } = env;
   // Links come from the route registry, which a plain-text use of the rows (the Telegram digest) neither needs nor builds.
   const vh = (family: string) => (links ? viewHref(family) : undefined);
   const row = (date: string, text: string, source: string, tags: ChangeRow['tags'] = []): ChangeRow => ({
     kind: c.kind, label: W.kind[c.kind], text, source, date: day(date), datetime: date.slice(0, 10), anchor: c.kind === 'datasets' ? undefined : anchorOf(c.kind), tags,
   });
-  const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: links ? mapOrSource(c.kind) : SOURCE_PAGE[c.kind] } });
+  const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: links ? mapOrSource(c.kind, env) : SOURCE_PAGE[c.kind] } });
   const changed = c.src.changed;
   switch (c.kind) {
     case 'datasets': {
       const K = W.change.datasetRows;
       const rows: ChangeRow[] = c.items.slice(0, K).map((i) => {
         const href = links ? DATASET_PAGE[i.id]?.() : undefined;
-        return { ...row(i.changed, W.change.dataset(W.datasetName[i.id] ?? i.id, i.to, W.datasetNote[i.id]), creditName(i.id)), ...(href ? { href, go: W.change.datasetGo } : {}) };
+        return { ...row(i.changed, W.change.dataset(W.datasetName[i.id] ?? i.id, i.to, W.datasetNote[i.id]), env.credit(i.id)), ...(href ? { href, go: W.change.datasetGo } : {}) };
       });
       if (c.items.length > K) rows.push(row(c.src.changed, W.change.datasetOverflow(c.items.length - K), W.kind.datasets));
       return { rows, quiet: null };
@@ -136,7 +144,7 @@ export function summarize(c: Card, previous?: ShippingCard | null, links = true)
       return { rows, quiet: null };
     }
     case 'disaster': {
-      const withheld = briefKind('disaster');
+      const withheld = briefKind('disaster', env);
       const K = W.change.alertRows;
       // A GDACS earthquake alert for an earthquake listed below is that earthquake's row, with the level added.
       const QK = W.change.quakeRows;
@@ -183,11 +191,11 @@ export function summarize(c: Card, previous?: ShippingCard | null, links = true)
     }
     case 'outage': {
       if (c.quiet) return quiet(W.quietDetail.outageOld(day(changed)));
-      if (!c.rows?.length) return quiet(briefKind('outage') ? W.quietDetail.outageNoneBrief : W.quietDetail.outageNone);
+      if (!c.rows?.length) return quiet(briefKind('outage', env) ? W.quietDetail.outageNoneBrief : W.quietDetail.outageNone);
       const names = [...new Set(c.rows.map((r) => nameOf(r.place)))];
       const latest = c.rows.map((r) => r.start).sort().at(-1)!;
       // IODA's licence is withheld (docs/gate-review.md): its events by name, with no count, as on its card.
-      if (briefKind('outage')) return { rows: [{ ...row(latest, W.brief.outageNames(first(names)), W.source.outage), ...(names.length > first(names).length ? { detail: W.brief.more.outage } : {}) }], quiet: null };
+      if (briefKind('outage', env)) return { rows: [{ ...row(latest, W.brief.outageNames(first(names)), W.source.outage), ...(names.length > first(names).length ? { detail: W.brief.more.outage } : {}) }], quiet: null };
       return { rows: [row(latest, W.change.outage(first(names), names.length), W.source.outage)], quiet: null };
     }
     case 'sanctions': {
@@ -209,13 +217,13 @@ export const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping
 
 /**
  * A week's rows for "What changed" in the page's order, and its "No new data" items: what the page shows and the Telegram
- * digest posts (scripts/week.ts). `previous`: the previous frozen week, for the shipping rows' "New" tags; `links: false` leaves the links out, so the route
- * registry is not built. `bySource`
+ * digest posts (scripts/week.ts). `previous`: the previous frozen week, for the shipping rows' "New" tags; `env` says what the rows read from the build's data
+ * (`Env`): the digest passes a pure one, with no links, so no data snapshot or route registry is loaded. `bySource`
  * is each card's own rows, so the page draws a card only for a source that has some.
  */
-export function changesOf(w: WeekData, previous?: WeekData | null, links = true): { rows: ChangeRow[]; quiet: QuietItem[]; byCard: Map<Card, Summary> } {
+export function changesOf(w: WeekData, previous?: WeekData | null, env: Env = PAGE_ENV): { rows: ChangeRow[]; quiet: QuietItem[]; byCard: Map<Card, Summary> } {
   const lastShipping = previous?.cards.find((c): c is ShippingCard => c.kind === 'shipping');
-  const byCard = new Map(w.cards.map((c) => [c, summarize(c, lastShipping, links)]));
+  const byCard = new Map(w.cards.map((c) => [c, summarize(c, lastShipping, env)]));
   const rows = [...byCard.values()].flatMap((x) => x.rows).sort((a, b) => CHANGE_ORDER.indexOf(a.kind) - CHANGE_ORDER.indexOf(b.kind));
   const quiet = CHANGE_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).flatMap((c) => byCard.get(c)!.quiet ?? []);
   return { rows, quiet, byCard };

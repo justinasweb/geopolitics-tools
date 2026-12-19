@@ -295,6 +295,21 @@ describe('the summary and digest runs', () => {
     expect(weekUrl('2026-45')).toBe('https://geopolitics.tools/this-week/2026-45');
   });
 
+  it('takes the withheld check and the credit names from its caller, so the digest never loads a data snapshot', async () => {
+    const { changesOf } = await import('../../src/lib/week-changes.ts');
+    // Whatever the caller says is withheld is given by name, with no level (GDACS here, IODA in the digest's pure check).
+    const row = (isWithheld: (s: string) => boolean) => changesOf(WEEK, null, { isWithheld, credit: (id) => id, links: false }).rows.filter((r) => r.kind === 'disaster').map((r) => r.text);
+    expect(row(() => false)[0]).toBe('Red alert: tropical cyclone, Philippines and Vietnam');
+    expect(row((s) => s === 'gdacs')[0]).toBe('Tropical cyclone: Philippines and Vietnam');
+    expect(changesOf(WEEK, null, { isWithheld: (s) => s === 'ioda', credit: (id) => id, links: false }).rows.find((r) => r.kind === 'outage')!.text).toBe('Internet outage began in Iraq');
+    // The digest's own env is pure: IODA withheld, dataset sources by their short names, no snapshot read.
+    const src = { fetched: '2026-11-08T23:10:00Z', changed: '2026-11-05T10:00:00Z' };
+    const withData = { ...WEEK, cards: [...WEEK.cards, { kind: 'datasets', src, quiet: false, items: [{ id: 'unhcr', changed: '2026-11-05', to: '2026' }, { id: 'imf-weo', changed: '2026-11-04', to: '2031' }] }] as WeekData['cards'] };
+    const post = digestPost('2026-45', { ...withData, cards: withData.cards.filter((c) => c.kind === 'datasets') }, null);
+    expect(post).toContain('• New data: UNHCR refugee data, data to 2026 (UNHCR)');
+    expect(post).toContain('• New data: IMF World Economic Outlook, data to 2031 (includes projections) (IMF World Economic Outlook)');
+  });
+
   it('sends the digest to the owner with Post, never while on the holding page or before the page is live', async () => {
     repo();
     expect(await digest('2026-45', b, { holding: true })).toBe('holding');
