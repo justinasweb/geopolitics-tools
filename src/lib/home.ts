@@ -130,20 +130,28 @@ export const questionCards = (): QCard[] => [rareEarths(), treasuries(), gasCard
 
 // ---- This week strip ---------------------------------------------------------------------------------------------
 
-/** The strip shows this many of the page's "What changed" rows. */
+/** The strip shows at most this many of the page's "What changed" rows. */
 export const WEEK_STRIP_ROWS = 3;
 
 export interface WeekStripRow { kind: string; label: string; text: string; source: string; date: string; datetime: string; href: string }
 export interface WeekStrip { range: string; href: string; rows: WeekStripRow[]; /** All the page's rows, of which `rows` are the first few. */ total: number }
 
-/** The first rows of /this-week's "What changed" list, as the page words them (a withheld source as the page gives it),
+/** Which rows the strip shows, by their place in the page's list: the first row of each kind, in the page's order, for at most
+ *  WEEK_STRIP_ROWS kinds; with fewer kinds than that, the next rows of the list fill the rest. Still in the page's order. */
+export function stripPicks(kinds: string[], max = WEEK_STRIP_ROWS): number[] {
+  const first = kinds.flatMap((k, i) => (kinds.indexOf(k) === i ? [i] : [])).slice(0, max);
+  const fill = kinds.flatMap((_, i) => (first.includes(i) ? [] : [i])).slice(0, Math.max(0, max - first.length));
+  return [...first, ...fill].sort((a, b) => a - b);
+}
+
+/** The strip's rows from /this-week's "What changed" list, as the page words them (a withheld source as the page gives it),
  *  each linking to its card on the page (or to the page the row names); with no rows the strip says so. Nothing when
  *  /this-week is not live. `page` and `liveRoute` are the week model's and the route registry's, replaceable in tests. */
 export function weekStrip(page: () => Pick<WeekPageModel, 'rangeText' | 'changes'> | null = weekPage, liveRoute: (key: string) => { path: string } | undefined = live): WeekStrip | null {
   const r = liveRoute('week');
   const m = r ? page() : null;
   if (!m || !r) return null;
-  const rows = m.changes.slice(0, WEEK_STRIP_ROWS).map((c): WeekStripRow => ({
+  const rows = stripPicks(m.changes.map((c) => c.kind)).map((i) => m.changes[i]).map((c): WeekStripRow => ({
     kind: c.kind, label: c.label, text: c.text, source: c.source, date: c.date, datetime: c.datetime, href: c.href ?? (c.anchor ? `${r.path}#${c.anchor}` : r.path),
   }));
   return { range: m.rangeText, href: r.path, rows, total: m.changes.length };
