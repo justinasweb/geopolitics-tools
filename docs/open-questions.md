@@ -179,9 +179,11 @@ drops by itself once Ember's own other-fossil share for Costa Rica 2024 is above
   it, and is dated on the day IPC's data changed: IPC's API gives no publication date. The first copies are kept from
   the first data run after merge, so the first week names none.
 
-### This week's shipping card (raised 22 Nov 2026)
+### This week's shipping card (raised 22 Nov 2026; built 19 Dec 2026)
 
-The This week shipping card and its "chokepoints below normal" count were off while PortWatch was imported by hand once a month (D22). Since the IMF's permission of 28 Nov 2026, PortWatch is fetched daily, so that reason is gone, but the card was never built: it needs its headline and rows (which chokepoints are below usual in the week, from the status on the chokepoint pages), its place in the week summary's facts and the digest, and the frozen weeks' copy. PortWatch's counts end some days before each fetch, so the card would name the days it covers, not the week's.
+Built: the shipping card and its rows in "What changed" list the chokepoints at least 10% below their usual level (the chokepoint pages' own status, "disrupted" from 30%), for the 7 days PortWatch's counts last cover. Those counts end some days before each fetch (30 Nov – 6 Dec in the 11 Dec snapshot), so the card and rows name those days, not the week's. The card is kept in frozen weeks (a card of kind shipping: days, chokepoints compared, one row per chokepoint with its crossings, usual level and change); weeks frozen before 19 Dec 2026 have none. The summary facts have the count and, for the eight furthest below, the crossings, usual level and change. Methodology has a paragraph for Justinas to read.
+
+Still open: a chokepoint that stays below usual for months shows on every week's card, because the card reports status, not a new event; a "newly below" rule would need last week's copy. The "chokepoints below normal" count for the homepage strip and the digest is not built. A chokepoint whose last data day differs from the latest is left out.
 
 ### SIPRI reuse terms: ask for written permission? (raised 9 Dec 2026)
 

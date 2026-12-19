@@ -530,3 +530,74 @@ describe('This week earthquakes (USGS)', () => {
     expect(disaster(withQuakes(many)).quakes!.items).toHaveLength(10);
   });
 });
+
+describe('This week shipping card (IMF PortWatch)', () => {
+  const DAY_MS = 864e5;
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+  /** Daily rows for one chokepoint, `n(date)` ships a day. */
+  const rows = (id: string, name: string, from: string, to: string, n: (d: string) => number) => {
+    const out: { attributes: Record<string, unknown> }[] = [];
+    for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += DAY_MS) out.push({ attributes: { date: iso(t), portid: id, portname: name, n_total: n(iso(t)), n_tanker: n(iso(t)), n_container: 0, n_dry_bulk: 0, n_general_cargo: 0, n_roro: 0 } });
+    return out;
+  };
+  const LAST = '2026-10-15'; // PortWatch's counts end a week before the fetch of 22 October
+  const meta = { features: [['c1', 'Strait of Hormuz'], ['c2', 'Suez Canal'], ['c3', 'Kerch Strait']].map(([portid, portname], i) => ({ attributes: { portid, portname, lat: 10 + i, lon: 20 + i } })) };
+  const pw = (over: Record<string, (d: string) => number> = {}) => ({
+    'portwatch/chokepoints.json': meta,
+    'portwatch/chokepoints_daily.json': { features: [
+      ...rows('c1', 'Strait of Hormuz', '2022-10-01', LAST, over.c1 ?? ((d) => (d >= '2026-10-09' ? 20 : 100))),
+      ...rows('c2', 'Suez Canal', '2022-10-01', LAST, over.c2 ?? (() => 50)),
+      ...rows('c3', 'Kerch Strait', '2022-10-01', LAST, over.c3 ?? ((d) => (d >= '2026-10-09' ? (d === '2026-10-10' ? 2 : 0) : 10))),
+    ] },
+  });
+  const withPw = (raw = pw(), over: Partial<WeekInput> = {}) => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, ...raw }), sources: { ...base.sources, portwatch: { fetched: '2026-10-22T05:00:00Z', changed: '2026-10-21T05:00:00Z' } }, ...over }));
+  };
+  const ship = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'shipping') as Extract<(typeof w.cards)[number], { kind: 'shipping' }>;
+
+  it('lists the chokepoints at least 10% below their usual level, furthest first, for the days PortWatch’s counts cover', () => {
+    const c = ship(withPw());
+    expect(c).toMatchObject({ from: '2026-10-09', to: LAST, tracked: 3, quiet: false });
+    expect(c.rows.map((r) => [r.slug, r.status, Math.round(r.change * 100), r.total])).toEqual([['kerch-strait', 'disrupted', -97, 2], ['strait-of-hormuz', 'disrupted', -80, 140]]);
+  });
+
+  it('names those days, not the week’s, in the row, the card and the facts', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withPw(), null);
+    const row = m.changes.find((r) => r.kind === 'shipping' && r.text.startsWith('Strait of Hormuz'))!;
+    expect(row.text).toMatch(/^Strait of Hormuz: 20 crossings a day on 9–15 Oct 2026, 80% below the 2023–25 median\. PortWatch warns/);
+    expect(row).toMatchObject({ source: 'IMF PortWatch', datetime: LAST, anchor: 'wk-shipping' });
+    expect(m.changes.find((r) => r.text.startsWith('Kerch Strait'))!.text).toMatch(/^Kerch Strait: 2 crossings on 9–15 Oct 2026, 97% below/);
+    const card = m.cards.find((c) => c.kind === 'shipping')!;
+    expect(card.headline).toBe('2 of 3 chokepoints with at least 10% fewer crossings than usual');
+    expect(card.period).toBe('9–15 Oct 2026');
+    expect(JSON.stringify(card.body)).toContain('not the week’s days');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const f = weekFacts('2026-43', { ...withPw(), week: '2026-43' }, () => false);
+    expect(f.facts.find((x) => x.id === 'chokepoints-below')).toMatchObject({ value: 2, unit: 'chokepoints', period: LAST });
+    expect(f.facts.find((x) => x.id === 'chokepoint-2-change')).toMatchObject({ value: 80, unit: '% below the usual level' });
+    expect(f.names).toContain('the Strait of Hormuz');
+  });
+
+  it('draws no card and names the source in the No new data line when none is below usual or PortWatch has not changed', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const none = weekPageFor(withPw(pw({ c1: () => 100, c2: () => 50, c3: () => 10 })), null);
+    expect(none.cards.map((c) => c.kind)).not.toContain('shipping');
+    expect(none.quiet.find((q) => q.name === 'IMF PortWatch chokepoints')!.detail).toBe('no chokepoint 10% or more below its usual level, 9–15 Oct 2026');
+    const base = input();
+    const old = weekPageFor(computeWeek(input({ raw: memRaw({ ...files, ...pw() }), sources: { ...base.sources, portwatch: { fetched: '2026-10-22T05:00:00Z', changed: '2026-10-02T05:00:00Z' } } })), null);
+    expect(old.changes.some((r) => r.kind === 'shipping')).toBe(false);
+    expect(old.quiet.find((q) => q.name === 'IMF PortWatch chokepoints')!.detail).toBe('latest counts 9–15 Oct 2026, fetched 22 Oct');
+  });
+
+  it('has no card without PortWatch in the snapshot or when its fetch is over 45 days old; a week frozen without it gives no row or fact', async () => {
+    expect(ship(computeWeek(input()))).toBeUndefined();
+    expect(ship(withPw(pw(), { made: '2026-12-10T06:00:00Z' }))).toBeUndefined();
+    const { summarize } = changesModule;
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = computeWeek(input());
+    expect(w.cards.map((c) => summarize(c).rows.filter((r) => r.kind === 'shipping'))).toEqual(w.cards.map(() => []));
+    expect(weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('chokepoint'))).toBe(false);
+  });
+});

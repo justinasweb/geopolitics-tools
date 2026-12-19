@@ -5,6 +5,7 @@
 // Dates read "21 Oct", times are UTC, and every count gives its period.
 import { PHASE5_NOTE } from './hunger.en.ts';
 import { list } from './pages.en.ts';
+import { changeCell, changeWords, count as crossings, dayRange, ships, yearsText } from './chokepoints.en.ts';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -111,8 +112,10 @@ export const WEEK_TEXT = {
   noChanges: (span: string) => `No source reported a new event or release in ${span === 'this week' ? 'this week' : 'these 7 days'}.`,
   rowGo: 'Details',
   noNewLabel: 'No new data:',
-  quietName: { disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
+  quietName: { shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   quietDetail: {
+    shippingOld: (d: string, days: string) => `latest counts ${days}, fetched ${d}`,
+    shippingNone: (days: string) => `no chokepoint 10% or more below its usual level, ${days}`,
     disasterOld: (d: string) => `no new data since ${d}`,
     disasterNone: (active: number) => `no new orange or red alerts${active ? `; ${n(active)} still active` : ''}`,
     release: (d: string, m: string) => `latest release ${d}, covers ${m}`,
@@ -125,6 +128,15 @@ export const WEEK_TEXT = {
     sanctionsNoBase: 'no earlier copy to compare',
   },
   change: {
+    /** "Strait of Hormuz: 12 crossings a day on 30 Nov – 6 Dec, 74% below the 2023–25 median". */
+    shipping: (name: string, row: { avg7: number; usual: number; change: number; total: number; days: number; years: [number, number] }, days: string) => {
+      const few = row.avg7 < 1 && row.days === 7;
+      const figure = few ? `${crossings(row.total)} ${row.total === 1 ? 'crossing' : 'crossings'}` : `${ships(row.avg7)} crossings a day`;
+      return `${name}: ${figure} on ${days}, ${changeWords(row.change)} the ${yearsText(row.years)} median`;
+    },
+    shippingLinks: { page: 'Chokepoint page', map: 'Chokepoints map' },
+    shippingRows: 5,
+    shippingOverflow: (x: number) => `And ${s(x, 'more chokepoint', 'more chokepoints')} below their usual level`,
     rose: (level: string) => `earlier alert, rose to ${level}`,
     /** "Earthquake M6.2, Japan, depth 35 km": `where` is the country's name, or USGS's own place text at sea. */
     quake: (mag: number, where: string, depth?: number, gdacs?: string) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}${gdacs ? ` (GDACS: ${gdacs} alert)` : ''}`,
@@ -170,6 +182,7 @@ export const WEEK_TEXT = {
   noBaselineTextPast: (d: string) => `Entries added and removed are counted against the lists as they stood on ${d}, the first day of the week. When the week closed, no copy from that day was kept, so none were counted.`,
 
   source: {
+    shipping: 'IMF PortWatch',
     disaster: 'GDACS',
     conflict: (preliminary: boolean) => (preliminary ? 'UCDP GED Candidate' : 'UCDP GED'),
     prices: 'World Bank Pink Sheet',
@@ -183,7 +196,7 @@ export const WEEK_TEXT = {
   since: (d: string, to: string) => `${d} – ${to}`,
 
   go: {
-    disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
+    shipping: 'Open the chokepoints map', disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
   } as Record<string, string>,
 
   // Disasters
@@ -216,6 +229,15 @@ export const WEEK_TEXT = {
   },
   activeNote: (span: string) => `Began before ${span === 'this week' ? 'this week' : 'these 7 days'} and still active (GDACS lists them as current); not counted above.`,
   activeMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
+  // Shipping chokepoints (IMF PortWatch), on the shipping card
+  shippingHead: (below: number, tracked: number) => `${below} of ${tracked} chokepoints with at least 10% fewer crossings than usual`,
+  shippingCols: { name: 'Chokepoint', now: 'Crossings', usual: 'Usual', change: 'Against usual' },
+  shippingCrossings: (avg: number, total: number, few: boolean) => (few ? `${crossings(total)} in 7 days` : `${ships(avg)} a day`),
+  shippingUsual: (usual: number, few: boolean) => (few ? `${crossings(usual * 7)} in 7 days` : `${ships(usual)} a day`),
+  shippingChange: (c: number) => changeCell(c),
+  shippingDays: (from: string, to: string) => dayRange(from, to, { short: true, year: true }),
+  shippingNote: (days: string, fetched: string) => `The 7 days ${days} are the last ones PortWatch had counts for when the site fetched them on ${fetched}: its counts end some days before each fetch, so these are not the week’s days. The usual level is the median for the same week in the three years before. A chokepoint is below it at 10% or more below, and disrupted at 30% or more. Counts are estimates from ship signals.`,
+  shippingMore: (x: number) => `And ${s(x, 'more', 'more')} on the chokepoints map.`,
   // Earthquakes (USGS catalogue, magnitude 5.5 and up), on the disaster card
   quakesHead: (total: number, minMag: number) => `${s(total, 'earthquake', 'earthquakes')} of magnitude ${minMag} or more`,
   quakesLabel: (minMag: number) => `Earthquakes of magnitude ${minMag} or more`,

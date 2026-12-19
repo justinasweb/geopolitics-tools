@@ -16,6 +16,7 @@ import { parseGdacs, parseQuakes, type HazardKind } from '../../adapters/hazards
 import { ged } from '../../adapters/ucdp.ts';
 import { prices } from '../../adapters/prices.ts';
 import { outages } from '../../adapters/digital.ts';
+import { chokepoints as readChokepoints } from '../../adapters/portwatch.ts';
 import { ipc, isPartial, latestOf } from '../../adapters/ipc.ts';
 import { changes, entries, type List, type UsPart } from '../../adapters/sanctions.ts';
 import { addDays, inPeriod, type Period } from './period.ts';
@@ -97,6 +98,17 @@ export interface QuakesPart {
   /** The USGS catalogue's own dates: when the site fetched it and when it last changed. */
   src: SourceInfo;
 }
+/** A chokepoint with at least 10% fewer crossings than usual in the 7 days PortWatch's counts last cover: the same
+ *  status as the chokepoint pages (`status` 'disrupted' from 30% below). `avg7` and `usual` are crossings a day; the
+ *  usual level is the median of the same 7 days in the three years before (`years`). `total`: the 7 days' crossings,
+ *  kept for the pages' wording when under one a day. `name` is PortWatch's own name; the page's address comes from `slug`. */
+export interface ChokepointRow {
+  slug: string; name: string; status: 'below' | 'disrupted'; avg7: number; usual: number; change: number;
+  total: number; days: number; years: [number, number];
+}
+/** PortWatch's counts end some days before each fetch: `from` and `to` are the 7 days they cover, not the week's. `tracked`:
+ *  chokepoints with a usual level to compare with. Weeks frozen before 19 Dec 2026 have no shipping card. */
+export interface ShippingCard extends Base { kind: 'shipping'; from: string; to: string; tracked: number; rows: ChokepointRow[] }
 export interface ConflictCard extends Base {
   kind: 'conflict';
   /** The latest month and the one before (YYYY-MM). */
@@ -139,7 +151,7 @@ export interface SanctionsCard extends Base {
   /** Places named most often in the added entries. */
   places: { place: string; n: number }[];
 }
-export type Card = DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
+export type Card = ShippingCard | DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
 
 export type FeedKind = 'disaster' | 'quake' | 'shipping' | 'conflict' | 'outage' | 'food' | 'sanctions' | 'prices';
 export type FeedItem =
@@ -318,6 +330,21 @@ function quakesOf(input: WeekInput, eqAlerts: Hz[]): QuakesPart | null {
   return { minMag: big.length >= QUAKES_FEW ? QUAKE_MIN : QUAKE_FALLBACK, total: picked.length, items, src };
 }
 
+export function shippingCard(input: WeekInput): { card: ShippingCard; feed: FeedItem[] } | null {
+  const src = info(input, CARD_SOURCES.shipping);
+  const all = src && attempt(() => cached(input.raw, 'portwatch', readChokepoints));
+  // The pages' own rule: counts fetched over 45 days ago do not say what "the last 7 days" means.
+  if (!src || !all?.length || (Date.parse(input.made) - Date.parse(src.fetched)) / 3_600_000 > 45 * 24) return null;
+  const to = all.map((c) => c.lastDate).filter((d): d is string => !!d).sort().at(-1);
+  const here = all.filter((c) => c.lastDate === to && c.week && c.avg7 !== null);
+  if (!to || !here.length) return null;
+  const quiet = quietOf(src, input.period);
+  const compared = here.filter((c) => c.change !== null && c.baseYears);
+  const rows = quiet ? [] : compared.filter((c) => c.status === 'below' || c.status === 'disrupted').sort((a, b) => a.change! - b.change! || a.name.localeCompare(b.name, 'en'))
+    .map((c): ChokepointRow => ({ slug: c.slug, name: c.name, status: c.status as 'below' | 'disrupted', avg7: c.avg7!, usual: c.baseline!, change: c.change!, total: c.week!.total, days: c.week!.days, years: c.baseYears! }));
+  return { card: { kind: 'shipping', src, quiet, from: here.map((c) => c.week!.from).sort()[0], to, tracked: compared.length, rows }, feed: [] };
+}
+
 export function conflictCard(input: WeekInput): { card: ConflictCard; feed: FeedItem[] } | null {
   const src = info(input, CARD_SOURCES.conflict);
   const events = src && attempt(() => cached(input.raw, 'ged', ged));
@@ -420,7 +447,7 @@ export function sanctionsCard(input: WeekInput): { card: SanctionsCard; feed: Fe
   };
 }
 
-const BUILDERS = { disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
+const BUILDERS = { shipping: shippingCard, disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
 
 /** A feed kind's place in the card order (an earthquake sits with the disasters). */
 export const feedOrder = (kind: string) => CARD_ORDER.indexOf((kind === 'quake' ? 'disaster' : kind) as CardKind);

@@ -14,14 +14,17 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type QuakesPart, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, type AlertItem, type Card, type QuakesPart, type ShippingCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
+import { wholePercent } from '../../adapters/portwatch.ts';
+import { yearsText } from '../../i18n/chokepoints.en.ts';
 import type { Fact, FactsFile } from './facts.ts';
 import { withheld } from '../../data/licences.ts';
 
 /** Where each source's data can be checked. */
 export const WEEK_LINKS: Record<string, string> = {
   disaster: 'https://www.gdacs.org/',
+  shipping: 'https://portwatch.imf.org/',
   quakes: 'https://earthquake.usgs.gov/earthquakes/map/',
   conflict: 'https://ucdp.uu.se/downloads/',
   prices: 'https://www.worldbank.org/en/research/commodity-markets',
@@ -35,7 +38,7 @@ export const WEEK_LINKS: Record<string, string> = {
 const LIST_PLACE: Record<string, string | undefined> = { US: 'USA', UK: 'GBR' };
 /** Names the summary may use that the checker would otherwise read as a figure or a country ("Thai 5%", "US hard red
  *  winter"): the sources, the lists and the price series. */
-const NAMES = ['GDACS', 'USGS', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
+const NAMES = ['GDACS', 'USGS', 'PortWatch', 'IMF PortWatch', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
 /** At most this many alerts and outages are listed one by one; the counts cover them all. */
 export const WEEK_ITEMS = 8;
 
@@ -77,9 +80,30 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
   for (const c of w.cards) if (hasFigures(c)) facts.push(...cardFacts(c, from, out));
   return {
     id: `week:${id}`, kind: 'week', subject: `week ${n} of ${year} (${long(from)} to ${long(to)})`,
-    countries: [], names: NAMES,
+    countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : []))],
     generated: `scripts/week.ts, from the frozen week ${id} (data/raw/weeks/${id}.json, made ${w.made})`, facts,
   };
+}
+
+/** Chokepoints below their usual level in the days PortWatch's counts cover (not the week's): each one's crossings, usual
+ *  level and the change, a fact apiece so a draft can state them. The count says how many of how many. */
+function shippingFacts(c: ShippingCard): Fact[] {
+  const days = W.shippingDays(c.from, c.to);
+  const src = { source: 'IMF PortWatch', link: WEEK_LINKS.shipping, date: c.src.changed.slice(0, 10) };
+  const out: Fact[] = [{
+    id: 'chokepoints-below', statement: `IMF PortWatch counted ${c.rows.length} of its ${c.tracked} chokepoints with at least 10% fewer crossings than usual on ${days}, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.`,
+    value: c.rows.length, unit: 'chokepoints', period: c.to, ...src,
+  }];
+  for (const [i, r] of c.rows.slice(0, WEEK_ITEMS).entries()) {
+    const few = r.avg7 < 1 && r.days === 7;
+    const the = `the ${r.name}`;
+    out.push(
+      { id: `chokepoint-${i + 1}`, statement: `${few ? `${r.total} crossings in the 7 days` : `${r2(r.avg7)} crossings a day`} at ${the} on ${days}.`, value: few ? r.total : r2(r.avg7), unit: few ? 'crossings in 7 days' : 'crossings a day', period: c.to, ...src },
+      { id: `chokepoint-${i + 1}-usual`, statement: `The usual level at ${the}, the median for the same week in ${yearsText(r.years)}, is ${few ? `${r2(r.usual * 7)} crossings in 7 days` : `${r2(r.usual)} crossings a day`}.`, value: few ? r2(r.usual * 7) : r2(r.usual), unit: few ? 'crossings in 7 days' : 'crossings a day', period: c.to, ...src },
+      { id: `chokepoint-${i + 1}-change`, statement: `Crossings at ${the} on ${days} were ${Math.abs(wholePercent(r.change))}% below the usual level.`, value: Math.abs(wholePercent(r.change)), unit: '% below the usual level', unitAliases: ['% below'], period: c.to, ...src },
+    );
+  }
+  return out;
 }
 
 /** The week's earthquakes from the USGS catalogue: the count, then each one's magnitude and its depth. */
@@ -102,6 +126,7 @@ function quakeFacts(q: QuakesPart): Fact[] {
 function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => boolean): Fact[] {
   const date = c.src.changed.slice(0, 10);
   switch (c.kind) {
+    case 'shipping': return shippingFacts(c);
     case 'disaster': {
       const src = { source: 'GDACS', link: WEEK_LINKS.disaster, date };
       if (isWithheld('gdacs')) {

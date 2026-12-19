@@ -21,6 +21,7 @@ import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigu
 import { isWeekId, lastClosedWeek, rollingWeek, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
+import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
 import { anchorOf, foodPlace, MAPS, nameOf, gdacsReport, quakeWhere, summarize, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
@@ -85,7 +86,7 @@ export function weekSummary(id: string): Summary | null {
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
 /** The order of the "What changed" list. */
-const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'sanctions', 'prices'];
+const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'sanctions', 'prices'];
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
@@ -194,6 +195,21 @@ function cardView(c: Card, w: WeekData): CardView {
   };
   if ((c.kind === 'disaster' || c.kind === 'outage') && briefKind(c.kind)) return briefView(c, base, span, periodText);
   switch (c.kind) {
+    case 'shipping': {
+      const days = W.shippingDays(c.from, c.to);
+      const few = (r: (typeof c.rows)[number]) => r.avg7 < 1 && r.days === 7;
+      return {
+        ...base, headline: W.shippingHead(c.rows.length, c.tracked), source: W.source.shipping, period: days,
+        body: {
+          type: 'table', cols: [{ text: W.shippingCols.name }, { text: W.shippingCols.change, num: true }, { text: W.shippingCols.now, num: true }, { text: W.shippingCols.usual, num: true }],
+          rows: c.rows.map((r) => ({
+            head: r.name, ...(CHOKEPOINT_NOTES.find((n) => n.slug === r.slug) ? { sub: CHOKEPOINT_NOTES.find((n) => n.slug === r.slug)!.short } : {}),
+            cells: [{ text: W.shippingChange(r.change), num: true }, { text: W.shippingCrossings(r.avg7, r.total, few(r)), num: true }, { text: W.shippingUsual(r.usual, few(r)), num: true }],
+          })),
+          notes: [W.shippingNote(days, day(c.src.fetched, { year: true }))],
+        },
+      };
+    }
     case 'disaster': {
       const red = c.alerts.filter((a) => a.level === 'red').length;
       const shown = c.alerts.slice(0, 7);

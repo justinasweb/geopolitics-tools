@@ -3,8 +3,9 @@
 // card with none, the item of the "No new data" line. A card with no row is not drawn. Works on frozen weeks too: a
 // field an older week lacks leaves its row out, never a 0.
 import { isWithheld } from './data.ts';
+import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
 import { place } from './places.ts';
-import { viewHref } from './routes.ts';
+import { live, viewHref } from './routes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month } from '../i18n/week.en.ts';
 import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake } from './week/model.ts';
@@ -14,9 +15,10 @@ export const nameOf = (id: string) => place(id)?.name ?? id;
 export const foodPlace = (a: { place: string; area?: string }) => (a.area ? `${nameOf(a.place)} (${HUNGER_TEXT.only(a.area)})` : nameOf(a.place));
 
 /** Where each card's "Open the … map" goes, when that page is live. */
-export const MAPS: Record<string, string> = { disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
+export const MAPS: Record<string, string> = { shipping: 'chokepoints', disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
 /** A source's own page, for the kinds with no map of ours (or whose map is not built while the licence is withheld). */
 const SOURCE_PAGE: Record<string, string> = {
+  shipping: 'https://portwatch.imf.org/',
   disaster: 'https://www.gdacs.org/', outage: 'https://ioda.inetintel.cc.gatech.edu/', prices: 'https://www.worldbank.org/en/research/commodity-markets',
   conflict: 'https://ucdp.uu.se/', food: 'https://www.ipcinfo.org/', sanctions: 'https://www.trade.gov/consolidated-screening-list',
 };
@@ -61,6 +63,19 @@ export function summarize(c: Card): Summary {
   const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: mapOrSource(c.kind) } });
   const changed = c.src.changed;
   switch (c.kind) {
+    case 'shipping': {
+      const days = W.shippingDays(c.from, c.to);
+      if (c.quiet) return quiet(W.quietDetail.shippingOld(day(c.src.fetched), days));
+      if (!c.rows?.length) return quiet(W.quietDetail.shippingNone(days));
+      const map = viewHref(MAPS.shipping);
+      const K = W.change.shippingRows;
+      const rows: ChangeRow[] = c.rows.slice(0, K).map((r) => {
+        const page = live(`view:chokepoints:${r.slug}`)?.path;
+        return { ...row(c.to, `${W.change.shipping(r.name, r, W.shippingDays(c.from, c.to))}${CHOKEPOINT_NOTES.find((n) => n.slug === r.slug) ? `. ${CHOKEPOINT_NOTES.find((n) => n.slug === r.slug)!.short}` : ''}`, W.source.shipping), links: [...(page ? [{ text: W.change.shippingLinks.page, href: page }] : []), ...(map ? [{ text: W.change.shippingLinks.map, href: map }] : [])] };
+      });
+      if (c.rows.length > K) rows.push(row(c.to, W.change.shippingOverflow(c.rows.length - K), W.source.shipping));
+      return { rows, quiet: null };
+    }
     case 'disaster': {
       const withheld = briefKind('disaster');
       const K = W.change.alertRows;
