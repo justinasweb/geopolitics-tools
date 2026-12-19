@@ -14,7 +14,7 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type QuakesPart, type AiCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, type AlertItem, type Card, type QuakesPart, type AiCard, type DatasetsCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
 import { wholePercent } from '../../adapters/portwatch.ts';
 import { yearsText } from '../../i18n/chokepoints.en.ts';
@@ -27,6 +27,8 @@ export const WEEK_LINKS: Record<string, string> = {
   shipping: 'https://portwatch.imf.org/',
   space: 'https://celestrak.org/satcat/search.php',
   ai: 'https://epoch.ai/data/ai-models',
+  'data-unhcr': 'https://www.unhcr.org/refugee-statistics/', 'data-faostat': 'https://www.fao.org/faostat/', 'data-treasury': 'https://ticdata.treasury.gov/', 'data-imf-weo': 'https://www.imf.org/en/Publications/WEO',
+  'data-worldbank': 'https://data.worldbank.org/', 'data-owid': 'https://ourworldindata.org/co2-and-greenhouse-gas-emissions',
   quakes: 'https://earthquake.usgs.gov/earthquakes/map/',
   conflict: 'https://ucdp.uu.se/downloads/',
   prices: 'https://www.worldbank.org/en/research/commodity-markets',
@@ -79,12 +81,21 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
     id: 'week', statement: `This summary covers ISO week ${n} of ${year}, from ${long(from)} to ${long(to)}.`,
     value: n, unit: 'week', source: 'geopolitics.tools, This week', link: `https://geopolitics.tools/this-week/${id}`, date: w.made.slice(0, 10),
   }];
-  for (const c of w.cards) if (hasFigures(c)) facts.push(...cardFacts(c, from, out));
+  for (const c of w.cards) if (hasFigures(c) || c.kind === 'datasets') facts.push(...cardFacts(c, from, out));
   return {
     id: `week:${id}`, kind: 'week', subject: `week ${n} of ${year} (${long(from)} to ${long(to)})`,
     countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : []))],
     generated: `scripts/week.ts, from the frozen week ${id} (data/raw/weeks/${id}.json, made ${w.made})`, facts,
   };
+}
+
+/** Slower sources whose files changed in the week: the dataset, the day its file changed and the latest period it covers. A change
+ *  can revise earlier figures as well as add new ones, so a statement says "new data", never what changed in it. */
+function datasetFacts(c: DatasetsCard): Fact[] {
+  return c.items.map((i) => ({
+    id: `data-${i.id}`, source: W.datasetName[i.id] ?? i.id, link: WEEK_LINKS[`data-${i.id}`] ?? 'https://geopolitics.tools/sources', date: i.changed, period: i.to,
+    statement: `${W.datasetName[i.id] ?? i.id} had new data in the week: its files changed on ${long(i.changed)}${i.to ? `, and its latest period is ${/^\d{4}-\d\d$/.test(i.to) ? monthLong(i.to) : i.to}` : ''}.`,
+  }));
 }
 
 /** Notable AI models published in the week, from Epoch AI's list: the count and each model's organisation and country. */
@@ -168,6 +179,7 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
     case 'shipping': return shippingFacts(c);
     case 'space': return spaceFacts(c);
     case 'ai': return aiFacts(c);
+    case 'datasets': return datasetFacts(c);
     case 'disaster': {
       const src = { source: 'GDACS', link: WEEK_LINKS.disaster, date };
       if (isWithheld('gdacs')) {

@@ -913,3 +913,50 @@ describe('This week notable AI models (Epoch AI)', () => {
     expect(weekFacts('2026-43', { ...plain, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('ai-'))).toBe(false);
   });
 });
+
+describe('This week new data (the slower sources)', () => {
+  const day = (changed: string, to?: string) => ({ fetched: '2026-10-22T05:00:00Z', changed: `${changed}T05:00:00Z`, ...(to ? { dataTo: to } : {}) });
+  const withData = (extra: Record<string, ReturnType<typeof day>>) => computeWeek(input({ sources: { ...input().sources, ...extra } }));
+
+  it('has an item for each slower source whose files changed in the period, with the day they changed and the period they cover; no card', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = withData({ unhcr: day('2026-10-20', '2026'), 'imf-weo': day('2026-10-18', '2031'), treasury: day('2026-10-19', '2026-08'), faostat: day('2026-10-02', '2024'), owid: day('2026-10-22', '2025') });
+    const c = w.cards.find((x) => x.kind === 'datasets') as Extract<(typeof w.cards)[number], { kind: 'datasets' }>;
+    // FAOSTAT changed on 2 October, before the period (16–22 October): not new in it.
+    expect(c.items).toEqual([{ id: 'owid', changed: '2026-10-22', to: '2025' }, { id: 'unhcr', changed: '2026-10-20', to: '2026' }, { id: 'treasury', changed: '2026-10-19', to: '2026-08' }, { id: 'imf-weo', changed: '2026-10-18', to: '2031' }]);
+    const m = weekPageFor(w, null, null);
+    expect(m.cards.map((x) => x.kind)).not.toContain('datasets');
+    const rows = m.changes.filter((r) => r.kind === 'datasets');
+    expect(rows.map((r) => r.text)).toEqual([
+      'New data: Our World in Data CO2 data, data to 2025', 'New data: UNHCR refugee data, data to 2026',
+      'New data: US Treasury holdings of US securities (TIC), data to Aug 2026', 'New data: IMF World Economic Outlook, data to 2031',
+    ]);
+    // The day the source's files changed, not the day the site fetched them (22 Oct).
+    expect(rows.map((r) => r.date)).toEqual(['22 Oct', '20 Oct', '19 Oct', '18 Oct']);
+    expect(rows[1]).toMatchObject({ source: 'UNHCR', anchor: undefined, go: 'See where it is used' });
+    expect(rows[1].href).toMatch(/^\//);
+  });
+
+  it('has none when no slower source changed in the period, or when the week predates the field; a week frozen without it gives no row or fact', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const none = withData({ unhcr: day('2026-10-01', '2026') });
+    expect(none.cards.map((x) => x.kind)).not.toContain('datasets');
+    expect(weekPageFor(none, null, null).changes.some((r) => r.kind === 'datasets')).toBe(false);
+    const w = withData({ unhcr: day('2026-10-20', '2026') });
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('data-'));
+    expect(f).toHaveLength(1);
+    expect(f[0].statement).toBe('UNHCR refugee data had new data in the week: its files changed on 20 October 2026, and its latest period is 2026.');
+    const frozen = { ...w, cards: w.cards.filter((x) => x.kind !== 'datasets') };
+    expect(weekFacts('2026-43', { ...frozen, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('data-'))).toBe(false);
+    expect(hasFigures(w.cards.find((x) => x.kind === 'datasets')!)).toBe(false);
+  });
+
+  it('keeps at most five rows and says how many datasets more', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = withData(Object.fromEntries(['unhcr', 'faostat', 'treasury', 'imf-weo', 'worldbank', 'owid'].map((id, i) => [id, day(`2026-10-${17 + i}`, '2025')])));
+    const rows = weekPageFor(w, null, null).changes.filter((r) => r.kind === 'datasets');
+    expect(rows).toHaveLength(6);
+    expect(rows.at(-1)!.text).toBe('And 1 more dataset with new data');
+  });
+});

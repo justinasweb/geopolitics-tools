@@ -31,7 +31,7 @@ import type { Status } from './tags.ts';
 const weeksDir = () => join(process.env.GT_DATA_DIR ?? join(process.cwd(), 'data/raw'), 'weeks');
 const readJson = <T>(p: string): T | null => (existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : null);
 
-const snapshotSources = () => Object.fromEntries(Object.entries(data().snapshot.sources).map(([k, s]) => [k, { fetched: s.fetched, changed: s.changed }]));
+const snapshotSources = () => Object.fromEntries(Object.entries(data().snapshot.sources).map(([k, s]) => [k, { fetched: s.fetched, changed: s.changed, dataTo: s.dataTo }]));
 
 let liveCache: WeekData | null | undefined;
 /** The live page's period: the last 7 days, to the snapshot's day. Null when no source on the page is in the snapshot. */
@@ -86,13 +86,14 @@ export function weekSummary(id: string): Summary | null {
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
 /** The order of the "What changed" list. */
-const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'ai', 'sanctions', 'prices'];
+const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'ai', 'sanctions', 'prices', 'datasets'];
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
 
 /** Each kind's shape glyph and categorical colour (the design's), so a kind never relies on colour alone. */
 export const GLYPHS: Record<string, { cat: number; svg: string }> = {
+  datasets: { cat: 8, svg: '<path d="M1 3h10M1 6h10M1 9h10" fill="none" stroke="currentColor" stroke-width="2"/>' },
   ai: { cat: 7, svg: '<path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/>' },
   space: { cat: 7, svg: '<path d="M6 .8l1.5 3.5 3.7.3-2.8 2.4.9 3.7L6 8.8 2.7 10.7l.9-3.7L.8 4.6l3.7-.3z"/>' },
   shipping: { cat: 1, svg: '<path d="M6 .8 11.2 6 6 11.2.8 6z"/>' },
@@ -197,6 +198,7 @@ function cardView(c: Card, w: WeekData): CardView {
   };
   if ((c.kind === 'disaster' || c.kind === 'outage') && briefKind(c.kind)) return briefView(c, base, span, periodText);
   switch (c.kind) {
+    case 'datasets': throw new Error('New data is a row in What changed, with no card');
     case 'ai': {
       return {
         ...base, headline: W.aiHead(c.total, c.basis === 'added'), source: W.source.ai, period: periodText,

@@ -95,6 +95,8 @@ A chokepoint's **usual** traffic is the same week in the three years before: for
 
 **Notable AI models.** The models are those on Epoch AI's list of notable models now that were not on it on the period's first day, matched by model name and organisation, whatever their publication date: we keep a copy of the list each day, and a model Epoch adds some time after it is published is counted in the week it appears. Each has the organisation and the country Epoch gives for it; where Epoch names several countries, all are shown, and where it names none, none is. The row and card give the publication dates. Where no copy from the period's first day was kept, they count the models with a publication date in the period and say so, which can miss models Epoch adds late. A closed week keeps the list as it stood when the week closed. A model's place on the list is Epoch's judgement of its notability, not ours, and the list is not a ranking.
 
+**New data.** The slower sources (UNHCR, FAOSTAT, US Treasury TIC, the IMF World Economic Outlook, World Bank indicators and Our World in Data's CO2 data) have one row each, "New data: the dataset, data to 2026", when the source's files changed during the period. The date is the day we first saw a copy different from the one before, not the day we fetched it, and "data to" is the latest period the data covers. A change can add a new period or revise earlier figures; the row says only that there is new data. The row links to the page that uses it, and these sources have no card.
+
 ## Critical minerals
 
 The set is eight selected minerals and mineral groups from the EU and US critical lists, not every mineral on them.

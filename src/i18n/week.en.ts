@@ -146,7 +146,7 @@ export const WEEK_TEXT = {
   noChanges: (span: string) => `No source reported a new event or release in ${span === 'this week' ? 'this week' : 'these 7 days'}.`,
   rowGo: 'Details',
   noNewLabel: 'No new data:',
-  quietName: { ai: 'Epoch AI notable models', space: 'CelesTrak satellite launches', shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
+  quietName: { datasets: 'Datasets', ai: 'Epoch AI notable models', space: 'CelesTrak satellite launches', shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   quietDetail: {
     aiOld: (d: string) => `no new data since ${d}`,
     aiNone: (asOf: string, added: boolean) => `${added ? 'no model added to its list' : 'no model published'} in the period; newest in its list ${asOf}`,
@@ -165,7 +165,15 @@ export const WEEK_TEXT = {
     sanctionsNone: 'no entries added or removed',
     sanctionsNoBase: 'no earlier copy to compare',
   },
+  /** The slower sources whose files changed in the period: the dataset as the site names it, and where it is used. */
+  datasetName: { unhcr: 'UNHCR refugee data', faostat: 'FAOSTAT food and agriculture data', treasury: 'US Treasury holdings of US securities (TIC)', 'imf-weo': 'IMF World Economic Outlook', worldbank: 'World Bank indicators', owid: 'Our World in Data CO2 data' } as Record<string, string>,
   change: {
+    /** "New data: IMF World Economic Outlook, data to 2031" (a month as "Sep 2026"). */
+    dataset: (name: string, to?: string) => `New data: ${name}${to ? `, data to ${/^\d{4}-\d\d$/.test(to) ? month(to) : to}` : ''}`,
+    datasetOverflow: (x: number) => `And ${s(x, 'more dataset', 'more datasets')} with new data`,
+    datasetGo: 'See where it is used',
+    /** At most this many dataset rows before "And N more datasets with new data". */
+    datasetRows: 5,
     /** Added to Epoch's list in the period: "Added to Epoch’s list: Gemini 4 Carbon, Google DeepMind, United States; published 10 Nov". Without the period's first-day copy: "Notable AI model: …" (published in the period). */
     ai: (name: string, org: string, places: string[], published: string, added: boolean) =>
       added ? `Added to Epoch’s list: ${[name, org, places.length ? list(places) : ''].filter(Boolean).join(', ')}; published ${published}` : `Notable AI model: ${[name, org, places.length ? list(places) : ''].filter(Boolean).join(', ')}`,
@@ -226,7 +234,7 @@ export const WEEK_TEXT = {
     food: (x: number) => `${x === 1 ? 'country' : 'countries'} with people in catastrophic hunger (IPC Phase 5)`,
   },
 
-  kind: { ai: 'AI model', space: 'Satellite launches', shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
+  kind: { datasets: 'Dataset', ai: 'AI model', space: 'Satellite launches', shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
   /** The card's title when it shows the no-new-data state. */
   quietTitle: { shipping: 'Shipping', disaster: 'Disaster alerts', conflict: 'Conflict', prices: 'Commodity prices', food: 'Food crises', outage: 'Internet outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   noNewData: (d: string) => `No new data since ${d}`,

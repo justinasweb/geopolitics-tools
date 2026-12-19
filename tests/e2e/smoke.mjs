@@ -135,7 +135,8 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     check(rows > 0 || (await page.locator('.gt-changes__none').count()) === 1, `${name}: /this-week lists its changes or says there were none`);
     check((await page.locator('.gt-card--empty').count()) === 0, `${name}: /this-week draws no no-new-data cards`);
     const links = await page.locator('.gt-changes__go').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
-    for (const h of new Set(links)) check((await page.locator(h).count()) === 1, `${name}: the row link ${h} lands on a card`);
+    // A row links to its card (#wk-…); a new-data row links to the page that uses the data.
+    for (const h of new Set(links.filter((l) => l?.startsWith('#')))) check((await page.locator(h).count()) === 1, `${name}: the row link ${h} lands on a card`);
     check(await page.evaluate(() => [...document.querySelectorAll('.gt-changes__row, .gt-changes__kind')].every((e) => e.getBoundingClientRect().right <= window.innerWidth)), `${name}: What changed rows fit the screen`);
   }
   // China's "Member of" line links its groupings and wraps inside the page, never wider than its box.

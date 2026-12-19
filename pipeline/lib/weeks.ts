@@ -19,7 +19,7 @@ import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rawDir } from '../../src/adapters/core.ts';
-import { computeWeek, CARD_SOURCES, EXTRA_SOURCES, type WeekData } from '../../src/lib/week/model.ts';
+import { computeWeek, CARD_SOURCES, DATASET_IDS, EXTRA_SOURCES, type WeekData } from '../../src/lib/week/model.ts';
 import { addDays, lastClosedWeek, weekRange } from '../../src/lib/week/period.ts';
 import { loadState, unpackSources } from './runner.ts';
 import type { State } from './state.ts';
@@ -81,14 +81,19 @@ export async function freezeWeek(stores: Stores, state: State, ledger: Ledger, i
   const dir = mkdtempSync(join(tmpdir(), `gt-week-${id}-`));
   try {
     const sources: Record<string, Record<string, Rec>> = {};
-    const info: Record<string, { fetched: string; changed?: string }> = {};
+    const info: Record<string, { fetched: string; changed?: string; dataTo?: string }> = {};
     for (const ids of [...Object.values(CARD_SOURCES), EXTRA_SOURCES]) {
       for (const s of ids) {
         const st = state.sources[s];
         if (!st?.lastSuccess || !Object.keys(st.files ?? {}).length) continue;
         sources[s] = Object.fromEntries(Object.entries(st.files).map(([n, f]) => [n, { key: f.key, sha256: f.sha256 }]));
-        info[s] = { fetched: st.lastSuccess, changed: st.lastChange };
+        info[s] = { fetched: st.lastSuccess, changed: st.lastChange, ...(st.dataTo ? { dataTo: st.dataTo } : {}) };
       }
+    }
+    // The slower sources' release days and periods, for "New data": their dates only, no files.
+    for (const s of DATASET_IDS) {
+      const st = state.sources[s];
+      if (st?.lastSuccess) info[s] = { fetched: st.lastSuccess, changed: st.lastChange, ...(st.dataTo ? { dataTo: st.dataTo } : {}) };
     }
     await unpack(stores, sources, join(dir, 'now'));
     // Only the week's own Monday: a later copy would make the counts cover fewer days than the week.

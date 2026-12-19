@@ -5,7 +5,8 @@
 import { isWithheld } from './data.ts';
 import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
 import { place } from './places.ts';
-import { live, viewHref } from './routes.ts';
+import { live, paths, routes, viewHref } from './routes.ts';
+import { creditName } from './data.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, range } from '../i18n/week.en.ts';
 import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake, type ShippingCard } from './week/model.ts';
@@ -34,8 +35,10 @@ export interface ChangeRow {
   source: string;
   date: string;
   datetime: string;
-  /** The card below that has the detail. */
-  anchor: string;
+  /** The card below that has the detail; a row with no card (new data) links to `href` instead. */
+  anchor?: string;
+  href?: string;
+  go?: string;
   tags: ('preliminary')[];
   /** Newly below or disrupted since the previous week's shipping card (tag "New"). */
   fresh?: boolean;
@@ -57,6 +60,13 @@ export const usgsEvent = (id: string) => `https://earthquake.usgs.gov/earthquake
 /** An earthquake's place: its country, or USGS's own text at sea ("western Indian-Antarctic Ridge"). */
 export const quakeWhere = (q: Quake) => (q.place ? nameOf(q.place) : q.name);
 
+/** The page that shows each slower source's data. */
+const DATASET_PAGE: Record<string, () => string | undefined> = {
+  unhcr: () => viewHref('refugees'), faostat: () => viewHref('food'), owid: () => viewHref('emissions'),
+  'imf-weo': () => pageAt('/indicators/government-debt'), worldbank: () => pageAt('/indicators'), treasury: () => paths.countries(),
+};
+const pageAt = (path: string) => routes().find((r) => r.live && r.path === path)?.path;
+
 export const anchorOf = (kind: string) => `wk-${kind}`;
 
 /** The first few names, as the row's list does: "A, B, C" (`list` does the "and" in the words file). */
@@ -65,11 +75,20 @@ const first = (names: string[]) => names.slice(0, W.change.places);
 /** `previous`: the previous frozen week's shipping card, when there is one with figures (a quiet card has none). */
 export function summarize(c: Card, previous?: ShippingCard | null): Summary {
   const row = (date: string, text: string, source: string, tags: ChangeRow['tags'] = []): ChangeRow => ({
-    kind: c.kind, label: W.kind[c.kind], text, source, date: day(date), datetime: date.slice(0, 10), anchor: anchorOf(c.kind), tags,
+    kind: c.kind, label: W.kind[c.kind], text, source, date: day(date), datetime: date.slice(0, 10), anchor: c.kind === 'datasets' ? undefined : anchorOf(c.kind), tags,
   });
   const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: mapOrSource(c.kind) } });
   const changed = c.src.changed;
   switch (c.kind) {
+    case 'datasets': {
+      const K = W.change.datasetRows;
+      const rows: ChangeRow[] = c.items.slice(0, K).map((i) => {
+        const href = DATASET_PAGE[i.id]?.();
+        return { ...row(i.changed, W.change.dataset(W.datasetName[i.id] ?? i.id, i.to), creditName(i.id)), ...(href ? { href, go: W.change.datasetGo } : {}) };
+      });
+      if (c.items.length > K) rows.push(row(c.src.changed, W.change.datasetOverflow(c.items.length - K), W.kind.datasets));
+      return { rows, quiet: null };
+    }
     case 'ai': {
       if (c.quiet) return quiet(W.quietDetail.aiOld(day(changed)));
       const added = c.basis === 'added';
