@@ -6,7 +6,7 @@ import type { FetchResult } from '../../../pipeline/lib/source.ts';
 import celestrak, { COLUMNS as SATCAT_COLUMNS } from '../../../pipeline/sources/celestrak.ts';
 import csl from '../../../pipeline/sources/csl.ts';
 import epoch from '../../../pipeline/sources/epoch.ts';
-import euSanctions, { DEFAULT_URL as EU_URL, COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/sources/eu-sanctions.ts';
+import euSanctions, { DEFAULT_URL as EU_URL, unavailable, COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/sources/eu-sanctions.ts';
 import gdacs from '../../../pipeline/sources/gdacs.ts';
 import { SOURCES } from '../../../pipeline/sources/index.ts';
 import ioda, { LIMIT } from '../../../pipeline/sources/ioda.ts';
@@ -268,11 +268,16 @@ describe('eu-sanctions', () => {
     expect(own).toEqual(['https://mirror.example/fsf.csv?token=abc']);
   });
 
-  it('says it is EU Login when the Commission answers 401 or with a login page, instead of a format error', async () => {
-    const refused = [/fsf/, () => new Response('Unauthorized', { status: 401 })] as const;
-    await expect(euSanctions.fetch(ctxFor(fakeHttp([[refused[0], refused[1]]])))).rejects.toThrow(/HTTP 401.*EU Login session; set EU_FSF_URL/);
+  it('says the download is unavailable, with the HTTP code, when the Commission answers 401 or with a login page, and keeps the last good copy', async () => {
+    const outage = (code: number | string) => `EU FSF download unavailable (HTTP ${code} / login or sorry page); last good copy kept, may be an outage on the Commission’s side`;
+    expect(unavailable(401)).toBe(outage(401));
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => new Response('Unauthorized', { status: 401 })]])))).rejects.toThrow(outage(401));
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => new Response('Forbidden', { status: 403 })]])))).rejects.toThrow(outage(403));
+    // A login page answered with 200 where the CSV should be: the same outage, not a format error.
     const login = '<!DOCTYPE html>\n<html lang="en"><head><meta name="Title" content="EU Login" /></head></html>';
-    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => login]])))).rejects.toThrow(/web page \(EU Login\), not the CSV/);
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => login]])))).rejects.toThrow(outage(200));
+    // Other errors (a 5xx, a timeout) keep their own message.
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => new Response('down', { status: 404 })]])))).rejects.not.toThrow(/last good copy kept/);
   });
 });
 
