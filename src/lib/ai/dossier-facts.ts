@@ -7,7 +7,7 @@ import { INDICATOR_TEXT } from '../../i18n/en.ts';
 import { NUCLEAR_TEXT } from '../../i18n/nuclear.en.ts';
 import { RESOURCE_TEXT, inSentence, mineralName, onSupply, possessive } from '../../i18n/pages.en.ts';
 import { countryModel, DOSSIERS, type Figure } from '../country.ts';
-import { depStatus } from '../dependence.ts';
+import { depStatus, type DepRow } from '../dependence.ts';
 import { dossierFor } from '../dossier.ts';
 import { data, licenceOf, refreshed, sourceName } from '../data.ts';
 import { place } from '../places.ts';
@@ -72,6 +72,27 @@ function figureFact(f: Figure, placeId: string, id = f.id): Fact[] {
   return out;
 }
 
+/**
+ * The main supplier's share, and, when the flows behind it cover only part of the country's net imports (`partial`), that
+ * coverage as a fact of its own: the supplier's statement then carries one number, its share, and the coverage is
+ * `main-supplier-<resource>-coverage`, in %, with the same source, period and date.
+ */
+export function mainSupplierFacts(r: DepRow, c: { of: string; noun: string; id: string; base: Omit<Fact, 'id' | 'statement'> }): Fact[] {
+  const main = r.main ?? r.top;
+  if (!main || !place(main.id)) return [];
+  const { of, noun, id, base } = c;
+  const imports = RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`;
+  const out: Fact[] = [{
+    id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the ${r.resource === 'arms' ? 'largest named supplier' : 'main supplier'} of ${possessive(of)} ${imports}${r.coverage ? ', as a share of the flows covered' : ''}.`,
+    value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id],
+  }];
+  if (r.coverage?.band === 'partial') {
+    const covered = Math.round((r.coverage.share ?? 0) * 100);
+    out.push({ id: `main-supplier-${r.resource}-coverage`, statement: `The flows covered, behind the main supplier’s share of ${possessive(of)} ${imports}, are ${covered}% of its net imports.`, value: covered, unit: '%', share: true, unitAliases: [`${noun} imports`, 'net imports'], ...base });
+  }
+  return out;
+}
+
 /** The facts file of one dossier, or null when the snapshot has nothing for it. */
 export function dossierFacts(id: string, buildYear = Number(data().snapshot.created.slice(0, 4))): FactsFile | null {
   if (!DOSSIERS.includes(id)) return null;
@@ -106,7 +127,7 @@ export function dossierFacts(id: string, buildYear = Number(data().snapshot.crea
     const main = r.main ?? r.top;
     if (main && place(main.id)) {
       countries.add(main.id);
-      facts.push({ id: `main-supplier-${r.resource}`, statement: `${place(main.id)!.name} is the ${r.resource === 'arms' ? 'largest named supplier' : 'main supplier'} of ${possessive(of)} ${RESOURCE_TEXT[r.resource].importsOf ?? `${noun} imports`}${r.coverage ? `, as a share of the flows covered${r.coverage.band === 'partial' ? `, which are ${Math.round((r.coverage.share ?? 0) * 100)}% of its net imports` : ''}` : ''}.`, value: round(main.share * 100), unit: '%', share: true, unitAliases: [`${noun} imports`, `imports of ${noun}`, ...(RESOURCE_TEXT[r.resource].importsOf ? [RESOURCE_TEXT[r.resource].importsOf!] : [])], ...base, places: [id, main.id] });
+      facts.push(...mainSupplierFacts(r, { of, noun, id, base }));
       // Arms: SIPRI records some imports from suppliers that are not countries or are unknown; said when they are the larger part.
       if (r.resource === 'arms' && r.unknown) facts.push({ id: 'unknown-supplier-arms', statement: `Other or unknown suppliers account for a larger share of ${possessive(of)} ${RESOURCE_TEXT.arms.importsOf ?? 'arms imports'} than ${place(main.id)!.name}, its largest named supplier.`, value: round(r.unknown * 100), unit: '%', share: true, ...base });
     }

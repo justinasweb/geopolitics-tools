@@ -10,7 +10,7 @@
     "VNM",
     "TWN"
   ],
-  "generated": "src/lib/ai/dossier-facts.ts from snapshot 2026-12-19T1726Z",
+  "generated": "src/lib/ai/dossier-facts.ts from snapshot 2026-12-19T1827Z",
   "facts": [
     {
       "id": "gdp",
@@ -895,7 +895,7 @@
     },
     {
       "id": "main-supplier-gas",
-      "statement": "Australia is the main supplier of China’s gas imports, as a share of the flows covered, which are 63% of its net imports.",
+      "statement": "Australia is the main supplier of China’s gas imports, as a share of the flows covered.",
       "value": 28.3349,
       "unit": "%",
       "share": true,
@@ -907,6 +907,24 @@
       "places": [
         "CHN",
         "AUS"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "main-supplier-gas-coverage",
+      "statement": "The flows covered, behind the main supplier’s share of China’s gas imports, are 63% of its net imports.",
+      "value": 63,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas imports",
+        "net imports"
+      ],
+      "period": "2025",
+      "places": [
+        "CHN"
       ],
       "source": "U.S. Energy Information Administration",
       "link": "https://www.eia.gov/international/data/world",
