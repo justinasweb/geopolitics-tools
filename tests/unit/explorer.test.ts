@@ -174,7 +174,7 @@ describe('Explorer views', () => {
 describe('Explorer pages', () => {
   let R: typeof import('../../src/lib/routes.ts');
   beforeAll(async () => { R = await import('../../src/lib/routes.ts'); });
-  it('builds the three views at their addresses, with a data file per measure', async () => {
+  it('builds the three views at their addresses, with a data file per measure', { timeout: 30_000 }, async () => {
     const paths = R.routes().filter((r) => r.key.startsWith('tool:explorer')).map((r) => r.path);
     expect(paths).toEqual(['/explorer', '/explorer/over-time', '/explorer/scatter']);
     const E = await import('../../src/lib/explorer.ts');

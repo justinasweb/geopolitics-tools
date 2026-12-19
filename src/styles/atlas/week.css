@@ -169,3 +169,7 @@
   .gt-pair li { grid-template-columns: minmax(0, 5.4em) minmax(0, 1fr) 3em 3em; gap: 6px; }
   .gt-ref li { grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 3.2em; }
 }
+/* At 320px the title's dates ("14 December – 20 December 2026") are wider than the screen: let each side break at its spaces. */
+@media (max-width: 359px) {
+  .gt-week__intro .gt-nowrap { white-space: normal; }
+}
