@@ -7,7 +7,7 @@ import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
 import { place } from './places.ts';
 import { live, viewHref } from './routes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
-import { WEEK_TEXT as W, PRICE_TEXT, day, month } from '../i18n/week.en.ts';
+import { WEEK_TEXT as W, PRICE_TEXT, day, month, range } from '../i18n/week.en.ts';
 import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake, type ShippingCard } from './week/model.ts';
 
 export const nameOf = (id: string) => place(id)?.name ?? id;
@@ -72,20 +72,23 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
   switch (c.kind) {
     case 'ai': {
       if (c.quiet) return quiet(W.quietDetail.aiOld(day(changed)));
-      if (!c.total) return quiet(W.quietDetail.aiNone(day(c.asOf)));
+      const added = c.basis === 'added';
+      if (!c.total) return quiet(W.quietDetail.aiNone(day(c.asOf), added));
       const map = viewHref(MAPS.ai);
       const K = W.change.aiRows;
       const links = map ? [{ text: W.change.aiLinks.map, href: map }] : [];
-      const rows: ChangeRow[] = c.items.slice(0, K).map((m) => ({ ...row(m.date, W.change.ai(m.name, m.org, m.places.map(nameOf)), W.source.ai), links }));
-      if (c.total > Math.min(K, c.items.length)) rows.push(row(changed, W.change.aiOverflow(c.total - Math.min(K, c.items.length)), W.source.ai));
+      const rows: ChangeRow[] = c.items.slice(0, K).map((m) => ({ ...row(m.date, W.change.ai(m.name, m.org, m.places.map(nameOf), day(m.date), added), W.source.ai), links, ...(added ? {} : { detail: W.change.aiNoCopy }) }));
+      if (c.total > Math.min(K, c.items.length)) rows.push(row(changed, W.change.aiOverflow(c.total - Math.min(K, c.items.length), added), W.source.ai));
       return { rows, quiet: null };
     }
     case 'space': {
       if (c.quiet) return quiet(W.quietDetail.spaceOld(day(changed)));
-      if (!c.payloads) return quiet(W.quietDetail.spaceNone(day(c.asOf)));
+      const added = c.basis === 'added';
+      if (!c.payloads) return quiet(W.quietDetail.spaceNone(day(c.asOf), added));
       const map = viewHref(MAPS.space);
       const owners = c.owners.map((o) => ({ name: o.place ? nameOf(o.place) : W.spaceOwner(o.code), n: o.n }));
-      return { rows: [{ ...row(c.last, W.change.space(c.payloads, c.launches, owners, c.others), W.source.space), detail: W.change.spaceNote, links: map ? [{ text: W.change.spaceLinks.map, href: map }] : [] }], quiet: null };
+      const dates = added ? range(c.first, c.last, { year: false }) : null;
+      return { rows: [{ ...row(c.last, W.change.space(c.payloads, c.launches, owners, c.others, dates), W.source.space), detail: added ? W.change.spaceNote : `${W.change.spaceNoCopy} ${W.change.spaceNote}`, links: map ? [{ text: W.change.spaceLinks.map, href: map }] : [] }], quiet: null };
     }
     case 'shipping': {
       const days = W.shippingDays(c.from, c.to);

@@ -727,24 +727,32 @@ describe('This week satellite launches (CelesTrak SATCAT)', () => {
     obj('C1', '2026-203A', 'PAY', 'ESA', '2026-10-21'), obj('D1', '2026-204A', 'PAY', 'TBD', '2026-10-21'),
     obj('OLD', '2026-150A', 'PAY', 'PRC', '2026-10-01'), // before the period
   ];
-  const withSat = (r = rows, changed = '2026-10-22T05:00:00Z') => {
+  /** `before`: the copy kept on the period's first day (none: the date rule). */
+  const withSat = (r = rows, changed = '2026-10-22T05:00:00Z', before?: string[]) => {
     const base = input();
-    return computeWeek(input({ raw: memRaw({ ...files, 'celestrak/satcat.csv': csv(r) }), sources: { ...base.sources, celestrak: { fetched: '2026-10-22T05:00:00Z', changed } } }));
+    return computeWeek(input({
+      raw: memRaw({ ...files, 'celestrak/satcat.csv': csv(r) }), sources: { ...base.sources, celestrak: { fetched: '2026-10-22T05:00:00Z', changed } },
+      ...(before ? { baseline: { date: base.baseline!.date, raw: memRaw({ 'csl/consolidated.json': csl([]), 'celestrak/satcat.csv': csv(before) }) } } : {}),
+    }));
   };
   const space = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'space') as Extract<(typeof w.cards)[number], { kind: 'space' }>;
 
   it('counts payloads (not rocket bodies) launched in the period, by owner place, with the launches and SATCAT’s newest date', () => {
     const c = space(withSat());
-    expect(c).toMatchObject({ payloads: 7, launches: 4, asOf: '2026-10-21', last: '2026-10-21', others: 0, quiet: false });
+    expect(c).toMatchObject({ payloads: 7, launches: 4, asOf: '2026-10-21', basis: 'launched', first: '2026-10-17', last: '2026-10-21', others: 0, quiet: false });
+    expect(c.since).toBeUndefined();
     expect(c.owners.map((o) => [o.place, o.code, o.n])).toEqual([['CHN', 'PRC', 3], ['RUS', 'CIS', 2], [null, 'ESA', 1], [null, 'TBD', 1]]);
   });
 
   it('words one launch of one owner as "1 launch put 6 payloads in orbit, all owned by China"', () => {
     const W = WEEK_TEXT.change;
-    expect(W.space(6, 1, [{ name: 'China', n: 6 }], 0)).toBe('1 launch put 6 payloads in orbit, all owned by China');
-    expect(W.space(1, 1, [{ name: 'China', n: 1 }], 0)).toBe('1 launch put 1 payload in orbit, owned by China');
-    expect(W.space(9, 3, [{ name: 'China', n: 5 }, { name: 'Russia', n: 2 }], 2)).toBe('3 launches put 9 payloads in orbit: China 5, Russia 2, other 2');
-    expect(W.space(4, 2, [{ name: 'China', n: 4 }], 0)).toBe('2 launches put 4 payloads in orbit, all owned by China');
+    expect(W.space(6, 1, [{ name: 'China', n: 6 }], 0, null)).toBe('1 launch put 6 payloads in orbit, all owned by China');
+    expect(W.space(1, 1, [{ name: 'China', n: 1 }], 0, null)).toBe('1 launch put 1 payload in orbit, owned by China');
+    expect(W.space(9, 3, [{ name: 'China', n: 5 }, { name: 'Russia', n: 2 }], 2, null)).toBe('3 launches put 9 payloads in orbit: China 5, Russia 2, other 2');
+    expect(W.space(4, 2, [{ name: 'China', n: 4 }], 0, null)).toBe('2 launches put 4 payloads in orbit, all owned by China');
+    // Added to SATCAT in the period (with the first-day copy): the launch dates are the added objects' own.
+    expect(W.space(6, 1, [{ name: 'China', n: 6 }], 0, '9 Dec')).toBe('6 payloads from 1 launch added to SATCAT, launched 9 Dec, all owned by China');
+    expect(W.space(7, 4, [{ name: 'China', n: 3 }, { name: 'Russia', n: 2 }], 2, '28 Sep – 21 Oct')).toBe('7 payloads from 4 launches added to SATCAT, launched 28 Sep – 21 Oct: China 3, Russia 2, other 2');
   });
 
   it('names the top five owners and counts the rest together', () => {
@@ -760,22 +768,49 @@ describe('This week satellite launches (CelesTrak SATCAT)', () => {
     const m = weekPageFor(w, null, null);
     const r = m.changes.find((x) => x.kind === 'space')!;
     expect(r.text).toBe('4 launches put 7 payloads in orbit: China 3, Russia 2, ESA 1, Owner to be determined 1');
-    expect(r).toMatchObject({ source: 'Orbital data from CelesTrak', datetime: '2026-10-21', anchor: 'wk-space', detail: 'SATCAT adds objects some days after launch, so the newest launches may be missing.' });
+    expect(r).toMatchObject({ source: 'Orbital data from CelesTrak', datetime: '2026-10-21', anchor: 'wk-space' });
+    // No copy from the period's first day: counted by launch date, and the row says so.
+    expect(r.detail).toBe('No copy of SATCAT from the period’s first day was kept, so these are counted by launch date, which can miss objects SATCAT adds late. SATCAT adds objects some days after launch, so the newest launches may be missing.');
     const card = m.cards.find((x) => x.kind === 'space')!;
     expect(card.headline).toBe('7 payloads launched in 4 launches');
-    expect(JSON.stringify(card.body)).toContain('SATCAT adds objects some days after launch');
+    expect(JSON.stringify(card.body)).toContain('No copy of SATCAT from the period’s first day was kept');
     expect(JSON.stringify(card.body)).toContain('SATCAT lists Russian objects under the owner code “CIS”, and we count them as Russia.');
     const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
     const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('space'));
+    expect(f[0].statement).toMatch(/^CelesTrak’s SATCAT lists 7 payloads launched in the week/);
     expect(f.map((x) => [x.id, x.value])).toEqual([['space-payloads', 7], ['space-launches', 4], ['space-owner-1', 3], ['space-owner-2', 2], ['space-owner-3', 1], ['space-owner-4', 1]]);
     expect(f[2].places).toEqual(['CHN']);
+  });
+
+  it('counts payloads added to SATCAT since the period’s first day, whatever their launch date, matched by OBJECT_ID', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    // The copy from the first day had A1–A4 (launched 17 Oct, one already listed) and OLD; since then SATCAT added the rest,
+    // and a late addition (LATE) from a launch of 28 September, outside the week.
+    const before = [rows[0], rows[3], rows[8]];
+    const now = [...rows, obj('LATE', '2026-140A', 'PAY', 'PRC', '2026-09-28')];
+    const c = space(withSat(now, undefined, before));
+    expect(c).toMatchObject({ basis: 'added', since: '2026-10-16', first: '2026-09-28', last: '2026-10-21', quiet: false });
+    // New ids: A2, A3, B1, B2, C1, D1 and LATE; A1, A4 and OLD were already there.
+    expect(c.payloads).toBe(7);
+    expect(c.owners.map((o) => [o.place, o.n])).toEqual([['CHN', 3], ['RUS', 2], [null, 1], [null, 1]]);
+    const m = weekPageFor(withSat(now, undefined, before), null, null);
+    const r = m.changes.find((x) => x.kind === 'space')!;
+    expect(r.text).toBe('7 payloads from 5 launches added to SATCAT, launched 28 Sep – 21 Oct: China 3, Russia 2, ESA 1, Owner to be determined 1');
+    expect(r.detail).toBe('SATCAT adds objects some days after launch, so the newest launches may be missing.');
+    const card = m.cards.find((x) => x.kind === 'space')!;
+    expect(card.headline).toBe('7 payloads added to SATCAT, from 5 launches');
+    expect(JSON.stringify(card.body)).toContain('that it did not list on 16 Oct 2026, the period’s first day, whatever their launch date (launched 28 Sep – 21 Oct 2026)');
+    // Nothing new since the first day: no card, named in the No new data line.
+    const same = weekPageFor(withSat(rows, undefined, rows), null, null);
+    expect(same.cards.map((x) => x.kind)).not.toContain('space');
+    expect(same.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no payloads added to its catalogue; newest launch in it 21 Oct');
   });
 
   it('draws no card when nothing launched or SATCAT has not changed; a week frozen without it gives no row or fact', async () => {
     const { weekPageFor } = await import('../../src/lib/week.ts');
     const none = weekPageFor(withSat([rows[8]]), null, null);
     expect(none.cards.map((c) => c.kind)).not.toContain('space');
-    expect(none.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no payloads launched; newest launch in its catalogue 1 Oct');
+    expect(none.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no payloads launched; newest launch in it 1 Oct');
     const old = weekPageFor(withSat(rows, '2026-10-02T05:00:00Z'), null, null);
     expect(old.changes.some((r) => r.kind === 'space')).toBe(false);
     expect(old.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no new data since 2 Oct');
@@ -795,15 +830,19 @@ describe('This week notable AI models (Epoch AI)', () => {
     ['No Country', 'Ricursive Intelligence', '2026-10-17', '', 'Language'],
     ['Old One', 'Someone', '2026-09-01', 'France', 'Language'],
   ];
-  const withAi = (list = models, changed = '2026-10-22T05:00:00Z') => {
+  /** `before`: the copy kept on the period's first day (none: the date rule). */
+  const withAi = (list = models, changed = '2026-10-22T05:00:00Z', before?: string[][]) => {
     const base = input();
-    return computeWeek(input({ raw: memRaw({ ...files, 'epoch/notable_ai_models.csv': csv(list) }), sources: { ...base.sources, epoch: { fetched: '2026-10-22T05:00:00Z', changed } } }));
+    return computeWeek(input({
+      raw: memRaw({ ...files, 'epoch/notable_ai_models.csv': csv(list) }), sources: { ...base.sources, epoch: { fetched: '2026-10-22T05:00:00Z', changed } },
+      ...(before ? { baseline: { date: base.baseline!.date, raw: memRaw({ 'csl/consolidated.json': csl([]), 'epoch/notable_ai_models.csv': csv(before) }) } } : {}),
+    }));
   };
   const ai = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'ai') as Extract<(typeof w.cards)[number], { kind: 'ai' }>;
 
   it('keeps the models published in the period, newest first, with organisation and countries, and the newest date in the list', () => {
     const c = ai(withAi());
-    expect(c).toMatchObject({ total: 4, asOf: '2026-10-21', quiet: false });
+    expect(c).toMatchObject({ total: 4, asOf: '2026-10-21', basis: 'published', first: '2026-10-17', last: '2026-10-21', quiet: false });
     expect(c.items.map((m) => [m.name, m.org, m.places, m.date])).toEqual([
       ['Gemini X', 'Google DeepMind', ['USA'], '2026-10-21'], ['Qwen Y', 'Alibaba', ['CHN'], '2026-10-20'], ['Joint Z', 'Lab A, Lab B', ['USA', 'GBR'], '2026-10-18'], ['No Country', 'Ricursive Intelligence', [], '2026-10-17'],
     ]);
@@ -818,12 +857,40 @@ describe('This week notable AI models (Epoch AI)', () => {
     ]);
     expect(m.changes.find((r) => r.kind === 'ai')).toMatchObject({ source: 'Epoch AI, “Data on AI models” (CC BY 4.0)', date: '21 Oct', anchor: 'wk-ai' });
     expect(m.cards.find((c) => c.kind === 'ai')!.headline).toBe('4 notable AI models published');
-    expect(JSON.stringify(m.cards.find((c) => c.kind === 'ai')!.body)).toContain('Epoch adds a model some time after it is published');
+    expect(JSON.stringify(m.cards.find((c) => c.kind === 'ai')!.body)).toContain('No copy of the list from the period’s first day was kept');
+    expect(m.changes.find((r) => r.kind === 'ai')!.detail).toBe('No copy of Epoch’s list from the period’s first day was kept, so these are counted by publication date, which can miss models Epoch adds late.');
     const many = Array.from({ length: 12 }, (_, i) => [`M${i}`, 'Org', `2026-10-${17 + (i % 5)}`, 'China', 'Language']);
     const big = weekPageFor(withAi(many), null, null);
     expect(ai(withAi(many)).items).toHaveLength(10);
     expect(big.changes.filter((r) => r.kind === 'ai')).toHaveLength(6);
     expect(big.changes.filter((r) => r.kind === 'ai').at(-1)!.text).toBe('And 7 more notable AI models');
+  });
+
+  it('counts the models added to Epoch’s list since the period’s first day (by name and organisation), whatever their publication date', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    // On the first day's copy: Qwen Y, Old One and a same-named model from another organisation; since then Epoch added Gemini X, Joint Z, No Country and a late one published in September.
+    const before = [models[1], models[4], ['Gemini X', 'Another Lab', '2026-10-01', 'China', 'Language']];
+    const now = [...models, ['Late One', 'Somewhere', '2026-09-20', 'France', 'Language'], ['Gemini X', 'Another Lab', '2026-10-01', 'China', 'Language']];
+    const c = ai(withAi(now, undefined, before));
+    expect(c).toMatchObject({ basis: 'added', since: '2026-10-16', first: '2026-09-20', last: '2026-10-21', total: 4 });
+    expect(c.items.map((m) => m.name)).toEqual(['Gemini X', 'Joint Z', 'No Country', 'Late One']);
+    const m = weekPageFor(withAi(now, undefined, before), null, null);
+    expect(m.changes.filter((r) => r.kind === 'ai').map((r) => r.text)).toEqual([
+      'Added to Epoch’s list: Gemini X, Google DeepMind, United States; published 21 Oct',
+      'Added to Epoch’s list: Joint Z, Lab A, Lab B, United States and United Kingdom; published 18 Oct',
+      'Added to Epoch’s list: No Country, Ricursive Intelligence; published 17 Oct',
+      'Added to Epoch’s list: Late One, Somewhere, France; published 20 Sep',
+    ]);
+    const card = m.cards.find((x) => x.kind === 'ai')!;
+    expect(card.headline).toBe('4 notable AI models added to Epoch’s list');
+    expect(JSON.stringify(card.body)).toContain('now that were not on it on 16 Oct 2026, the period’s first day, whatever their publication date (20 Sep – 21 Oct 2026)');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const f = weekFacts('2026-43', { ...withAi(now, undefined, before), week: '2026-43' }, () => false).facts;
+    expect(f.find((x) => x.id === 'ai-models')!.statement).toMatch(/^Epoch AI added 4 notable AI models to its list in the week: models on the list at the end of the week and not on it on 16 October 2026, published between 20 September 2026 and 21 October 2026\.$/);
+    // Nothing added since the first day: no card, and the No new data line says so.
+    const same = weekPageFor(withAi(models, undefined, models), null, null);
+    expect(same.cards.map((x) => x.kind)).not.toContain('ai');
+    expect(same.quiet.find((q) => q.name === 'Epoch AI notable models')!.detail).toBe('no model added to its list in the period; newest in its list 21 Oct');
   });
 
   it('gives the summary facts; draws nothing when none were published or Epoch has not changed; a week frozen without the card gives no row or fact', async () => {

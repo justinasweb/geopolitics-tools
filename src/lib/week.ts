@@ -199,21 +199,21 @@ function cardView(c: Card, w: WeekData): CardView {
   switch (c.kind) {
     case 'ai': {
       return {
-        ...base, headline: W.aiHead(c.total), source: W.source.ai, period: periodText,
+        ...base, headline: W.aiHead(c.total, c.basis === 'added'), source: W.source.ai, period: periodText,
         body: {
           type: 'table', cols: [{ text: W.aiCols.model }, { text: W.aiCols.org }, { text: W.aiCols.country }, { text: W.aiCols.date, num: true }],
           rows: c.items.map((m) => ({ head: m.name, cells: [{ text: m.org }, { text: m.places.map(nameOf).join(', ') }, { text: day(m.date), num: true }] })),
-          notes: [...(c.total > c.items.length ? [W.aiMore(c.total - c.items.length)] : []), W.aiNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }))],
+          notes: [...(c.total > c.items.length ? [W.aiMore(c.total - c.items.length)] : []), W.aiNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }), c.basis === 'added' && c.since ? { since: day(c.since, { year: true }), dates: range(c.first, c.last, { year: true }) } : null)],
         },
       };
     }
     case 'space': {
       return {
-        ...base, headline: W.spaceHead(c.payloads, c.launches), source: W.source.space, period: periodText,
+        ...base, headline: W.spaceHead(c.payloads, c.launches, c.basis === 'added'), source: W.source.space, period: periodText,
         body: {
           type: 'table', cols: [{ text: W.spaceCols.owner }, { text: W.spaceCols.payloads, num: true }],
           rows: [...c.owners.map((o) => ({ head: o.place ? nameOf(o.place) : W.spaceOwner(o.code), cells: [{ text: String(o.n), num: true }] })), ...(c.others ? [{ head: W.spaceOther, cells: [{ text: String(c.others), num: true }] }] : [])],
-          notes: [W.spaceNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }))],
+          notes: [W.spaceNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }), c.basis === 'added' && c.since ? { since: day(c.since, { year: true }), dates: range(c.first, c.last, { year: true }) } : null)],
         },
       };
     }

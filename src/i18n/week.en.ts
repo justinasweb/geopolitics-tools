@@ -149,9 +149,9 @@ export const WEEK_TEXT = {
   quietName: { ai: 'Epoch AI notable models', space: 'CelesTrak satellite launches', shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   quietDetail: {
     aiOld: (d: string) => `no new data since ${d}`,
-    aiNone: (asOf: string) => `no model published in the period; newest in its list ${asOf}`,
+    aiNone: (asOf: string, added: boolean) => `${added ? 'no model added to its list' : 'no model published'} in the period; newest in its list ${asOf}`,
     spaceOld: (d: string) => `no new data since ${d}`,
-    spaceNone: (asOf: string) => `no payloads launched; newest launch in its catalogue ${asOf}`,
+    spaceNone: (asOf: string, added: boolean) => `${added ? 'no payloads added to its catalogue' : 'no payloads launched'}; newest launch in it ${asOf}`,
     shippingOld: (d: string, days: string) => `latest counts ${days}, fetched ${d}`,
     shippingNone: (days: string) => `no chokepoint 10% or more below its usual level, ${days}`,
     disasterOld: (d: string) => `no new data since ${d}`,
@@ -166,18 +166,25 @@ export const WEEK_TEXT = {
     sanctionsNoBase: 'no earlier copy to compare',
   },
   change: {
-    /** "Notable AI model: Gemini 4 Carbon, Google DeepMind, United States". */
-    ai: (name: string, org: string, places: string[]) => `Notable AI model: ${[name, org, places.length ? list(places) : ''].filter(Boolean).join(', ')}`,
-    aiOverflow: (x: number) => `And ${s(x, 'more notable AI model', 'more notable AI models')}`,
+    /** Added to Epoch's list in the period: "Added to Epoch’s list: Gemini 4 Carbon, Google DeepMind, United States; published 10 Nov". Without the period's first-day copy: "Notable AI model: …" (published in the period). */
+    ai: (name: string, org: string, places: string[], published: string, added: boolean) =>
+      added ? `Added to Epoch’s list: ${[name, org, places.length ? list(places) : ''].filter(Boolean).join(', ')}; published ${published}` : `Notable AI model: ${[name, org, places.length ? list(places) : ''].filter(Boolean).join(', ')}`,
+    aiOverflow: (x: number, added: boolean) => `And ${s(x, added ? 'more model added to Epoch’s list' : 'more notable AI model', added ? 'more models added to Epoch’s list' : 'more notable AI models')}`,
     aiLinks: { map: 'AI map' },
     /** At most this many model rows before "And N more notable AI models". */
     aiRows: 5,
-    /** "1 launch put 6 payloads in orbit, all owned by China" / "4 launches put 7 payloads in orbit: China 3, Russia 2, other 2". */
-    space: (payloads: number, launches: number, owners: { name: string; n: number }[], others: number) =>
-      `${s(launches, 'launch', 'launches')} put ${s(payloads, 'payload', 'payloads')} in orbit${owners.length === 1 && !others
-        ? `, ${payloads === 1 ? 'owned by' : 'all owned by'} ${owners[0].name}`
-        : `: ${[...owners.map((o) => `${o.name} ${n(o.n)}`), ...(others ? [`other ${n(others)}`] : [])].join(', ')}`}`,
+    /** Added to SATCAT in the period: "6 payloads from 1 launch added to SATCAT, launched 9 Dec, all owned by China" / "7 payloads from 4 launches added to SATCAT, launched 17–21 Oct: China 3, Russia 2, other 2".
+     *  Without the period's first-day copy: "1 launch put 6 payloads in orbit, all owned by China" (launched in the period). */
+    space: (payloads: number, launches: number, owners: { name: string; n: number }[], others: number, dates: string | null) => {
+      const one = owners.length === 1 && !others;
+      const who = one ? `, ${payloads === 1 ? 'owned by' : 'all owned by'} ${owners[0].name}` : `: ${[...owners.map((o) => `${o.name} ${n(o.n)}`), ...(others ? [`other ${n(others)}`] : [])].join(', ')}`;
+      return dates === null
+        ? `${s(launches, 'launch', 'launches')} put ${s(payloads, 'payload', 'payloads')} in orbit${who}`
+        : `${s(payloads, 'payload', 'payloads')} from ${s(launches, 'launch', 'launches')} added to SATCAT, launched ${dates}${who}`;
+    },
     spaceNote: 'SATCAT adds objects some days after launch, so the newest launches may be missing.',
+    spaceNoCopy: 'No copy of SATCAT from the period’s first day was kept, so these are counted by launch date, which can miss objects SATCAT adds late.',
+    aiNoCopy: 'No copy of Epoch’s list from the period’s first day was kept, so these are counted by publication date, which can miss models Epoch adds late.',
     spaceLinks: { map: 'Space map' },
     /** "Strait of Hormuz: 12 crossings a day on 30 Nov – 6 Dec, 74% below the 2023–25 median". */
     shipping: (name: string, row: { avg7: number; usual: number; change: number; total: number; days: number; years: [number, number] }, days: string) => {
@@ -289,17 +296,21 @@ export const WEEK_TEXT = {
   activeNote: (span: string) => `Began before ${span === 'this week' ? 'this week' : 'these 7 days'} and still active (GDACS lists them as current); not counted above.`,
   activeMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
   // Notable AI models (Epoch AI), on the AI card
-  aiHead: (total: number) => `${s(total, 'notable AI model', 'notable AI models')} published`,
+  aiHead: (total: number, added: boolean) => `${s(total, 'notable AI model', 'notable AI models')} ${added ? 'added to Epoch’s list' : 'published'}`,
   aiCols: { model: 'Model', org: 'Organisation', country: 'Country', date: 'Published' },
   aiMore: (x: number) => `And ${s(x, 'more', 'more')} on Epoch AI’s list.`,
-  aiNote: (asOf: string, fetched: string) => `The models are those on Epoch AI’s list of notable models with a publication date in the period. Epoch adds a model some time after it is published, so one published in the period can appear later: the newest date in its list when the site fetched it on ${fetched} was ${asOf}. The country is the one Epoch gives for the organisation; where Epoch names several, all are shown.`,
+  aiNote: (asOf: string, fetched: string, added: { since: string; dates: string } | null) => `${added
+    ? `The models are those on Epoch AI’s list of notable models now that were not on it on ${added.since}, the period’s first day, whatever their publication date (${added.dates}), so a model Epoch adds late is counted when it appears.`
+    : 'The models are those on Epoch AI’s list of notable models with a publication date in the period. No copy of the list from the period’s first day was kept, so a model published in the period but added by Epoch later is not counted yet.'} The newest publication date in the list when the site fetched it on ${fetched} was ${asOf}. The country is the one Epoch gives for the organisation; where Epoch names several, all are shown.`,
   // Satellite launches (CelesTrak SATCAT), on the space card
-  spaceHead: (payloads: number, launches: number) => `${s(payloads, 'payload', 'payloads')} launched in ${s(launches, 'launch', 'launches')}`,
+  spaceHead: (payloads: number, launches: number, added: boolean) => `${s(payloads, 'payload', 'payloads')} ${added ? 'added to SATCAT, from' : 'launched in'} ${s(launches, 'launch', 'launches')}`,
   spaceCols: { owner: 'Owner', payloads: 'Payloads' },
   spaceOther: 'Other',
   /** SATCAT's own code for an owner that is an international body or operator ("ESA"), or "TBD" until one is given. */
   spaceOwner: (code: string) => (code === 'TBD' ? 'Owner to be determined' : code),
-  spaceNote: (asOf: string, fetched: string) => `Payloads are satellites and spacecraft launched in the period, not rocket bodies or debris, counted by the owner CelesTrak’s SATCAT names; an international body or operator belongs to no country. SATCAT lists Russian objects under the owner code “CIS”, and we count them as Russia. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date when the site fetched it on ${fetched} was ${asOf}.`,
+  spaceNote: (asOf: string, fetched: string, added: { since: string; dates: string } | null) => `${added
+    ? `Payloads are the satellites and spacecraft SATCAT lists now that it did not list on ${added.since}, the period’s first day, whatever their launch date (launched ${added.dates}), so objects SATCAT adds late are counted when they appear.`
+    : 'Payloads are satellites and spacecraft with a launch date in the period. No copy of SATCAT from the period’s first day was kept, so ones SATCAT adds some days after launch are missed.'} Rocket bodies and debris are not counted. Each is counted by the owner CelesTrak’s SATCAT names; an international body or operator belongs to no country. SATCAT lists Russian objects under the owner code “CIS”, and we count them as Russia. SATCAT’s newest launch date when the site fetched it on ${fetched} was ${asOf}.`,
   // Shipping chokepoints (IMF PortWatch), on the shipping card
   shippingHead: (below: number, tracked: number) => `${below} of ${tracked} chokepoints with at least 10% fewer crossings than usual`,
   shippingCols: { name: 'Chokepoint', now: 'Crossings', usual: 'Usual', change: 'Against usual' },

@@ -118,29 +118,38 @@ export interface ChokepointRow {
 /** PortWatch's counts end some days before each fetch: `from` and `to` are the 7 days they cover, not the week's. `tracked`:
  *  chokepoints with a usual level to compare with. Weeks frozen before 19 Dec 2026 have no shipping card. */
 export interface ShippingCard extends Base { kind: 'shipping'; from: string; to: string; tracked: number; rows: ChokepointRow[] }
-/** Satellites launched in the period, from CelesTrak's SATCAT: payloads only (not rocket bodies or debris), by launch date,
- *  counted by the place of the owner SATCAT names (`place`; null for an international body or operator, kept as SATCAT's
- *  `code`: "ESA", or "TBD" for an owner not yet given). SATCAT adds an object some days after its launch, so `asOf`, the
- *  newest launch date in the file, can fall before the period's last day. Weeks frozen before 19 Dec 2026 have no space card. */
+/** Satellites added to CelesTrak's SATCAT in the period: payloads (not rocket bodies or debris) in the latest copy and not in the
+ *  copy kept on the period's first day (`basis` 'added', `since` that day), matched by OBJECT_ID, so one SATCAT lists late
+ *  is counted when it appears. With no copy from that day, those with a launch date in the period (`basis` 'launched'). Each is
+ *  counted by the place of the owner SATCAT names (`place`; null for an international body or operator, kept as SATCAT's `code`:
+ *  "ESA", or "TBD" for an owner not yet given). `first` and `last` are the earliest and latest launch dates among them; `asOf`
+ *  is the newest launch date in the file. Weeks frozen before 19 Dec 2026 have no space card. */
 export interface SpaceOwner { code: string; place: string | null; n: number }
 export interface SpaceCard extends Base {
   kind: 'space';
   asOf: string;
-  /** Payloads launched in the period, and the launches they belong to. */
+  basis: 'added' | 'launched';
+  /** The period's first day, when `basis` is 'added'. */
+  since?: string;
+  /** Payloads counted, and the launches they belong to. */
   payloads: number;
   launches: number;
   /** The owners with the most payloads (at most SPACE_OWNERS), largest first; the rest are in `others`. */
   owners: SpaceOwner[];
   others: number;
-  /** Date of the newest launch in the period. */
+  /** Earliest and latest launch date among them. */
+  first: string;
   last: string;
 }
-/** Models on Epoch AI's list of notable models with a publication date in the period: `name` and `org` as Epoch writes them,
- *  `places` the countries of the organisation (none when Epoch gives none; several when it names several), `date` the
- *  publication date. Epoch adds a model some time after it is published, so `asOf`, the newest publication date in the
- *  list, shows how far the list reaches. At most AI_KEPT are kept (`total` counts them all). Weeks frozen before 19 Dec 2026 have no AI card. */
+/** Models added to Epoch AI's list of notable models in the period: on the latest list and not on the copy kept on the period's
+ *  first day (`basis` 'added', `since` that day), matched by model name and organisation, whatever their publication date, so a
+ *  model Epoch adds late is counted when it appears; with no copy from that day (`basis` 'published'), the models with a publication
+ *  date in the period. `name` and `org` as Epoch writes them, `places` the organisation's countries
+ *  (none when Epoch gives none; several when it names several). `asOf` is the newest publication date in the list, `first` and
+ *  `last` the earliest and latest among those counted. At most AI_KEPT are kept (`total` counts them all). Weeks frozen before
+ *  19 Dec 2026 have no AI card. */
 export interface AiModel { name: string; org: string; places: string[]; date: string }
-export interface AiCard extends Base { kind: 'ai'; asOf: string; total: number; items: AiModel[] }
+export interface AiCard extends Base { kind: 'ai'; asOf: string; basis: 'added' | 'published'; since?: string; first: string; last: string; total: number; items: AiModel[] }
 export interface ConflictCard extends Base {
   kind: 'conflict';
   /** The latest month and the one before (YYYY-MM). */
@@ -387,14 +396,17 @@ export function shippingCard(input: WeekInput): { card: ShippingCard; feed: Feed
 
 export function spaceCard(input: WeekInput): { card: SpaceCard; feed: FeedItem[] } | null {
   const src = info(input, CARD_SOURCES.space);
-  const rows = src && attempt(() => cached(input.raw, 'satcat', (r) => csvRecords(r.text('celestrak', 'satcat.csv')).filter((x) => x.OBJECT_TYPE === 'PAY' && /^\d{4}-/.test(x.LAUNCH_DATE))));
+  const payloads = (r: Raw) => cached(r, 'satcat', (x) => csvRecords(x.text('celestrak', 'satcat.csv')).filter((row) => row.OBJECT_TYPE === 'PAY' && /^\d{4}-/.test(row.LAUNCH_DATE)));
+  const rows = src && attempt(() => payloads(input.raw));
   if (!src || !rows?.length) return null;
   const asOf = rows.reduce((a, r) => (r.LAUNCH_DATE > a ? r.LAUNCH_DATE : a), '');
   const quiet = quietOf(src, input.period);
-  const inWeek = quiet ? [] : rows.filter((r) => inPeriod(r.LAUNCH_DATE, input.period));
+  // Added: in this copy and not in the copy from the period's first day. Without that copy, launched in the period.
+  const base = input.baseline?.raw.has('celestrak', 'satcat.csv') ? attempt(() => new Set(payloads(input.baseline!.raw).map((r) => r.OBJECT_ID))) : null;
+  const counted = quiet ? [] : base ? rows.filter((r) => !base.has(r.OBJECT_ID)) : rows.filter((r) => inPeriod(r.LAUNCH_DATE, input.period));
   const m = matcher('celestrak', 'code');
   const by = new Map<string, SpaceOwner>();
-  for (const r of inWeek) {
+  for (const r of counted) {
     const o = by.get(r.OWNER) ?? { code: r.OWNER, place: m.match(r.OWNER, r.LAUNCH_DATE.slice(0, 4)) ?? null, n: 0 };
     o.n++;
     by.set(r.OWNER, o);
@@ -408,24 +420,38 @@ export function spaceCard(input: WeekInput): { card: SpaceCard; feed: FeedItem[]
   }
   const all = [...merged.values()].sort((a, b) => b.n - a.n || (a.place ?? a.code).localeCompare(b.place ?? b.code));
   const top = all.slice(0, SPACE_OWNERS);
+  const dates = counted.map((r) => r.LAUNCH_DATE).sort();
   const card: SpaceCard = {
-    kind: 'space', src, quiet, asOf, payloads: inWeek.length, launches: new Set(inWeek.map((r) => r.OBJECT_ID.slice(0, 8))).size,
-    owners: top, others: all.slice(SPACE_OWNERS).reduce((t, o) => t + o.n, 0), last: inWeek.map((r) => r.LAUNCH_DATE).sort().at(-1) ?? '',
+    kind: 'space', src, quiet, asOf, basis: base ? 'added' : 'launched', ...(base && input.baseline ? { since: input.baseline.date } : {}),
+    payloads: counted.length, launches: new Set(counted.map((r) => r.OBJECT_ID.slice(0, 8))).size,
+    owners: top, others: all.slice(SPACE_OWNERS).reduce((t, o) => t + o.n, 0), first: dates[0] ?? '', last: dates.at(-1) ?? '',
   };
   return { card, feed: [] };
 }
 
 export function aiCard(input: WeekInput): { card: AiCard; feed: FeedItem[] } | null {
   const src = info(input, CARD_SOURCES.ai);
-  const all = src && attempt(() => cached(input.raw, 'epoch-models', (r) => csvRecords(r.text('epoch', 'notable_ai_models.csv')).flatMap((row) => {
+  const models = (r: Raw) => cached(r, 'epoch-models', (x) => csvRecords(x.text('epoch', 'notable_ai_models.csv')).flatMap((row) => {
     const date = (pick(row, ...EPOCH_COLUMNS['notable_ai_models.csv']['publication date']) ?? '').slice(0, 10);
     const name = pick(row, 'Model');
     return /^\d{4}-\d\d-\d\d$/.test(date) && name ? [{ name, org: pick(row, 'Organization', 'Organisation') ?? '', places: countriesIn(pick(row, ...EPOCH_COLUMNS['notable_ai_models.csv'].country)), date }] : [];
-  })));
+  }));
+  const all = src && attempt(() => models(input.raw));
   if (!src || !all?.length) return null;
   const quiet = quietOf(src, input.period);
-  const inWeek = quiet ? [] : all.filter((m) => inPeriod(m.date, input.period)).sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
-  return { card: { kind: 'ai', src, quiet, asOf: all.reduce((a, m) => (m.date > a ? m.date : a), ''), total: inWeek.length, items: inWeek.slice(0, AI_KEPT) }, feed: [] };
+  // Added: on this list and not on the copy from the period's first day (by name and organisation). Without that copy, published in the period.
+  const key = (m: { name: string; org: string }) => `${m.name}\u0000${m.org}`;
+  const base = input.baseline?.raw.has('epoch', 'notable_ai_models.csv') ? attempt(() => new Set(models(input.baseline!.raw).map(key))) : null;
+  const counted = (quiet ? [] : base ? all.filter((m) => !base.has(key(m))) : all.filter((m) => inPeriod(m.date, input.period)))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  const dates = counted.map((m) => m.date).sort();
+  return {
+    card: {
+      kind: 'ai', src, quiet, asOf: all.reduce((a, m) => (m.date > a ? m.date : a), ''), basis: base ? 'added' : 'published', ...(base && input.baseline ? { since: input.baseline.date } : {}),
+      first: dates[0] ?? '', last: dates.at(-1) ?? '', total: counted.length, items: counted.slice(0, AI_KEPT),
+    },
+    feed: [],
+  };
 }
 
 export function conflictCard(input: WeekInput): { card: ConflictCard; feed: FeedItem[] } | null {

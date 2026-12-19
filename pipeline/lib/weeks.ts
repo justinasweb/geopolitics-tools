@@ -31,8 +31,9 @@ export const weekKey = (id: string) => `weeks/${id}.json`;
 export const BASELINE_DAYS = 45;
 /** A closed week is frozen only this many days after its Sunday at most. */
 export const FREEZE_DAYS = 2;
-/** The sources whose copies are recorded each day: the sanctions lists, GDACS and IPC. */
-export const BASELINE_SOURCES = [...CARD_SOURCES.sanctions, ...CARD_SOURCES.disaster, ...CARD_SOURCES.food];
+/** The sources whose copies are recorded each day: the sanctions lists, GDACS, IPC, CelesTrak's SATCAT and Epoch AI's models
+ *  (the satellites and models added in a week are those in today's copy and not in the week's first day's). */
+export const BASELINE_SOURCES = [...CARD_SOURCES.sanctions, ...CARD_SOURCES.disaster, ...CARD_SOURCES.food, ...CARD_SOURCES.space, ...CARD_SOURCES.ai];
 
 type Rec = { key: string; sha256: string };
 export interface Ledger {

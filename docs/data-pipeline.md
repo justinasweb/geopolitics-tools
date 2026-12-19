@@ -57,7 +57,7 @@ The pipeline uses only Node's built-in modules: the hourly job installs nothing.
 | `gt-snapshots` | `snapshots/<run>.json` | A snapshot: for each source, its files (key, SHA-256, size), when fetched, latest period, credit and licence |
 | `gt-snapshots` | `latest.json` | The newest snapshot; the site build uses it |
 | `gt-snapshots` | `status.json` | Public summary per source (ok, stale, last success, last error), for the Sources page and the staleness check |
-| `gt-snapshots` | `weeks/ledger.json` | This week's archive: the frozen weeks, and per day the raw copies of the three sanctions lists and of GDACS's alerts at that day's first run (45 days) |
+| `gt-snapshots` | `weeks/ledger.json` | This week's archive: the frozen weeks, and per day the raw copies of the three sanctions lists, GDACS's alerts, IPC, CelesTrak's SATCAT and Epoch AI's models at that day's first run (45 days) |
 | `gt-snapshots` | `weeks/<yyyy>-<ww>.json` | A closed ISO week's This week cards and feed, frozen once and never written again |
 
 The run that freezes a week writes `frozen=<yyyy>-<ww>` to its step output, and `data.yml` then starts `week.yml` to
@@ -81,10 +81,13 @@ back separately, from Cloudflare's deployments.
 Each closed ISO week is kept at `/this-week/{yyyy}-{ww}` with the cards as they stood when it closed
 (`pipeline/lib/weeks.ts`). At the start of every scheduled run (not `--only`), before any fetch:
 
-1. **Daily copies.** On the day's first run it records which raw copies of the US, EU and UK lists and of GDACS's
-   alerts are current (keys in `weeks/ledger.json`, no files copied: the lists' raw copies are kept for good,
+1. **Daily copies.** On the day's first run it records which raw copies of the US, EU and UK lists, of GDACS's
+   alerts, of IPC, of CelesTrak's SATCAT and of Epoch AI's models are current (keys in `weeks/ledger.json`, no files copied: the lists' raw copies are kept for good,
    GDACS's for 14 days). A week compares with its own Monday's copies: entries added and removed, by each list's own
-   ids, and alerts that were lower on Monday and rose to orange or red in the week. The live page's 7 days compare
+   ids, alerts that were lower on Monday and rose to orange or red in the week, and the satellites (by OBJECT_ID) and
+   notable AI models (by name and organisation) in the latest copy and not in Monday's, whatever their launch or
+   publication date, so objects added late are never lost. Until a Monday copy exists the week counts them by launch or
+   publication date and says so. CelesTrak's and Epoch's raw copies are kept for good, like the lists'. The live page's 7 days compare
    with the copy from their first day the same way.
 2. **Freezing.** On the Monday or Tuesday after a week closes, it unpacks the last good copies of the page's sources,
    works the week out (`src/lib/week/model.ts`, the same code the live page uses) and writes `weeks/<id>.json` if it is

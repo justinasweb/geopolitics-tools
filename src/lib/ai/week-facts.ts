@@ -90,13 +90,16 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
 /** Notable AI models published in the week, from Epoch AI's list: the count and each model's organisation and country. */
 function aiFacts(c: AiCard): Fact[] {
   const src = { source: 'Epoch AI, Data on AI models', link: WEEK_LINKS.ai, date: c.src.changed.slice(0, 10) };
+  const added = c.basis === 'added' && !!c.since;
   const out: Fact[] = [{
-    id: 'ai-models', statement: `Epoch AI’s list of notable AI models has ${c.total} ${plural(c.total, 'model', 'models')} with a publication date in the week. Epoch adds a model some time after it is published, so the list can gain more for the week later: its newest publication date is ${long(c.asOf)}.`,
-    value: c.total, unit: 'models', ...src,
+    id: 'ai-models', value: c.total, unit: 'models', ...src,
+    statement: added
+      ? `Epoch AI added ${c.total} notable AI ${plural(c.total, 'model', 'models')} to its list in the week: models on the list at the end of the week and not on it on ${long(c.since!)}, published ${c.first === c.last ? `on ${long(c.first)}` : `between ${long(c.first)} and ${long(c.last)}`}.`
+      : `Epoch AI’s list of notable AI models has ${c.total} ${plural(c.total, 'model', 'models')} with a publication date in the week. Epoch adds a model some time after it is published, so the list can gain more for the week later: its newest publication date is ${long(c.asOf)}.`,
   }];
   for (const [i, m] of c.items.slice(0, WEEK_ITEMS).entries()) {
     const places = known(m.places);
-    out.push({ id: `ai-model-${i + 1}`, period: m.date, places, ...src, statement: `Epoch AI’s list of notable AI models has ${m.name}, published on ${long(m.date)}${m.org ? ` by ${m.org}` : ''}${places.length ? `, an organisation in ${list(places.map(nameOf))}` : ''}.` });
+    out.push({ id: `ai-model-${i + 1}`, period: m.date, places, ...src, statement: `Epoch AI’s list of notable AI models has ${m.name}, published on ${long(m.date)}${m.org ? ` by ${m.org}` : ''}${places.length ? `, an organisation in ${list(places.map(nameOf))}` : ''}${added ? ', added to the list in the week' : ''}.` });
   }
   return out;
 }
@@ -104,13 +107,19 @@ function aiFacts(c: AiCard): Fact[] {
 /** Satellites launched in the week, from CelesTrak's SATCAT: the payloads and launches, then the owners named on the card. */
 function spaceFacts(c: SpaceCard): Fact[] {
   const src = { source: 'CelesTrak SATCAT', link: WEEK_LINKS.space, date: c.src.changed.slice(0, 10) };
+  const added = c.basis === 'added' && !!c.since;
+  const dates = c.first === c.last ? `on ${long(c.first)}` : `between ${long(c.first)} and ${long(c.last)}`;
+  const lag = `SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is ${long(c.asOf)}.`;
   const out: Fact[] = [
-    { id: 'space-payloads', statement: `CelesTrak’s SATCAT lists ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} launched in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is ${long(c.asOf)}.`, value: c.payloads, unit: 'payloads', ...src },
-    { id: 'space-launches', statement: `The payloads launched in the week, listed in CelesTrak’s SATCAT, came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.`, value: c.launches, unit: 'launches', ...src },
+    { id: 'space-payloads', statement: added
+      ? `CelesTrak’s SATCAT added ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}: objects it listed at the end of the week and did not list on ${long(c.since!)}, launched ${dates}.`
+      : `CelesTrak’s SATCAT lists ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} launched in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}. ${lag}`,
+    value: c.payloads, unit: 'payloads', ...src },
+    { id: 'space-launches', statement: added ? `The payloads CelesTrak’s SATCAT added in the week came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.` : `The payloads launched in the week, listed in CelesTrak’s SATCAT, came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.`, value: c.launches, unit: 'launches', ...src },
   ];
   for (const [i, o] of c.owners.entries()) {
     const places = o.place && known([o.place]).length ? [o.place] : [];
-    out.push({ id: `space-owner-${i + 1}`, statement: `${o.n} of the payloads launched in the week ${plural(o.n, 'is', 'are')} owned by ${o.place ? nameOf(o.place) : W.spaceOwner(o.code)}, as CelesTrak’s SATCAT names the owner.`, value: o.n, unit: 'payloads', places, ...src });
+    out.push({ id: `space-owner-${i + 1}`, statement: `${o.n} of the payloads ${added ? 'CelesTrak’s SATCAT added' : 'launched'} in the week ${plural(o.n, 'is', 'are')} owned by ${o.place ? nameOf(o.place) : W.spaceOwner(o.code)}, as CelesTrak’s SATCAT names the owner.`, value: o.n, unit: 'payloads', places, ...src });
   }
   return out;
 }
