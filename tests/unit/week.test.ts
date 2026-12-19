@@ -739,6 +739,14 @@ describe('This week satellite launches (CelesTrak SATCAT)', () => {
     expect(c.owners.map((o) => [o.place, o.code, o.n])).toEqual([['CHN', 'PRC', 3], ['RUS', 'CIS', 2], [null, 'ESA', 1], [null, 'TBD', 1]]);
   });
 
+  it('words one launch of one owner as "1 launch put 6 payloads in orbit, all owned by China"', () => {
+    const W = WEEK_TEXT.change;
+    expect(W.space(6, 1, [{ name: 'China', n: 6 }], 0)).toBe('1 launch put 6 payloads in orbit, all owned by China');
+    expect(W.space(1, 1, [{ name: 'China', n: 1 }], 0)).toBe('1 launch put 1 payload in orbit, owned by China');
+    expect(W.space(9, 3, [{ name: 'China', n: 5 }, { name: 'Russia', n: 2 }], 2)).toBe('3 launches put 9 payloads in orbit: China 5, Russia 2, other 2');
+    expect(W.space(4, 2, [{ name: 'China', n: 4 }], 0)).toBe('2 launches put 4 payloads in orbit, all owned by China');
+  });
+
   it('names the top five owners and counts the rest together', () => {
     const many = ['PRC', 'CIS', 'ESA', 'TBD', 'JPN', 'IND', 'ISRO'].map((o, i) => obj(`X${i}`, `2026-3${i}0A`, 'PAY', o, '2026-10-20'));
     const c = space(withSat(many));
@@ -751,11 +759,12 @@ describe('This week satellite launches (CelesTrak SATCAT)', () => {
     const w = withSat();
     const m = weekPageFor(w, null, null);
     const r = m.changes.find((x) => x.kind === 'space')!;
-    expect(r.text).toBe('7 payloads launched in 4 launches: China 3, Russia 2, ESA 1, Owner to be determined 1');
+    expect(r.text).toBe('4 launches put 7 payloads in orbit: China 3, Russia 2, ESA 1, Owner to be determined 1');
     expect(r).toMatchObject({ source: 'Orbital data from CelesTrak', datetime: '2026-10-21', anchor: 'wk-space', detail: 'SATCAT adds objects some days after launch, so the newest launches may be missing.' });
     const card = m.cards.find((x) => x.kind === 'space')!;
     expect(card.headline).toBe('7 payloads launched in 4 launches');
     expect(JSON.stringify(card.body)).toContain('SATCAT adds objects some days after launch');
+    expect(JSON.stringify(card.body)).toContain('SATCAT lists Russian objects under the owner code “CIS”, and we count them as Russia.');
     const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
     const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('space'));
     expect(f.map((x) => [x.id, x.value])).toEqual([['space-payloads', 7], ['space-launches', 4], ['space-owner-1', 3], ['space-owner-2', 2], ['space-owner-3', 1], ['space-owner-4', 1]]);

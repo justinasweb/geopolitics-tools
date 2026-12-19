@@ -73,7 +73,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       if (c.quiet) return quiet(W.quietDetail.spaceOld(day(changed)));
       if (!c.payloads) return quiet(W.quietDetail.spaceNone(day(c.asOf)));
       const map = viewHref(MAPS.space);
-      const owners = c.owners.map((o) => `${o.place ? nameOf(o.place) : W.spaceOwner(o.code)} ${o.n}`);
+      const owners = c.owners.map((o) => ({ name: o.place ? nameOf(o.place) : W.spaceOwner(o.code), n: o.n }));
       return { rows: [{ ...row(c.last, W.change.space(c.payloads, c.launches, owners, c.others), W.source.space), detail: W.change.spaceNote, links: map ? [{ text: W.change.spaceLinks.map, href: map }] : [] }], quiet: null };
     }
     case 'shipping': {

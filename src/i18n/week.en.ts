@@ -164,9 +164,11 @@ export const WEEK_TEXT = {
     sanctionsNoBase: 'no earlier copy to compare',
   },
   change: {
-    /** "34 payloads launched in 12 launches: Russia 16, China 10, owner to be determined 5, other 3". */
-    space: (payloads: number, launches: number, owners: string[], others: number) =>
-      `${s(payloads, 'payload', 'payloads')} launched in ${s(launches, 'launch', 'launches')}: ${[...owners, ...(others ? [`other ${n(others)}`] : [])].join(', ')}`,
+    /** "1 launch put 6 payloads in orbit, all owned by China" / "4 launches put 7 payloads in orbit: China 3, Russia 2, other 2". */
+    space: (payloads: number, launches: number, owners: { name: string; n: number }[], others: number) =>
+      `${s(launches, 'launch', 'launches')} put ${s(payloads, 'payload', 'payloads')} in orbit${owners.length === 1 && !others
+        ? `, ${payloads === 1 ? 'owned by' : 'all owned by'} ${owners[0].name}`
+        : `: ${[...owners.map((o) => `${o.name} ${n(o.n)}`), ...(others ? [`other ${n(others)}`] : [])].join(', ')}`}`,
     spaceNote: 'SATCAT adds objects some days after launch, so the newest launches may be missing.',
     spaceLinks: { map: 'Space map' },
     /** "Strait of Hormuz: 12 crossings a day on 30 Nov – 6 Dec, 74% below the 2023–25 median". */
@@ -283,7 +285,7 @@ export const WEEK_TEXT = {
   spaceOther: 'Other',
   /** SATCAT's own code for an owner that is an international body or operator ("ESA"), or "TBD" until one is given. */
   spaceOwner: (code: string) => (code === 'TBD' ? 'Owner to be determined' : code),
-  spaceNote: (asOf: string, fetched: string) => `Payloads are satellites and spacecraft launched in the period, not rocket bodies or debris, counted by the owner CelesTrak’s SATCAT names; an international body or operator belongs to no country. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date when the site fetched it on ${fetched} was ${asOf}.`,
+  spaceNote: (asOf: string, fetched: string) => `Payloads are satellites and spacecraft launched in the period, not rocket bodies or debris, counted by the owner CelesTrak’s SATCAT names; an international body or operator belongs to no country. SATCAT lists Russian objects under the owner code “CIS”, and we count them as Russia. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date when the site fetched it on ${fetched} was ${asOf}.`,
   // Shipping chokepoints (IMF PortWatch), on the shipping card
   shippingHead: (below: number, tracked: number) => `${below} of ${tracked} chokepoints with at least 10% fewer crossings than usual`,
   shippingCols: { name: 'Chokepoint', now: 'Crossings', usual: 'Usual', change: 'Against usual' },
