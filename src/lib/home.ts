@@ -1,6 +1,6 @@
 // The homepage at / (HomepageOptionC design, spec D19), as the build sees it. Every part links only to live pages and
 // every figure comes from the snapshot with its source and period: the tool row (live tools only, in a fixed order),
-// the three worked questions, the This week strip (the current week's counts), the topics, the prepared questions, the
+// the three worked questions, the This week strip (the first of the week's changes), the topics, the prepared questions, the
 // countries and rankings (by stated rules), and the trust strip. A part with nothing to show is left out.
 import { HOME_TEXT as T, QUESTION_TEXT } from '../i18n/home.en.ts';
 import { INDICATOR_TEXT, NAV_TEXT, TRAIL_TEXT } from '../i18n/en.ts';
@@ -130,15 +130,23 @@ export const questionCards = (): QCard[] => [rareEarths(), treasuries(), gasCard
 
 // ---- This week strip ---------------------------------------------------------------------------------------------
 
-export interface WeekStrip { range: string; href: string; counts: { num: string; label: string; source: string }[] }
+/** The strip shows this many of the page's "What changed" rows. */
+export const WEEK_STRIP_ROWS = 3;
 
-/** The current week's counts, dates and sources, exactly as /this-week shows them; nothing when /this-week is not
- *  live or its week has no count. `page` and `liveRoute` are the week model's and the route registry's, replaceable
- *  in tests. */
-export function weekStrip(page: () => Pick<WeekPageModel, 'rangeText' | 'counts'> | null = weekPage, liveRoute: (key: string) => { path: string } | undefined = live): WeekStrip | null {
+export interface WeekStripRow { kind: string; label: string; text: string; source: string; date: string; datetime: string; href: string }
+export interface WeekStrip { range: string; href: string; rows: WeekStripRow[]; /** All the page's rows, of which `rows` are the first few. */ total: number }
+
+/** The first rows of /this-week's "What changed" list, as the page words them (a withheld source as the page gives it),
+ *  each linking to its card on the page (or to the page the row names); with no rows the strip says so. Nothing when
+ *  /this-week is not live. `page` and `liveRoute` are the week model's and the route registry's, replaceable in tests. */
+export function weekStrip(page: () => Pick<WeekPageModel, 'rangeText' | 'changes'> | null = weekPage, liveRoute: (key: string) => { path: string } | undefined = live): WeekStrip | null {
   const r = liveRoute('week');
   const m = r ? page() : null;
-  return m && r && m.counts.length ? { range: m.rangeText, href: r.path, counts: m.counts } : null;
+  if (!m || !r) return null;
+  const rows = m.changes.slice(0, WEEK_STRIP_ROWS).map((c): WeekStripRow => ({
+    kind: c.kind, label: c.label, text: c.text, source: c.source, date: c.date, datetime: c.datetime, href: c.href ?? (c.anchor ? `${r.path}#${c.anchor}` : r.path),
+  }));
+  return { range: m.rangeText, href: r.path, rows, total: m.changes.length };
 }
 
 // ---- Topics and questions ----------------------------------------------------------------------------------------

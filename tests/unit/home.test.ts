@@ -56,15 +56,38 @@ describe('homepage tool row', () => {
     expect(opts.filter((o) => o.note).every((o) => o.note === 'Territory')).toBe(true);
   });
 
-  it("shows the This week strip with the current week's counts, and hides it with no counts or no /this-week", async () => {
+  it("shows the This week strip with the first three of the page's What changed rows, and says so with none, and hides it without /this-week", async () => {
     const { weekStrip } = await import('../../src/lib/home.ts');
     const live = (k: string) => (k === 'week' ? { path: '/this-week' } : undefined);
-    const counts = [{ num: '3', label: 'new disaster alerts, orange and red', source: 'GDACS · 27 Oct – 2 Nov 2026' }];
-    expect(weekStrip(() => ({ rangeText: '27 October – 2 November 2026', counts }), live))
-      .toEqual({ range: '27 October – 2 November 2026', href: '/this-week', counts });
-    expect(weekStrip(() => ({ rangeText: '27 October – 2 November 2026', counts: [] }), live)).toBeNull();
-    expect(weekStrip(() => ({ rangeText: '27 October – 2 November 2026', counts }), () => undefined)).toBeNull();
+    const row = (kind: string, text: string, over: Record<string, unknown> = {}) => ({ kind, label: kind[0].toUpperCase() + kind.slice(1), text, source: 'GDACS', date: '21 Oct', datetime: '2026-10-21', anchor: `wk-${kind}`, tags: [], ...over });
+    const changes = [row('disaster', 'Red alert: tropical cyclone, Philippines'), row('outage', 'Internet outage began in Iraq', { source: 'IODA, Georgia Tech' }), row('sanctions', 'UK Sanctions List: 3 added'), row('prices', 'Prices for September 2026 published'), row('datasets', 'New data: UNHCR refugee data, data to 2026', { anchor: undefined, href: '/refugees' })];
+    const page = (c: unknown[]) => () => ({ rangeText: '27 October – 2 November 2026', changes: c }) as never;
+    const s = weekStrip(page(changes), live)!;
+    // The page's own rows, first three, each linking to its card on the page; the count is of all of them.
+    expect(s).toMatchObject({ range: '27 October – 2 November 2026', href: '/this-week', total: 5 });
+    expect(s.rows.map((r) => [r.kind, r.label, r.text, r.source, r.date, r.href])).toEqual([
+      ['disaster', 'Disaster', 'Red alert: tropical cyclone, Philippines', 'GDACS', '21 Oct', '/this-week#wk-disaster'],
+      ['outage', 'Outage', 'Internet outage began in Iraq', 'IODA, Georgia Tech', '21 Oct', '/this-week#wk-outage'],
+      ['sanctions', 'Sanctions', 'UK Sanctions List: 3 added', 'GDACS', '21 Oct', '/this-week#wk-sanctions'],
+    ]);
+    // A row with no card links to the page it names.
+    expect(weekStrip(page([changes[4]]), live)!.rows[0].href).toBe('/refugees');
+    // No rows: the strip stays, with its page link and no zero count.
+    expect(weekStrip(page([]), live)).toEqual({ range: '27 October – 2 November 2026', href: '/this-week', rows: [], total: 0 });
+    expect(weekStrip(page(changes), () => undefined)).toBeNull();
     expect(weekStrip(() => null, live)).toBeNull();
+  });
+
+  it('words the strip’s link by how many changes the page has', async () => {
+    const { HOME_TEXT } = await import('../../src/i18n/home.en.ts');
+    expect([9, 2, 1, 0].map(HOME_TEXT.weekMore)).toEqual(['See all 9 changes', 'See all 2 changes', 'See the change', 'See this week']);
+  });
+
+  it('names what This week covers on its tool tile', async () => {
+    const { TRAIL_TEXT } = await import('../../src/i18n/en.ts');
+    expect(TRAIL_TEXT.tools['this-week'][1]).toBe('Disasters, shipping, sanctions, prices, daily');
+    // A tile line stays within the design's width (the test above), which is why it names four of the topics, not all.
+    expect(TRAIL_TEXT.tools['this-week'][1].length).toBeLessThanOrEqual(46);
   });
 
   it('gives each country card the first sentence of its page summary, tagged when the USGS year is an estimate the sentence does not name', async () => {
