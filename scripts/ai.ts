@@ -7,7 +7,7 @@
 //   npm run ai:paste -- <id> <file>         the manual path: check a draft made in a Claude chat and save it
 //   npm run ai:own -- <id> <file>           save the owner's own text; it is never overwritten and has no AI label
 //   npm run ai:check [-- <id>… | --all] [--drift-warns]   check stored texts against their facts (CI runs this);
-//                                           --drift-warns: facts moved by a source update only warn (pull requests)
+//                                           --drift-warns: facts moved by a source update only warn (CI always)
 //   npm run ai:approve -- <id> [--text-hash <h>] [--via cli|telegram]   approve a short text
 //
 // A text id is dossier:USA, history:nato, river:nile, page:about or hub:power.
@@ -134,9 +134,9 @@ export interface CheckReaders {
 const REPO_READERS: CheckReaders = { text: (id) => readText(id), stored: (id) => loadFacts(id), now: (id) => currentFacts(id) };
 
 /**
- * Checks texts against their facts. With `driftWarns` (pull requests in ci.yml), an approved text that fails only
- * because a source update moved its facts (driftOnly) is a warning, not a failure; everything else fails. Without it
- * (pushes to main, production deploys, the data run's and ai-review's rebuilds), drift fails too.
+ * Checks texts against their facts. With `driftWarns` (CI always passes it: ci.yml), an approved text that fails only
+ * because a source update moved its facts (driftOnly) is a warning, not a failure: the site hides it until it is
+ * redrafted (stale). Everything else fails. Without it (run by hand), drift fails too.
  */
 export function checkTexts(list: string[], o: { driftWarns: boolean }, read: CheckReaders = REPO_READERS): { checked: number; failed: string[]; warned: string[]; lines: string[] } {
   const out = { checked: 0, failed: [] as string[], warned: [] as string[], lines: [] as string[] };
@@ -157,7 +157,7 @@ function cmdCheck(args: string[]) {
   if (r.warned.length && process.env.GITHUB_STEP_SUMMARY) {
     const summary = [
       '### AI texts: facts moved by a source update', '',
-      ...r.warned.map((id) => `- \`${id}\`: approved, but its facts changed since. Redraft or re-paste it, and approve it, before it reaches production.`),
+      ...r.warned.map((id) => `- \`${id}\`: approved, but its facts changed since, so the site hides it. Redraft or re-paste it, and approve it, to show it again.`),
       '', '```', ...r.lines.filter((l) => l.startsWith('warning:')), '```', '',
     ];
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n'));
