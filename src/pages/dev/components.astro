@@ -32,6 +32,7 @@ import WeekCard from '../../components/WeekCard.astro';
 import WeekCardBody from '../../components/WeekCardBody.astro';
 import RefBars from '../../components/RefBars.astro';
 import CountRow from '../../components/CountRow.astro';
+import WeekChanges from '../../components/WeekChanges.astro';
 import LatestFeed from '../../components/LatestFeed.astro';
 import WeekSummary from '../../components/WeekSummary.astro';
 import WeekNav from '../../components/WeekNav.astro';
@@ -100,8 +101,17 @@ const wkShipping = [
   { name: 'Bab el-Mandeb', width: 35, value: '42%', note: 'below normal' }, { name: 'Suez Canal', width: 42.5, value: '51%', note: 'below normal' },
   { name: 'Strait of Hormuz', width: 80, value: '96%' }, { name: 'Strait of Malacca', width: 85.8, value: '103%' }, { name: 'Panama Canal', width: 81.7, value: '98%' },
 ];
+const wkRows = [
+  { kind: 'disaster', label: 'Disaster', text: 'Red alert: tropical cyclone, Philippines', source: 'GDACS', date: '21 Oct', datetime: '2026-10-21', anchor: 'wk-disaster', tags: [] as 'preliminary'[] },
+  { kind: 'disaster', label: 'Disaster', text: 'Orange alert: drought, Ethiopia, Kenya, Somalia and 11 more', source: 'GDACS', date: '20 Oct', datetime: '2026-10-20', anchor: 'wk-disaster', tags: [] as 'preliminary'[] },
+  { kind: 'food', label: 'Food crisis', text: 'New food-crisis analysis: Sudan (IPC)', source: 'IPC', date: '19 Oct', datetime: '2026-10-19', anchor: 'wk-food', tags: [] as 'preliminary'[] },
+  { kind: 'conflict', label: 'Conflict', text: 'UCDP published September 2026: 5,210 events recorded worldwide, most in Ukraine', source: 'UCDP GED Candidate', date: '14 Oct', datetime: '2026-10-14', anchor: 'wk-conflict', tags: ['preliminary'] as 'preliminary'[] },
+  { kind: 'sanctions', label: 'Sanctions', text: 'UK Sanctions List: 6 added, 2 removed', source: 'UK Sanctions List', date: '21 Oct', datetime: '2026-10-21', anchor: 'wk-sanctions', tags: [] as 'preliminary'[] },
+  { kind: 'prices', label: 'Prices', text: 'Prices for September 2026 published; biggest move on the month: gold up 5%', source: 'World Bank Pink Sheet', date: '2 Oct', datetime: '2026-10-02', anchor: 'wk-prices', tags: [] as 'preliminary'[] },
+];
+const wkQuiet = [{ name: 'IODA outages', detail: 'no outages began', href: '#' }, { name: 'IPC food crises', detail: 'no new analyses', href: '#' }];
 const wkAlerts: Body = { type: 'alerts', notes: ['Counted: alerts that began, or rose to orange or red, in the last 7 days.'],
-  activeTitle: 'Still active', activeNote: 'Began before these 7 days and still active (GDACS lists them as current); not counted above.',
+  activeSummary: '1 orange alert still active, began before these 7 days', activeNote: 'Began before these 7 days and still active (GDACS lists them as current); not counted above.',
   rows: [
     { level: 'red', levelText: 'Red', what: 'Tropical cyclone', places: ['Philippines'], more: null, date: '21 Oct' },
     { level: 'orange', levelText: 'Orange', what: 'Drought', places: ['Ethiopia', 'Kenya', 'Somalia'], more: { text: '+ 11 more', label: '(countries)', places: 'Sudan, South Sudan, Uganda, Tanzania, Rwanda, Burundi, Eritrea, Djibouti, Yemen, Oman, Saudi Arabia' }, date: '20 Oct' },
@@ -366,6 +376,9 @@ const typeStyles = tokens.type.groups.flatMap((g) => g.styles.map((s) => ({ ...s
 
     <section id="this-week" class="dev__sec">
       <h2 class="gt-h2">This week</h2>
+      <div class="dev__cell"><span class="dev__cap">What changed: rows, then the No new data line</span><div class="dev__desk dev__pad"><WeekChanges rows={wkRows} quiet={wkQuiet} span="in the last 7 days" id="dev-wc1" /></div></div>
+      <div class="dev__cell"><span class="dev__cap">What changed in a 320px frame</span><div class="dev__phone dev__pad" style="max-width:320px"><WeekChanges rows={wkRows} quiet={wkQuiet} span="in the last 7 days" id="dev-wc2" /></div></div>
+      <div class="dev__cell"><span class="dev__cap">What changed: nothing changed</span><div class="dev__desk dev__pad"><WeekChanges rows={[]} quiet={wkQuiet} span="in the last 7 days" id="dev-wc3" /></div></div>
       <div class="dev__cell"><span class="dev__cap">Count row (three, then one)</span><div class="dev__desk dev__pad"><CountRow counts={wkCounts} /></div></div>
       <div class="dev__cell"><span class="dev__cap">Count row in a 390px frame</span><div class="dev__phone dev__pad"><CountRow counts={wkCounts} /></div></div>
       <div class="dev__cell"><span class="dev__cap">Week cards: two across, the last one full width</span>

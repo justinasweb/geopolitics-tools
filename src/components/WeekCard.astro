@@ -12,6 +12,8 @@ import { SOURCE_TEXT } from '../i18n/en';
 
 interface Props {
   kind: string;
+  /** The anchor the "What changed" rows link to. */
+  id?: string;
   label: string;
   headline: string;
   /** Full width (the last card). */
@@ -24,9 +26,9 @@ interface Props {
   href?: string;
   go?: string;
 }
-const { kind, label, headline, wide = false, quiet, source, period, updated, tags = [], href, go } = Astro.props;
+const { kind, id, label, headline, wide = false, quiet, source, period, updated, tags = [], href, go } = Astro.props;
 ---
-<article class:list={['gt-card', { 'gt-card--wide': wide, 'gt-card--empty': quiet }]} data-kind={kind}>
+<article id={id} class:list={['gt-card', { 'gt-card--wide': wide, 'gt-card--empty': quiet }]} data-kind={kind}>
   <header class="gt-card__head"><span class="gt-card__kind"><WeekGlyph kind={kind} />{label}</span><h3 class="gt-h3">{headline}</h3></header>
   <div class="gt-card__body">
     {quiet ? (

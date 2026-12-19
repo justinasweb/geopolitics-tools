@@ -46,6 +46,7 @@ export const PAGES = [
   { name: 'Dependencies', path: '/dependencies' },
   { name: 'This week', path: '/this-week' },
   { name: 'This week archive', path: '/this-week/2026-44' },
+  { name: 'This week archive, sanctions only', path: '/this-week/2026-47' },
   { name: 'Sources', path: '/sources' },
   { name: 'Methodology', path: '/methodology' },
   { name: '404', path: '/no-such-page', status: 404 },

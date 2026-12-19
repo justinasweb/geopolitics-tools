@@ -39,7 +39,7 @@ export const pct = (c: number) => {
   return `${v > 0 ? '+' : v < 0 ? MINUS : ''}${Math.abs(v).toFixed(1)}%`;
 };
 /** A change in whole percent for headlines: "5%". */
-const wholePct = (c: number) => `${Math.max(1, Math.round(Math.abs(c) * 100))}%`;
+export const wholePct = (c: number) => `${Math.max(1, Math.round(Math.abs(c) * 100))}%`;
 const n = (x: number) => new Intl.NumberFormat('en').format(x);
 const s = (x: number, one: string, many: string) => `${n(x)} ${x === 1 ? one : many}`;
 
@@ -49,6 +49,12 @@ const LISTS: Record<string, { name: string; sub: string; short: string }> = {
   US: { name: 'United States', sub: 'SDN list and Entity List', short: 'US' },
   EU: { name: 'European Union', sub: 'Consolidated financial sanctions list', short: 'EU' },
   UK: { name: 'United Kingdom', sub: 'UK Sanctions List', short: 'UK' },
+};
+/** Each list as a change row names it, with the source it comes from. */
+const LIST_ROWS: Record<string, { name: string; source: string }> = {
+  US: { name: 'US SDN list and Entity List', source: 'US Consolidated Screening List' },
+  EU: { name: 'EU consolidated sanctions list', source: 'EU FSF' },
+  UK: { name: 'UK Sanctions List', source: 'UK Sanctions List' },
 };
 /** Each list by its own name, inside a sentence of the week's summary facts: the two US lists apart (`sdn`, `entity`),
  *  `US` for both together. */
@@ -99,6 +105,39 @@ export const WEEK_TEXT = {
   cardsLabel: 'By source',
   /** The live page, above the counts and cards, which are not the summary's closed week. */
   cardsSpan: (r: string) => `The figures and cards below cover the last 7 days, ${r}.`,
+
+  /** The list at the top: one row per change, and one line for the sources with nothing new. */
+  changesTitle: 'What changed',
+  noChanges: (span: string) => `No source reported a new event or release in ${span === 'this week' ? 'this week' : 'these 7 days'}.`,
+  rowGo: 'Details',
+  noNewLabel: 'No new data:',
+  quietName: { disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
+  quietDetail: {
+    disasterOld: (d: string) => `no new data since ${d}`,
+    disasterNone: (active: number) => `no new orange or red alerts${active ? `; ${n(active)} still active` : ''}`,
+    release: (d: string, m: string) => `latest release ${d}, covers ${m}`,
+    foodOld: (d: string) => `no new analyses since ${d}`,
+    foodNone: 'no new analyses',
+    outageOld: (d: string) => `no new data since ${d}`,
+    outageNone: 'no outages began',
+    sanctionsOld: (d: string) => `lists unchanged since ${d}`,
+    sanctionsNone: 'no entries added or removed',
+    sanctionsNoBase: 'no earlier copy to compare',
+  },
+  change: {
+    rose: (level: string) => `earlier alert, rose to ${level}`,
+    overflow: (x: number) => `And ${s(x, 'more alert', 'more alerts')}`,
+    food: (items: string[], total: number) => `New ${total === 1 ? 'food-crisis analysis' : 'food-crisis analyses'}: ${items.length < total ? `${items.join(', ')} and ${n(total - items.length)} more` : list(items)}`,
+    conflict: (m: string, total: string, top?: string) => `UCDP published ${m}: ${total} events recorded worldwide${top ? `, most in ${top}` : ''}`,
+    outage: (places: string[], total: number) => `Internet ${total === 1 ? 'outage' : 'outages'} began in ${places.length < total ? `${places.join(', ')} and ${n(total - places.length)} more` : list(places)}`,
+    sanctions: (name: string, added: number, removed: number) => `${name}: ${[added ? `${n(added)} added` : '', removed ? `${n(removed)} removed` : ''].filter(Boolean).join(', ')}`,
+    prices: (m: string, move: { name: string; c: number } | null) => `Prices for ${m} published${move ? `; biggest move on the month: ${move.name}: ${move.c > 0 ? 'up' : 'down'} ${wholePct(move.c)}` : ''}`,
+    listRow: (l: string) => LIST_ROWS[l] ?? { name: l, source: l },
+    /** At most this many places named in one row. */
+    places: 3,
+    /** At most this many alert rows before "And N more alerts". */
+    alertRows: 5,
+  },
 
   counts: {
     disaster: (x: number) => (x === 1 ? 'new disaster alert, orange or red' : 'new disaster alerts, orange and red'),
@@ -164,6 +203,11 @@ export const WEEK_TEXT = {
   alertsRuleNew: (span: string) => `Counted: alerts that began ${span}. Earlier alerts that rose to orange or red are counted once a copy of GDACS’s alerts from the period’s first day is kept (one is kept every day from now on).`,
   alertsRuleNewPast: (span: string) => `Counted: alerts that began ${span}. Earlier alerts that rose to orange or red were not counted: no copy of GDACS’s alerts from the week’s first day was kept.`,
   activeTitle: 'Still active',
+  /** The closed disclosure over the alerts that began earlier: "5 orange alerts still active, began before this week". */
+  activeSummary: (red: number, orange: number, span: string) => {
+    const parts = [red ? `${n(red)} red` : '', orange ? `${n(orange)} orange` : ''].filter(Boolean);
+    return `${parts.join(' and ')} ${red + orange === 1 ? 'alert' : 'alerts'} still active, began before ${span === 'this week' ? 'this week' : 'these 7 days'}`;
+  },
   activeNote: (span: string) => `Began before ${span === 'this week' ? 'this week' : 'these 7 days'} and still active (GDACS lists them as current); not counted above.`,
   activeMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
   alertsKey: 'Levels are GDACS’s own: red, the highest, is a solid triangle; orange is an outline.',

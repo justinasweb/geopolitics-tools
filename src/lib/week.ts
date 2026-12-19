@@ -21,6 +21,7 @@ import { computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, CARD_O
 import { isWeekId, lastClosedWeek, rollingWeek, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
+import { anchorOf, foodPlace, MAPS, nameOf, summarize, type ChangeRow, type QuietItem } from './week-changes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
 import { formatValue } from './format.ts';
@@ -83,9 +84,8 @@ export function weekSummary(id: string): Summary | null {
 
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
-const nameOf = (id: string) => place(id)?.name ?? id;
-/** A food analysis's place, with the area it covers when IPC names one: "Palestine (Gaza Strip only)". */
-const foodPlace = (a: { place: string; area?: string }) => (a.area ? `${nameOf(a.place)} (${HUNGER_TEXT.only(a.area)})` : nameOf(a.place));
+/** The order of the "What changed" list. */
+const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'sanctions', 'prices'];
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
@@ -101,9 +101,6 @@ export const GLYPHS: Record<string, { cat: number; svg: string }> = {
   sanctions: { cat: 6, svg: '<path d="M1 2.2h10M1 6h10M1 9.8h6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>' },
 };
 
-/** Where each card's "Open the … map" goes, when that page is live. */
-const MAPS: Record<string, string> = { disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
-
 export interface AlertRow {
   level: 'red' | 'orange';
   levelText: string;
@@ -118,7 +115,7 @@ export interface AlertRow {
 export interface PairRow { name: string; a: number; b: number; aw: number; bw: number; value: string; change: string }
 export interface TableRow { head: string; sub?: string; cells: { text: string; num?: boolean; dir?: 'up' | 'down' | 'flat' }[] }
 export type Body =
-  | { type: 'alerts'; rows: AlertRow[]; empty?: string; active: AlertRow[]; activeTitle: string; activeNote: string; activeMore?: string; notes: string[] }
+  | { type: 'alerts'; rows: AlertRow[]; empty?: string; active: AlertRow[]; activeSummary: string; activeNote: string; activeMore?: string; notes: string[] }
   | { type: 'pair'; label: string; rows: PairRow[]; keyA: string; keyB: string; key: string; notes: string[] }
   | { type: 'ref'; label: string; rows: { name: string; width: number; value: string; note?: string }[]; notes: string[] }
   | { type: 'table'; cols: { text: string; num?: boolean }[]; rows: TableRow[]; notes: string[] }
@@ -130,7 +127,8 @@ export interface CardView {
   label: string;
   headline: string;
   wide: boolean;
-  quiet?: { title: string; text: string };
+  /** The anchor the "What changed" rows link to. */
+  id: string;
   body?: Body;
   source: string;
   period: string;
@@ -172,17 +170,11 @@ const iodaCountry = (id: string) => {
   return c ? `https://ioda.inetintel.cc.gatech.edu/country/${c}` : 'https://ioda.inetintel.cc.gatech.edu/';
 };
 
-function briefView(c: DisasterCard | OutageCard, base: Pick<CardView, 'kind' | 'label' | 'wide' | 'updated' | 'tags' | 'href' | 'go'>, span: string, period: string): CardView {
+function briefView(c: DisasterCard | OutageCard, base: Pick<CardView, 'kind' | 'id' | 'label' | 'wide' | 'updated' | 'tags' | 'href' | 'go'>, span: string, period: string): CardView {
   const B = W.brief;
   const source = c.kind === 'disaster' ? W.source.disaster : W.source.outage;
   // Its map view is not built while the source is withheld; the family's other views are not this card's map.
   base = { ...base, href: undefined };
-  if (c.quiet) {
-    return {
-      ...base, headline: W.quietTitle[c.kind], source, period: W.lastData(day(c.src.changed, { year: true })),
-      quiet: { title: W.noNewData(day(c.src.changed)), text: B.quiet[c.kind](day(c.src.changed, { long: true })) },
-    };
-  }
   const items = c.kind === 'disaster'
     ? c.alerts.map((a) => ({ text: B.disaster(a.type, a.places.map(nameOf)), date: day(a.from), datetime: a.from.slice(0, 10), href: gdacsReport(a.id) }))
     : c.rows.map((r) => ({ text: B.outage(nameOf(r.place)), date: day(r.start), datetime: r.start.slice(0, 10), href: iodaCountry(r.place) }));
@@ -201,17 +193,12 @@ function cardView(c: Card, w: WeekData): CardView {
   const span = w.week ? W.span.week : W.span.live;
   const periodText = range(p.from, p.to);
   const base = {
-    kind: c.kind, label: W.kind[c.kind], wide: c.kind === 'sanctions', updated: updatedText(c.kind, c.src.fetched), tags: [] as Status[],
+    kind: c.kind, id: anchorOf(c.kind), label: W.kind[c.kind], wide: c.kind === 'sanctions', updated: updatedText(c.kind, c.src.fetched), tags: [] as Status[],
     href: MAPS[c.kind] ? viewHref(MAPS[c.kind]) : undefined, go: W.go[c.kind],
   };
-  const quiet = (m = '') => ({
-    ...base, headline: W.quietTitle[c.kind], source: '', period: W.lastData(day(c.src.changed, { year: true })),
-    quiet: { title: W.noNewData(day(c.src.changed)), text: W.quiet[c.kind](day(c.src.changed, { long: true }), m) },
-  });
   if ((c.kind === 'disaster' || c.kind === 'outage') && briefKind(c.kind)) return briefView(c, base, span, periodText);
   switch (c.kind) {
     case 'disaster': {
-      if (c.quiet) return { ...quiet(), source: W.source.disaster };
       const red = c.alerts.filter((a) => a.level === 'red').length;
       const shown = c.alerts.slice(0, 7);
       const active = c.active ?? [];
@@ -222,7 +209,7 @@ function cardView(c: Card, w: WeekData): CardView {
           type: 'alerts',
           rows: shown.map((a) => alertRow(a, day(a.from), span)),
           active: activeShown.map((a) => alertRow(a, W.sinceDay(day(a.from)), span)),
-          activeTitle: W.activeTitle, activeNote: W.activeNote(span),
+          activeSummary: W.activeSummary(active.filter((a) => a.level === 'red').length, active.filter((a) => a.level === 'orange').length, span), activeNote: W.activeNote(span),
           ...(c.alerts.length ? {} : { empty: W.alertsNone(span) }),
           notes: [c.alerts.length > shown.length ? W.alertsMore(c.alerts.length - shown.length) : '', c.compared === false ? (w.week ? W.alertsRuleNewPast(span) : W.alertsRuleNew(span)) : W.alertsRule(span)].filter(Boolean),
           ...(active.length > activeShown.length ? { activeMore: W.activeMore(active.length - activeShown.length) } : {}),
@@ -230,7 +217,6 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'conflict': {
-      if (c.quiet) return { ...quiet(month(c.month, true)), source: W.source.conflict(c.preliminary) };
       const top = Math.max(1, ...c.rows.flatMap((r) => [r.a, r.b]));
       const [ma, mb] = [month(c.prev, true).split(' ')[0], month(c.month, true).split(' ')[0]];
       const ups = c.rows.slice(1).filter((r) => r.b > r.a).slice(0, 2).map((r) => nameOf(r.place));
@@ -250,7 +236,6 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'prices': {
-      if (c.quiet) return { ...quiet(month(c.month, true)), source: W.source.prices };
       const moves = c.rows.filter((r) => r.month !== null).map((r) => ({ name: PRICE_TEXT[r.code].name, c: r.month! }));
       const up = moves.filter((m) => m.c > 0.005).sort((a, b) => b.c - a.c)[0] ?? null;
       const down = moves.filter((m) => m.c < -0.005).sort((a, b) => a.c - b.c)[0] ?? null;
@@ -267,7 +252,6 @@ function cardView(c: Card, w: WeekData): CardView {
     }
     case 'food': {
       const inForce = W.inForce(day(c.day, { year: true }));
-      if (c.quiet) return { ...quiet(W.countries(c.phase5)), source: creditName('ipc') };
       const top = Math.max(1, ...c.rows.map((r) => r.people));
       const added = c.added ?? [];
       return {
@@ -287,7 +271,6 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'outage': {
-      if (c.quiet) return { ...quiet(), source: W.source.outage };
       return {
         ...base, headline: W.outagesHead(c.rows.length), source: W.source.outage, period: periodText,
         body: c.rows.length ? {
@@ -298,14 +281,13 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'sanctions': {
-      if (c.quiet) return { ...quiet(), source: W.source.sanctions };
-      if (!c.since) return { ...base, headline: W.quietTitle.sanctions, source: W.source.sanctions, period: periodText, quiet: { title: w.week ? W.noBaselinePast : W.noBaseline, text: (w.week ? W.noBaselineTextPast : W.noBaselineText)(day(p.from, { long: true })) } };
+      // A list that did not move is named in the headline ("EU lists unchanged") and left out of the table.
       return {
         ...base, headline: W.sanctionsHead(c.lists.map((l) => ({ name: W.list(l.list).short, added: l.added, removed: l.removed }))), source: W.source.sanctions,
         period: periodText,
         body: {
           type: 'table', cols: [{ text: W.sanctionsCols.list }, { text: W.sanctionsCols.added, num: true }, { text: W.sanctionsCols.removed, num: true }],
-          rows: c.lists.map((l) => ({ head: W.list(l.list).name, sub: W.list(l.list).sub, cells: [{ text: String(l.added), num: true }, { text: String(l.removed), num: true }] })),
+          rows: c.lists.filter((l) => l.added || l.removed).map((l) => ({ head: W.list(l.list).name, sub: W.list(l.list).sub, cells: [{ text: String(l.added), num: true }, { text: String(l.removed), num: true }] })),
           notes: [c.places.length ? W.sanctionsPlaces(c.places.map((x) => `${nameOf(x.place)} (${x.n})`)) : '', W.sanctionsEntry].filter(Boolean),
         },
       };
@@ -342,7 +324,11 @@ export interface WeekPageModel {
   description: string;
   shareText: string;
   rangeText: string;
+  /** Figures for the homepage strip and the share card; the page itself shows `changes`. */
   counts: { num: string; label: string; source: string }[];
+  /** One row per real change, in the list's order, and the "No new data" line's items. */
+  changes: ChangeRow[];
+  quiet: QuietItem[];
   cards: CardView[];
   feed: FeedView[];
   feedKinds: string[];
@@ -374,6 +360,11 @@ export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
     ...(n === null ? [] : [{ num: String(n), label: W.counts.disaster(n), source: `GDACS · ${range(p.from, p.to)}` }]),
     ...(p5 === null ? [] : [{ num: String(p5), label: W.counts.food(p5), source: `IPC · ${W.inForce(day(p.to, { year: true }))}${phase5Partial(w) ? `; ${W.foodPartCount(phase5Partial(w), p5)}` : ''}` }]),
   ];
+  // The list is in the reader's order (disasters, food, conflict, outages, sanctions, prices); the cards keep CARD_ORDER.
+  const summaries = new Map(w.cards.map((c) => [c, summarize(c)]));
+  const byOrder = (a: ChangeRow, b: ChangeRow) => CHANGE_ORDER.indexOf(a.kind) - CHANGE_ORDER.indexOf(b.kind);
+  const changes = [...summaries.values()].flatMap((x) => x.rows).sort(byOrder);
+  const quiet = CHANGE_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).flatMap((c) => summaries.get(c)!.quiet ?? []);
   const archive = [...archivedWeeks().keys()];
   // An archived week links to the one before it; the live page to the last few closed weeks.
   const prevId = weekOf ? archive.find((k) => k < weekOf) : undefined;
@@ -397,8 +388,8 @@ export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
     description: weekOf ? W.archiveDescription(weekNumber(weekOf), range(p.from, p.to)) : W.description(range(p.from, p.to)),
     shareText: weekOf ? W.shareArchive(weekNumber(weekOf), range(p.from, p.to)) : W.shareText(range(p.from, p.to)),
     rangeText: longRange,
-    counts,
-    cards: CARD_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).map((c) => cardView(c, w)),
+    counts, changes, quiet,
+    cards: CARD_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).filter((c) => summaries.get(c)!.rows.length).map((c) => cardView(c, w)),
     feed,
     feedKinds: [...new Set(feed.map((f) => f.kind))].sort((a, b) => CARD_ORDER.indexOf(a as never) - CARD_ORDER.indexOf(b as never)),
     nav: {

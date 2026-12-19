@@ -1,0 +1,101 @@
+// "What changed" on This week: from each card's data, the rows for real changes (one per new alert, one for new food
+// analyses, a new conflict month, outages that began, each sanctions list that moved, a new prices month), and, for a
+// card with none, the item of the "No new data" line. A card with no row is not drawn. Works on frozen weeks too: a
+// field an older week lacks leaves its row out, never a 0.
+import { isWithheld } from './data.ts';
+import { place } from './places.ts';
+import { viewHref } from './routes.ts';
+import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
+import { WEEK_TEXT as W, PRICE_TEXT, day, month } from '../i18n/week.en.ts';
+import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis } from './week/model.ts';
+
+export const nameOf = (id: string) => place(id)?.name ?? id;
+/** A food analysis's place, with the area it covers when IPC names one: "Palestine (Gaza Strip only)". */
+export const foodPlace = (a: { place: string; area?: string }) => (a.area ? `${nameOf(a.place)} (${HUNGER_TEXT.only(a.area)})` : nameOf(a.place));
+
+/** Where each card's "Open the … map" goes, when that page is live. */
+export const MAPS: Record<string, string> = { disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
+/** A source's own page, for the kinds with no map of ours (or whose map is not built while the licence is withheld). */
+const SOURCE_PAGE: Record<string, string> = {
+  disaster: 'https://www.gdacs.org/', outage: 'https://ioda.inetintel.cc.gatech.edu/', prices: 'https://www.worldbank.org/en/research/commodity-markets',
+  conflict: 'https://ucdp.uu.se/', food: 'https://www.ipcinfo.org/', sanctions: 'https://www.trade.gov/consolidated-screening-list',
+};
+const briefKind = (kind: string) => (CARD_SOURCES[kind as CardKind] ?? []).some(isWithheld);
+const mapOrSource = (kind: string) => (!briefKind(kind) && MAPS[kind] ? viewHref(MAPS[kind]) : undefined) ?? SOURCE_PAGE[kind];
+
+export interface ChangeRow {
+  kind: string;
+  label: string;
+  text: string;
+  source: string;
+  date: string;
+  datetime: string;
+  /** The card below that has the detail. */
+  anchor: string;
+  tags: ('preliminary')[];
+}
+export interface QuietItem { name: string; detail: string; href: string }
+export interface Summary { rows: ChangeRow[]; quiet: QuietItem | null }
+
+export const anchorOf = (kind: string) => `wk-${kind}`;
+
+/** The first few names, as the row's list does: "A, B, C" (`list` does the "and" in the words file). */
+const first = (names: string[]) => names.slice(0, W.change.places);
+
+export function summarize(c: Card): Summary {
+  const row = (date: string, text: string, source: string, tags: ChangeRow['tags'] = []): ChangeRow => ({
+    kind: c.kind, label: W.kind[c.kind], text, source, date: day(date), datetime: date.slice(0, 10), anchor: anchorOf(c.kind), tags,
+  });
+  const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: mapOrSource(c.kind) } });
+  const changed = c.src.changed;
+  switch (c.kind) {
+    case 'disaster': {
+      const withheld = briefKind('disaster');
+      if (c.quiet) return quiet(W.quietDetail.disasterOld(day(changed)));
+      if (!c.alerts?.length) return quiet(W.quietDetail.disasterNone(c.active?.length ?? 0));
+      const K = W.change.alertRows;
+      const rows = c.alerts.slice(0, K).map((a) => {
+        const names = a.places.map(nameOf);
+        const text = withheld ? W.brief.disaster(a.type, names) : W.feedItem.disaster(a.level, a.type, names);
+        return row(a.rose ? changed : a.from, a.rose && !withheld ? `${text} (${W.change.rose(a.level)})` : text, W.source.disaster);
+      });
+      if (c.alerts.length > K) rows.push(row(changed, W.change.overflow(c.alerts.length - K), W.source.disaster));
+      return { rows, quiet: null };
+    }
+    case 'conflict': {
+      if (c.quiet) return quiet(W.quietDetail.release(day(changed), month(c.month, true)));
+      const top = c.rows?.[0] ? nameOf(c.rows[0].place) : undefined;
+      const total = c.total ? new Intl.NumberFormat('en').format(c.total.b) : null;
+      if (total === null) return { rows: [], quiet: null };
+      return { rows: [row(changed, W.change.conflict(month(c.month, true), total, top), W.source.conflict(c.preliminary), c.preliminary ? ['preliminary'] : [])], quiet: null };
+    }
+    case 'prices': {
+      if (c.quiet) return quiet(W.quietDetail.release(day(changed), month(c.month, true)));
+      const moves = (c.rows ?? []).filter((r) => r.month !== null && PRICE_TEXT[r.code]).map((r) => ({ name: PRICE_TEXT[r.code].name, c: r.month! }))
+        .filter((m) => Math.abs(m.c) >= 0.005).sort((a, b) => Math.abs(b.c) - Math.abs(a.c))[0] ?? null;
+      return { rows: [row(changed, W.change.prices(month(c.month, true), moves), W.source.prices)], quiet: null };
+    }
+    case 'food': {
+      if (c.quiet) return quiet(W.quietDetail.foodOld(day(changed)));
+      // Weeks frozen before the earlier copy was kept have no list of new analyses: nothing to say either way.
+      if (!c.added) return { rows: [], quiet: null };
+      if (!c.added.length) return quiet(W.quietDetail.foodNone);
+      const names = [...new Set(c.added.map((a: FoodAnalysis) => `${foodPlace(a)} (${a.system})`))];
+      return { rows: [row(changed, W.change.food(first(names), names.length), W.feedSource.food)], quiet: null };
+    }
+    case 'outage': {
+      if (c.quiet) return quiet(W.quietDetail.outageOld(day(changed)));
+      if (!c.rows?.length) return quiet(W.quietDetail.outageNone);
+      const names = [...new Set(c.rows.map((r) => nameOf(r.place)))];
+      const latest = c.rows.map((r) => r.start).sort().at(-1)!;
+      return { rows: [row(latest, W.change.outage(first(names), names.length), W.source.outage)], quiet: null };
+    }
+    case 'sanctions': {
+      if (c.quiet) return quiet(W.quietDetail.sanctionsOld(day(changed)));
+      if (!c.since) return quiet(W.quietDetail.sanctionsNoBase);
+      const moved = (c.lists ?? []).filter((l) => l.added || l.removed);
+      if (!moved.length) return quiet(W.quietDetail.sanctionsNone);
+      return { rows: moved.map((l) => { const r = W.change.listRow(l.list); return row(changed, W.change.sanctions(r.name, l.added, l.removed), r.source); }), quiet: null };
+    }
+  }
+}

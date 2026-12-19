@@ -1,0 +1,33 @@
+---
+// "What changed" at the top of This week: one row per real change, then one line naming the sources with nothing new.
+// A row has the kind (shape, colour and word, never colour alone), one plain line, the source and date, and a link to
+// the card below that holds the detail. With no rows it says so in one line; the "No new data" line still follows.
+import '../styles/atlas/week.css';
+import StatusTag from './StatusTag.astro';
+import WeekGlyph from './WeekGlyph.astro';
+import { WEEK_TEXT as W } from '../i18n/week.en';
+import type { ChangeRow, QuietItem } from '../lib/week-changes';
+
+interface Props { rows: ChangeRow[]; quiet: QuietItem[]; span: string; id?: string }
+const { rows, quiet, span, id = 'wk-changes' } = Astro.props;
+---
+<section class="gt-changes" aria-labelledby={`${id}-h`}>
+  <h2 class="gt-h2" id={`${id}-h`}>{W.changesTitle}</h2>
+  {rows.length > 0 ? (
+    <ul class="gt-changes__list">
+      {rows.map((r) => (
+        <li class="gt-changes__row">
+          <span class="gt-changes__kind"><WeekGlyph kind={r.kind} />{r.label}</span>
+          <div class="gt-changes__main">
+            <p class="gt-changes__text">{r.text}</p>
+            <p class="gt-changes__meta"><span>{r.source}</span><span class="gt-source__sep" aria-hidden="true">·</span><time datetime={r.datetime}>{r.date}</time>{r.tags.map((t) => <StatusTag status={t} small />)}</p>
+          </div>
+          <a class="gt-changes__go" href={`#${r.anchor}`}>{W.rowGo}<span class="gt-vh">: {r.text}</span> <span aria-hidden="true">↓</span></a>
+        </li>
+      ))}
+    </ul>
+  ) : <p class="gt-changes__none">{W.noChanges(span)}</p>}
+  {quiet.length > 0 && (
+    <p class="gt-changes__quiet"><b>{W.noNewLabel}</b> {quiet.map((q, i) => <>{i > 0 && ', '}<a href={q.href}>{q.name}</a> ({q.detail})</>)}</p>
+  )}
+</section>

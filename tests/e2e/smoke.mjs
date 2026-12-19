@@ -126,6 +126,18 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     check(errors.length === 0, `${name}: ${path} has no console errors${errors.length ? ` (${errors.join('; ')})` : ''}`);
     await page.screenshot({ path: `${out}/${shot}-${name}.png`, fullPage: true });
   }
+  // This week leads with what changed: a heading, rows or the one-line "nothing" notice, then the "No new data" line; a
+  // card only for a source that changed, each row's link landing on one, and no row or tag wider than the screen.
+  if (week) {
+    await page.goto(`${base}/this-week`, { waitUntil: 'networkidle' });
+    check((await page.locator('.gt-changes h2').textContent())?.trim() === 'What changed', `${name}: /this-week opens with What changed`);
+    const rows = await page.locator('.gt-changes__row').count();
+    check(rows > 0 || (await page.locator('.gt-changes__none').count()) === 1, `${name}: /this-week lists its changes or says there were none`);
+    check((await page.locator('.gt-card--empty').count()) === 0, `${name}: /this-week draws no no-new-data cards`);
+    const links = await page.locator('.gt-changes__go').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
+    for (const h of new Set(links)) check((await page.locator(h).count()) === 1, `${name}: the row link ${h} lands on a card`);
+    check(await page.evaluate(() => [...document.querySelectorAll('.gt-changes__row, .gt-changes__kind')].every((e) => e.getBoundingClientRect().right <= window.innerWidth)), `${name}: What changed rows fit the screen`);
+  }
   // China's "Member of" line links its groupings and wraps inside the page, never wider than its box.
   await page.goto(`${base}/countries/china`, { waitUntil: 'networkidle' });
   const member = page.locator('.gt-cpfacts__member dd');

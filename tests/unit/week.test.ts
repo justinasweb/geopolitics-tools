@@ -3,6 +3,7 @@ import type { Raw } from '../../src/adapters/core.ts';
 import { entries, changes } from '../../src/adapters/sanctions.ts';
 import { computeWeek, hasFigures, alertCount, phase5Count, phase5Partial, type WeekInput } from '../../src/lib/week/model.ts';
 import { addDays, rollingWeek, isWeekId, isoWeek, lastClosedWeek, prevWeek, weekId, weekRange } from '../../src/lib/week/period.ts';
+import * as changesModule from '../../src/lib/week-changes.ts';
 import { day, months, pct, range, WEEK_TEXT } from '../../src/i18n/week.en.ts';
 
 // This week: the live page's last 7 days and the closed ISO weeks of the archive, the cards worked out
@@ -319,7 +320,7 @@ describe('This week pages name one range everywhere', () => {
   };
   it('an archived week without the earlier copies says so in the past, promising nothing; the live page says what comes', async () => {
     const { weekPageFor } = await import('../../src/lib/week.ts');
-    const made = '2026-11-03';
+    const made = '2026-10-31';
     const page = (week?: string) => {
       const p = week ? weekRange(week) : rollingWeek(made);
       const src = { fetched: `${made}T06:00:00Z`, changed: `${made}T06:00:00Z` };
@@ -327,7 +328,7 @@ describe('This week pages name one range everywhere', () => {
     };
     const words = (m: ReturnType<typeof page>) => JSON.stringify(m.cards);
     expect(words(page('2026-44'))).not.toMatch(/from now on|compare yet/);
-    expect(words(page('2026-44'))).toMatch(/no copy from that day was kept/);
+    expect(words(page('2026-44'))).toMatch(/no copy of GDACS’s alerts from the week’s first day was kept/);
     expect(words(page())).toMatch(/one is kept every day from now on/);
   });
 
@@ -349,6 +350,52 @@ describe('This week pages name one range everywhere', () => {
   it('ISO week 1 across a new year', async () => {
     check(await pageFor('2026-01-02'), '27 December 2025 – 2 January 2026', '27 Dec 2025 – 2 Jan 2026');
     check(await pageFor('2026-01-02', '2026-01'), '29 December 2025 – 4 January 2026', '29 Dec 2025 – 4 Jan 2026', '2026-01');
+  });
+
+  it('lists what changed, one row per change in the reader’s order, each linking to its card, and drops cards with no change', async () => {
+    const m = await pageFor('2026-10-31');
+    // GDACS and IODA are in the sample build's snapshot; the Pink Sheet and UCDP are not given here, and the baseline copy has no entries.
+    expect(m.changes.map((r) => r.kind)).toEqual(['disaster', 'disaster', 'outage', 'sanctions']);
+    expect(m.changes[0]).toMatchObject({ text: 'Red alert: tropical cyclone, Philippines', source: 'GDACS', anchor: 'wk-disaster', label: 'Disaster' });
+    expect(m.changes.find((r) => r.kind === 'sanctions')!.text).toBe('US SDN list and Entity List: 1 added');
+    for (const r of m.changes) expect(m.cards.map((c) => c.id), r.text).toContain(r.anchor);
+    expect(JSON.stringify(m.changes)).not.toMatch(/\b0 (added|removed)\b/);
+  });
+
+  it('names a source with nothing new in one line, and draws no card for it', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const made = '2026-10-31';
+    const p = rollingWeek(made);
+    const old = { fetched: `${made}T06:00:00Z`, changed: '2026-10-02T06:00:00Z' };
+    const m = weekPageFor(computeWeek({ raw: memRaw(weekFiles(made)), period: p, made: `${made}T06:00:00Z`, sources: { gdacs: old, ioda: old, csl: old }, baseline: null }), null);
+    expect(m.changes).toEqual([]);
+    expect(m.cards).toEqual([]);
+    expect(m.quiet.map((q) => q.name)).toEqual(['GDACS disaster alerts', 'IODA outages', 'Sanctions lists']);
+    expect(m.quiet[0]).toMatchObject({ detail: 'no new data since 2 Oct', href: expect.stringMatching(/^(\/|https:)/) });
+    expect(WEEK_TEXT.noChanges('in the last 7 days')).toBe('No source reported a new event or release in these 7 days.');
+    expect(WEEK_TEXT.noChanges('this week')).toBe('No source reported a new event or release in this week.');
+  });
+
+  it('leaves a sanctions list that did not move out of the table (the headline names it as unchanged)', async () => {
+    const m = await pageFor('2026-10-31');
+    const c = m.cards.find((x) => x.kind === 'sanctions')!;
+    const body = c.body as { rows: { head: string }[] };
+    expect(body.rows.map((r) => r.head)).toEqual(['United States']);
+  });
+
+  it('keeps the alerts that began earlier behind a closed disclosure with their counts in its summary', () => {
+    expect(WEEK_TEXT.activeSummary(0, 5, 'in the last 7 days')).toBe('5 orange alerts still active, began before these 7 days');
+    expect(WEEK_TEXT.activeSummary(2, 1, 'this week')).toBe('2 red and 1 orange alerts still active, began before this week');
+    expect(WEEK_TEXT.activeSummary(1, 0, 'this week')).toBe('1 red alert still active, began before this week');
+  });
+
+  it('skips a row when an old week lacks the field, never showing 0', () => {
+    const { summarize } = changesModule;
+    const src = { fetched: '2026-11-08T00:00:00Z', changed: '2026-11-08T00:00:00Z' };
+    const old = { kind: 'food', src, quiet: false, day: '2026-11-08', phase5: 1, rows: [], added: null } as never;
+    expect(summarize(old)).toEqual({ rows: [], quiet: null });
+    const noTotal = { kind: 'conflict', src, quiet: false, month: '2026-10', prev: '2026-09', preliminary: false, rows: [] } as never;
+    expect(summarize(noTotal)).toEqual({ rows: [], quiet: null });
   });
 
   it('folds a long country list after three: "+ 11 more"', async () => {

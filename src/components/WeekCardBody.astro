@@ -17,12 +17,12 @@ const FLAT = '<path d="M2 6h8"/>';
 ---
 {body.type === 'alerts' && (body.rows.length > 0 ? <AlertList rows={body.rows} /> : body.empty && <p class="gt-caption">{body.empty}</p>)}
 {body.type === 'alerts' && body.active.length > 0 && (
-  <div class="gt-alerts__still">
-    <h4 class="gt-label">{body.activeTitle}</h4>
+  <details class="gt-alerts__still">
+    <summary>{body.activeSummary}</summary>
     <p class="gt-caption">{body.activeNote}</p>
     <AlertList rows={body.active} />
     {body.activeMore && <p class="gt-caption">{body.activeMore}</p>}
-  </div>
+  </details>
 )}
 {body.type === 'links' && (body.items.length > 0 ? (
   <ul class="gt-weeklinks">
