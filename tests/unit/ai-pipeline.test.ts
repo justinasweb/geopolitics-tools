@@ -210,7 +210,7 @@ describe('the store and the approval step', () => {
   });
 });
 
-describe('the check on pull requests and on production', () => {
+describe('the check in CI', () => {
   // The facts the text was approved against (committed) and the same facts after a source update moved one figure.
   const stored = facts();
   const moved = facts({ facts: [stored.facts[0], { ...stored.facts[1], value: 26, period: '1974' }] });
@@ -220,18 +220,40 @@ describe('the check on pull requests and on production', () => {
   const run = (t: StoredText, now: FactsFile, driftWarns: boolean, kept: FactsFile | null = stored) =>
     checkTexts(['river:helmand'], { driftWarns }, { text: () => t, stored: () => kept, now: () => now });
 
-  it('only warns on a pull request when an approved text fails because a source update moved its facts', () => {
+  it('only warns when an approved text fails because a source update moved its facts', () => {
     expect(driftOnly(approved(), stored, moved)).toBe(true);
     const pr = run(approved(), moved, true);
     expect(pr).toMatchObject({ failed: [], warned: ['river:helmand'] });
     expect(pr.lines.every((l) => l.startsWith('warning: '))).toBe(true);
-    // Pushes to main and production: the same drift fails.
+    // Run by hand without --drift-warns, the same drift fails.
     expect(run(approved(), moved, false)).toMatchObject({ failed: ['river:helmand'], warned: [] });
     // Facts unchanged: nothing to say.
     expect(run(approved(), stored, true)).toMatchObject({ failed: [], warned: [], lines: [] });
   });
 
-  it('still fails a pull request for anything else: a changed, unapproved or undated text, banned wording, facts without a source', () => {
+  it('still fails a stale long page or hub intro with --drift-warns: the site shows its draft banner, it does not hide it', () => {
+    for (const id of ['hub:power', 'page:about']) {
+      const t = approved(GOOD, { id, ...usage(id, GOOD, stored) });
+      // The same drift that is a warning for a short text.
+      expect(driftOnly(approved(), stored, moved)).toBe(true);
+      expect(driftOnly(t, stored, moved), id).toBe(false);
+      const r = checkTexts([id], { driftWarns: true }, { text: () => t, stored: () => stored, now: () => moved });
+      expect(r, id).toMatchObject({ failed: [id], warned: [] });
+      expect(r.lines.some((l) => l.startsWith('warning:'))).toBe(false);
+      // Facts unchanged: it passes.
+      expect(checkTexts([id], { driftWarns: true }, { text: () => t, stored: () => stored, now: () => stored }), id).toMatchObject({ failed: [], warned: [] });
+    }
+  });
+
+  it('runs ai:check with --drift-warns on every CI run, pull request or not, so a data refresh never turns main red', async () => {
+    const { readFileSync } = await import('node:fs');
+    const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+    const step = ci.split('npm run ai:check').slice(1);
+    expect(step).toHaveLength(1);
+    expect(step[0].split('\n')[0]).toBe(' -- --all --drift-warns');
+  });
+
+  it('still fails CI for anything else: a changed, unapproved or undated text, banned wording, facts without a source', () => {
     const cases: [string, StoredText, FactsFile, FactsFile | null][] = [
       ['text edited after approval', approved(BAD), moved, stored],
       ['draft not approved', approved(GOOD, { approved: false, approvedOn: undefined }), moved, stored],
