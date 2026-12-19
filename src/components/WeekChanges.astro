@@ -17,7 +17,7 @@ const { rows, quiet, span, id = 'wk-changes' } = Astro.props;
     <ul class="gt-changes__list">
       {rows.map((r) => (
         <li class="gt-changes__row">
-          <span class="gt-changes__kind"><WeekGlyph kind={r.kind} />{r.label}</span>
+          <span class="gt-changes__kind"><WeekGlyph kind={r.kind} />{r.label}{r.fresh && <b class="gt-changes__new">{W.change.new}</b>}</span>
           <div class="gt-changes__main">
             <p class="gt-changes__text">{r.text}</p>
             <p class="gt-changes__meta"><span>{r.source}</span><span class="gt-source__sep" aria-hidden="true">·</span><time datetime={r.datetime}>{r.date}</time>{r.tags.map((t) => <StatusTag status={t} small />)}</p>

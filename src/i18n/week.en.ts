@@ -136,7 +136,13 @@ export const WEEK_TEXT = {
     },
     shippingLinks: { page: 'Chokepoint page', map: 'Chokepoints map' },
     shippingRows: 5,
-    shippingOverflow: (x: number) => `And ${s(x, 'more chokepoint', 'more chokepoints')} below their usual level`,
+    shippingOverflow: (x: number) => `And ${s(x, 'more chokepoint', 'more chokepoints')} newly below their usual level`,
+    /** The one summary row: "10 of 28 chokepoints below their usual level on 30 Nov – 6 Dec 2026; 2 disrupted: Kerch Strait and Bosporus Strait". At most three disrupted ones are named. */
+    shippingSummary: (below: number, tracked: number, days: string, disrupted: string[], total: number) =>
+      `${below} of ${tracked} chokepoints below their usual level on ${days}${total ? `; ${total} disrupted: ${disrupted.length < total ? `${disrupted.join(', ')} and ${n(total - disrupted.length)} more` : list(disrupted)}` : ''}`,
+    /** "New" on a row: below or disrupted now, and not in the previous week's card (or less far below there). */
+    new: 'New',
+    shippingNamed: 3,
     rose: (level: string) => `earlier alert, rose to ${level}`,
     /** "Earthquake M6.2, Japan, depth 35 km": `where` is the country's name, or USGS's own place text at sea. */
     quake: (mag: number, where: string, depth?: number, gdacs?: string) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}${gdacs ? ` (GDACS: ${gdacs} alert)` : ''}`,

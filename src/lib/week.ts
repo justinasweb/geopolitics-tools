@@ -17,8 +17,8 @@ import { creditName, data, isWithheld } from './data.ts';
 import { publishedText } from './ai/texts.ts';
 import { place } from './places.ts';
 import { viewHref, paths } from './routes.ts';
-import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
-import { isWeekId, lastClosedWeek, rollingWeek, weekNumber, weekRange } from './week/period.ts';
+import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type ShippingCard, type WeekData } from './week/model.ts';
+import { isWeekId, lastClosedWeek, prevWeek, rollingWeek, weekId, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
 import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
@@ -369,9 +369,15 @@ export function weekPage(id?: string): WeekPageModel | null {
   return w ? weekPageFor(w, id ?? null) : null;
 }
 
+/** The frozen week just before this one: the week before an archived week, or the one before the week the live page's
+ *  last day falls in. Null when it was not frozen (a missing week is never stood in for by an older one). */
+function previousWeek(w: WeekData, weekOf: string | null): WeekData | null {
+  return archivedWeeks().get(prevWeek(weekOf ?? weekId(w.period.to))) ?? null;
+}
+
 /** The page for one period's figures: the last 7 days (id null) or an archived ISO week. Every range on it (title,
  *  counts, cards) comes from that period. */
-export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
+export function weekPageFor(w: WeekData, weekOf: string | null, previous: WeekData | null | undefined = previousWeek(w, weekOf)): WeekPageModel {
   const p = w.period;
   const longRange = range(p.from, p.to, { long: true });
   const path = paths.week(weekOf ?? undefined);
@@ -382,7 +388,8 @@ export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
     ...(p5 === null ? [] : [{ num: String(p5), label: W.counts.food(p5), source: `IPC · ${W.inForce(day(p.to, { year: true }))}${phase5Partial(w) ? `; ${W.foodPartCount(phase5Partial(w), p5)}` : ''}` }]),
   ];
   // The list is in the reader's order (disasters, food, conflict, outages, sanctions, prices); the cards keep CARD_ORDER.
-  const summaries = new Map(w.cards.map((c) => [c, summarize(c)]));
+  const lastShipping = previous?.cards.find((c): c is ShippingCard => c.kind === 'shipping');
+  const summaries = new Map(w.cards.map((c) => [c, summarize(c, lastShipping)]));
   const byOrder = (a: ChangeRow, b: ChangeRow) => CHANGE_ORDER.indexOf(a.kind) - CHANGE_ORDER.indexOf(b.kind);
   const changes = [...summaries.values()].flatMap((x) => x.rows).sort(byOrder);
   const quiet = CHANGE_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).flatMap((c) => summaries.get(c)!.quiet ?? []);

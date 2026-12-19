@@ -562,13 +562,43 @@ describe('This week shipping card (IMF PortWatch)', () => {
     expect(c.rows.map((r) => [r.slug, r.status, Math.round(r.change * 100), r.total])).toEqual([['kerch-strait', 'disrupted', -97, 2], ['strait-of-hormuz', 'disrupted', -80, 140]]);
   });
 
-  it('names those days, not the week’s, in the row, the card and the facts', async () => {
+  it('gives one summary row (N of M below usual on PortWatch’s days, the disrupted ones named) and no row per chokepoint when there is no previous frozen week with a shipping card', async () => {
     const { weekPageFor } = await import('../../src/lib/week.ts');
-    const m = weekPageFor(withPw(), null);
-    const row = m.changes.find((r) => r.kind === 'shipping' && r.text.startsWith('Strait of Hormuz'))!;
-    expect(row.text).toMatch(/^Strait of Hormuz: 20 crossings a day on 9–15 Oct 2026, 80% below the 2023–25 median\. PortWatch warns/);
-    expect(row).toMatchObject({ source: 'IMF PortWatch', datetime: LAST, anchor: 'wk-shipping' });
-    expect(m.changes.find((r) => r.text.startsWith('Kerch Strait'))!.text).toMatch(/^Kerch Strait: 2 crossings on 9–15 Oct 2026, 97% below/);
+    for (const previous of [null, computeWeek(input())] as const) {
+      const m = weekPageFor(withPw(), null, previous);
+      const rows = m.changes.filter((r) => r.kind === 'shipping');
+      expect(rows.map((r) => r.text)).toEqual(['2 of 3 chokepoints below their usual level on 9–15 Oct 2026; 2 disrupted: Kerch Strait and Strait of Hormuz. PortWatch warns that jammed, faked or switched-off ship signals affect this count.']);
+      expect(rows[0]).toMatchObject({ source: 'IMF PortWatch', datetime: LAST, anchor: 'wk-shipping' });
+      expect(rows[0].fresh).toBeUndefined();
+    }
+  });
+
+  it('names at most three disrupted chokepoints, then "and N more"', () => {
+    expect(WEEK_TEXT.change.shippingSummary(10, 28, '9–15 Oct 2026', ['A', 'B', 'C'], 5)).toBe('10 of 28 chokepoints below their usual level on 9–15 Oct 2026; 5 disrupted: A, B, C and 2 more');
+    expect(WEEK_TEXT.change.shippingSummary(4, 28, '9–15 Oct 2026', [], 0)).toBe('4 of 28 chokepoints below their usual level on 9–15 Oct 2026');
+  });
+
+  it('adds a "New" row for each chokepoint newly below or disrupted since the previous frozen week’s card, and none for those already there', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    // Last week: Suez below (−20%), Hormuz below (−20%); this week Hormuz is disrupted (−80%), Kerch is new, Suez recovered.
+    const lastWeek = withPw(pw({ c1: () => 80, c2: () => 40, c3: () => 10 }), { period: weekRange('2026-42') });
+    const before = ship(lastWeek);
+    const prevCard = { ...before, rows: [{ ...ship(withPw()).rows[1], status: 'below' as const, change: -0.2 }, { ...ship(withPw()).rows[1], slug: 'suez-canal', name: 'Suez Canal', status: 'below' as const, change: -0.2 }] };
+    const previous = { ...lastWeek, cards: [prevCard] };
+    const m = weekPageFor(withPw(), null, previous as never);
+    const rows = m.changes.filter((r) => r.kind === 'shipping');
+    expect(rows.map((r) => [!!r.fresh, r.text.split(':')[0]])).toEqual([[false, '2 of 3 chokepoints below their usual level on 9–15 Oct 2026; 2 disrupted'], [true, 'Kerch Strait'], [true, 'Strait of Hormuz']]);
+    expect(rows[2].text).toMatch(/^Strait of Hormuz: 20 crossings a day on 9–15 Oct 2026, 80% below the 2023–25 median\. PortWatch warns/);
+    expect(rows[1].text).toMatch(/^Kerch Strait: 2 crossings on 9–15 Oct 2026, 97% below/);
+    expect(rows[1].anchor).toBe('wk-shipping');
+    // A previous card with no figures (PortWatch had not changed) is not a baseline: only the summary.
+    const quietPrev = { ...lastWeek, cards: [{ ...prevCard, quiet: true, rows: [] }] };
+    expect(weekPageFor(withPw(), null, quietPrev as never).changes.filter((r) => r.kind === 'shipping')).toHaveLength(1);
+  });
+
+  it('names those days, not the week’s, in the card and the facts', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withPw(), null, null);
     const card = m.cards.find((c) => c.kind === 'shipping')!;
     expect(card.headline).toBe('2 of 3 chokepoints with at least 10% fewer crossings than usual');
     expect(card.period).toBe('9–15 Oct 2026');

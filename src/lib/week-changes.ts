@@ -8,7 +8,7 @@ import { place } from './places.ts';
 import { live, viewHref } from './routes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month } from '../i18n/week.en.ts';
-import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake } from './week/model.ts';
+import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake, type ShippingCard } from './week/model.ts';
 
 export const nameOf = (id: string) => place(id)?.name ?? id;
 /** A food analysis's place, with the area it covers when IPC names one: "Palestine (Gaza Strip only)". */
@@ -35,6 +35,8 @@ export interface ChangeRow {
   /** The card below that has the detail. */
   anchor: string;
   tags: ('preliminary')[];
+  /** Newly below or disrupted since the previous week's shipping card (tag "New"). */
+  fresh?: boolean;
   /** Further links from the row: an event page, a map. */
   links?: { text: string; href: string }[];
 }
@@ -56,7 +58,8 @@ export const anchorOf = (kind: string) => `wk-${kind}`;
 /** The first few names, as the row's list does: "A, B, C" (`list` does the "and" in the words file). */
 const first = (names: string[]) => names.slice(0, W.change.places);
 
-export function summarize(c: Card): Summary {
+/** `previous`: the previous frozen week's shipping card, when there is one with figures (a quiet card has none). */
+export function summarize(c: Card, previous?: ShippingCard | null): Summary {
   const row = (date: string, text: string, source: string, tags: ChangeRow['tags'] = []): ChangeRow => ({
     kind: c.kind, label: W.kind[c.kind], text, source, date: day(date), datetime: date.slice(0, 10), anchor: anchorOf(c.kind), tags,
   });
@@ -68,12 +71,21 @@ export function summarize(c: Card): Summary {
       if (c.quiet) return quiet(W.quietDetail.shippingOld(day(c.src.fetched), days));
       if (!c.rows?.length) return quiet(W.quietDetail.shippingNone(days));
       const map = viewHref(MAPS.shipping);
+      const named = W.change.shippingNamed;
+      const disrupted = c.rows.filter((r) => r.status === 'disrupted').map((r) => r.name);
+      const noted = c.rows.filter((r) => r.status === 'disrupted' && CHOKEPOINT_NOTES.some((n) => n.slug === r.slug)).slice(0, named);
+      const warning = noted.length ? `. ${CHOKEPOINT_NOTES.find((n) => n.slug === noted[0].slug)!.short}` : '';
+      const summary: ChangeRow = { ...row(c.to, `${W.change.shippingSummary(c.rows.length, c.tracked, days, disrupted.slice(0, named), disrupted.length)}${warning}`, W.source.shipping), links: map ? [{ text: W.change.shippingLinks.map, href: map }] : [] };
+      // Rows of their own only for what is newly below or disrupted since the previous frozen week's card.
       const K = W.change.shippingRows;
-      const rows: ChangeRow[] = c.rows.slice(0, K).map((r) => {
+      const was = previous && !previous.quiet ? new Map(previous.rows.map((r) => [r.slug, r.status])) : null;
+      const fresh = was ? c.rows.filter((r) => !was.has(r.slug) || (was.get(r.slug) === 'below' && r.status === 'disrupted')) : [];
+      const rows: ChangeRow[] = [summary, ...fresh.slice(0, K).map((r): ChangeRow => {
         const page = live(`view:chokepoints:${r.slug}`)?.path;
-        return { ...row(c.to, `${W.change.shipping(r.name, r, W.shippingDays(c.from, c.to))}${CHOKEPOINT_NOTES.find((n) => n.slug === r.slug) ? `. ${CHOKEPOINT_NOTES.find((n) => n.slug === r.slug)!.short}` : ''}`, W.source.shipping), links: [...(page ? [{ text: W.change.shippingLinks.page, href: page }] : []), ...(map ? [{ text: W.change.shippingLinks.map, href: map }] : [])] };
-      });
-      if (c.rows.length > K) rows.push(row(c.to, W.change.shippingOverflow(c.rows.length - K), W.source.shipping));
+        const note = CHOKEPOINT_NOTES.find((n) => n.slug === r.slug);
+        return { ...row(c.to, `${W.change.shipping(r.name, r, days)}${note ? `. ${note.short}` : ''}`, W.source.shipping), fresh: true, links: [...(page ? [{ text: W.change.shippingLinks.page, href: page }] : []), ...(map ? [{ text: W.change.shippingLinks.map, href: map }] : [])] };
+      })];
+      if (fresh.length > K) rows.push({ ...row(c.to, W.change.shippingOverflow(fresh.length - K), W.source.shipping), fresh: true });
       return { rows, quiet: null };
     }
     case 'disaster': {
