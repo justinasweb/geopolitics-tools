@@ -17,12 +17,12 @@ import { creditName, data, isWithheld } from './data.ts';
 import { publishedText } from './ai/texts.ts';
 import { place } from './places.ts';
 import { viewHref, paths } from './routes.ts';
-import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, hasQuakes, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type ShippingCard, type WeekData } from './week/model.ts';
+import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, hasQuakes, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
 import { isWeekId, lastClosedWeek, prevWeek, rollingWeek, weekId, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
 import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
-import { anchorOf, foodPlace, MAPS, nameOf, gdacsReport, quakeWhere, summarize, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
+import { anchorOf, changesOf, foodPlace, MAPS, nameOf, gdacsReport, quakeWhere, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
 import { formatValue } from './format.ts';
@@ -85,8 +85,6 @@ export function weekSummary(id: string): Summary | null {
 
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
-/** The order of the "What changed" list. */
-const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'ai', 'sanctions', 'prices', 'datasets'];
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
@@ -418,11 +416,7 @@ export function weekPageFor(w: WeekData, weekOf: string | null, previous: WeekDa
     ...(p5 === null ? [] : [{ num: String(p5), label: W.counts.food(p5), source: `IPC · ${W.inForce(day(p.to, { year: true }))}${phase5Partial(w) ? `; ${W.foodPartCount(phase5Partial(w), p5)}` : ''}` }]),
   ];
   // The list is in the reader's order (disasters, food, conflict, outages, sanctions, prices); the cards keep CARD_ORDER.
-  const lastShipping = previous?.cards.find((c): c is ShippingCard => c.kind === 'shipping');
-  const summaries = new Map(w.cards.map((c) => [c, summarize(c, lastShipping)]));
-  const byOrder = (a: ChangeRow, b: ChangeRow) => CHANGE_ORDER.indexOf(a.kind) - CHANGE_ORDER.indexOf(b.kind);
-  const changes = [...summaries.values()].flatMap((x) => x.rows).sort(byOrder);
-  const quiet = CHANGE_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).flatMap((c) => summaries.get(c)!.quiet ?? []);
+  const { rows: changes, quiet, byCard: summaries } = changesOf(w, previous);
   const archive = [...archivedWeeks().keys()];
   // An archived week links to the one before it; the live page to the last few closed weeks.
   const prevId = weekOf ? archive.find((k) => k < weekOf) : undefined;

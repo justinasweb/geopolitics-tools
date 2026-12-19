@@ -8,7 +8,7 @@ import { place } from './places.ts';
 import { live, paths, routes, viewHref } from './routes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, range } from '../i18n/week.en.ts';
-import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake, type ShippingCard } from './week/model.ts';
+import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake, type ShippingCard, type WeekData } from './week/model.ts';
 
 export const nameOf = (id: string) => place(id)?.name ?? id;
 /** A food analysis's place, with the area it covers when IPC names one: "Palestine (Gaza Strip only)". */
@@ -75,17 +75,19 @@ export const anchorOf = (kind: string) => `wk-${kind}`;
 const first = (names: string[]) => names.slice(0, W.change.places);
 
 /** `previous`: the previous frozen week's shipping card, when there is one with figures (a quiet card has none). */
-export function summarize(c: Card, previous?: ShippingCard | null): Summary {
+export function summarize(c: Card, previous?: ShippingCard | null, links = true): Summary {
+  // Links come from the route registry, which a plain-text use of the rows (the Telegram digest) neither needs nor builds.
+  const vh = (family: string) => (links ? viewHref(family) : undefined);
   const row = (date: string, text: string, source: string, tags: ChangeRow['tags'] = []): ChangeRow => ({
     kind: c.kind, label: W.kind[c.kind], text, source, date: day(date), datetime: date.slice(0, 10), anchor: c.kind === 'datasets' ? undefined : anchorOf(c.kind), tags,
   });
-  const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: mapOrSource(c.kind) } });
+  const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: links ? mapOrSource(c.kind) : SOURCE_PAGE[c.kind] } });
   const changed = c.src.changed;
   switch (c.kind) {
     case 'datasets': {
       const K = W.change.datasetRows;
       const rows: ChangeRow[] = c.items.slice(0, K).map((i) => {
-        const href = DATASET_PAGE[i.id]?.();
+        const href = links ? DATASET_PAGE[i.id]?.() : undefined;
         return { ...row(i.changed, W.change.dataset(W.datasetName[i.id] ?? i.id, i.to, W.datasetNote[i.id]), creditName(i.id)), ...(href ? { href, go: W.change.datasetGo } : {}) };
       });
       if (c.items.length > K) rows.push(row(c.src.changed, W.change.datasetOverflow(c.items.length - K), W.kind.datasets));
@@ -95,7 +97,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       if (c.quiet) return quiet(W.quietDetail.aiOld(day(changed)));
       const added = c.basis === 'added';
       if (!c.total) return quiet(W.quietDetail.aiNone(day(c.asOf), added));
-      const map = viewHref(MAPS.ai);
+      const map = vh(MAPS.ai);
       const K = W.change.aiRows;
       const links = map ? [{ text: W.change.aiLinks.map, href: map }] : [];
       const rows: ChangeRow[] = c.items.slice(0, K).map((m) => ({ ...row(m.date, W.change.ai(m.name, m.org, m.places.map(nameOf), day(m.date), added), W.source.ai), links, ...(added ? {} : { detail: W.change.aiNoCopy }) }));
@@ -106,7 +108,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       if (c.quiet) return quiet(W.quietDetail.spaceOld(day(changed)));
       const added = c.basis === 'added';
       if (!c.payloads) return quiet(W.quietDetail.spaceNone(day(c.asOf), added));
-      const map = viewHref(MAPS.space);
+      const map = vh(MAPS.space);
       const owners = c.owners.map((o) => ({ name: o.place ? nameOf(o.place) : W.spaceOwner(o.code), n: o.n }));
       const dates = added ? range(c.first, c.last, { year: false }) : null;
       return { rows: [{ ...row(c.last, W.change.space(c.payloads, c.launches, owners, c.others, dates), W.source.space), detail: added ? W.change.spaceNote : `${W.change.spaceNoCopy} ${W.change.spaceNote}`, links: map ? [{ text: W.change.spaceLinks.map, href: map }] : [] }], quiet: null };
@@ -115,7 +117,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       const days = W.shippingDays(c.from, c.to);
       if (c.quiet) return quiet(W.quietDetail.shippingOld(day(c.src.fetched), days));
       if (!c.rows?.length) return quiet(W.quietDetail.shippingNone(days));
-      const map = viewHref(MAPS.shipping);
+      const map = vh(MAPS.shipping);
       const named = W.change.shippingNamed;
       const disrupted = c.rows.filter((r) => r.status === 'disrupted').map((r) => r.name);
       const warned = c.rows.filter((r) => r.status === 'disrupted').slice(0, named).map((r) => noteOf(r.slug)).find(Boolean);
@@ -126,7 +128,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       const K = W.change.shippingRows;
       const fresh = was ? c.rows.filter((r) => !was.has(r.slug) || (was.get(r.slug) === 'below' && r.status === 'disrupted')) : [];
       const rows: ChangeRow[] = [summary, ...fresh.slice(0, K).map((r): ChangeRow => {
-        const page = live(`view:chokepoints:${r.slug}`)?.path;
+        const page = links ? live(`view:chokepoints:${r.slug}`)?.path : undefined;
         const note = noteOf(r.slug);
         return { ...row(c.to, `${W.change.shipping(r.name, r, days)}${note ? `. ${note.short}` : ''}`, W.source.shipping), fresh: true, links: [...(page ? [{ text: W.change.shippingLinks.page, href: page }] : []), ...(map ? [{ text: W.change.shippingLinks.map, href: map }] : [])] };
       })];
@@ -148,7 +150,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       });
       if (alerts.length > K) rows.push(row(changed, W.change.overflow(alerts.length - K), W.source.disaster));
       // USGS earthquakes; a week frozen before they were kept has none.
-      const map = viewHref(MAPS.disaster);
+      const map = vh(MAPS.disaster);
       for (const q of shownQuakes) {
         const g = q.gdacs;
         rows.push({ ...row(q.time, W.change.quake(q.mag, quakeWhere(q), q.depth, g && W.level(g.level).toLowerCase()), g ? `${W.quakesSource}; ${W.source.disaster}` : W.quakesSource), links: [{ text: W.change.quakeLinks.usgs, href: usgsEvent(q.id) }, ...(g ? [{ text: W.change.quakeLinks.gdacs, href: gdacsReport(g.id) }] : []), ...(map ? [{ text: W.change.quakeLinks.map, href: map }] : [])] });
@@ -200,4 +202,21 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       }), quiet: null };
     }
   }
+}
+
+/** The order of the "What changed" list, and of the "No new data" line. The cards keep CARD_ORDER. */
+export const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'ai', 'sanctions', 'prices', 'datasets'];
+
+/**
+ * A week's rows for "What changed" in the page's order, and its "No new data" items: what the page shows and the Telegram
+ * digest posts (scripts/week.ts). `previous`: the previous frozen week, for the shipping rows' "New" tags; `links: false` leaves the links out, so the route
+ * registry is not built. `bySource`
+ * is each card's own rows, so the page draws a card only for a source that has some.
+ */
+export function changesOf(w: WeekData, previous?: WeekData | null, links = true): { rows: ChangeRow[]; quiet: QuietItem[]; byCard: Map<Card, Summary> } {
+  const lastShipping = previous?.cards.find((c): c is ShippingCard => c.kind === 'shipping');
+  const byCard = new Map(w.cards.map((c) => [c, summarize(c, lastShipping, links)]));
+  const rows = [...byCard.values()].flatMap((x) => x.rows).sort((a, b) => CHANGE_ORDER.indexOf(a.kind) - CHANGE_ORDER.indexOf(b.kind));
+  const quiet = CHANGE_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).flatMap((c) => byCard.get(c)!.quiet ?? []);
+  return { rows, quiet, byCard };
 }

@@ -49,13 +49,11 @@ export const TELEGRAM_TEXT = {
   // The weekly digest.
   digestIntro: (week: number) => `📣 Weekly digest for week ${week}. The next message is the post exactly as the channel would get it; tap Post to send it.`,
   digestTitle: (week: number, range: string) => `Week ${week} on geopolitics.tools: ${range}`,
-  digestCounts: {
-    disaster: (x: number) => s(x, 'new orange or red disaster alert (GDACS)', 'new orange or red disaster alerts (GDACS)'),
-    outage: (x: number) => s(x, 'national-scale internet outage (IODA)', 'national-scale internet outages (IODA)'),
-    /** `lists`: only the lists entries were added to, as a list ("US and UK"). */
-    sanctions: (x: number, lists = 'US, EU and UK') => s(x, `entry added to the ${lists} sanctions lists`, `entries added to the ${lists} sanctions lists`),
-  } as Record<string, (x: number, lists?: string) => string>,
-  digestCountsLead: 'This week:',
+  /** The digest without a summary: the page's "What changed" rows as bullets, then what is left over. */
+  digestChangesLead: 'What changed:',
+  /** Up to this many rows; the rest are counted. */
+  digestRows: 6,
+  digestMore: (x: number) => `And ${x === 1 ? '1 more change' : `${x} more changes`}`,
   digestAi: 'Summary drafted with AI from the week’s data and reviewed by the editor.',
   digestLink: (url: string) => `The week’s maps, figures and sources: ${url}`,
   digestNotArchived: (week: number) => `No digest for week ${week}: the data run has not archived it, so it has no page.`,

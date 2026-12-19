@@ -270,10 +270,28 @@ describe('the summary and digest runs', () => {
     expect(withSummary).toContain(SUMMARY);
     expect(withSummary).toContain('Summary drafted with AI from the week’s data and reviewed by the editor.');
     expect(withSummary).toContain('https://geopolitics.tools/this-week/2026-45');
-    const counts = digestPost('2026-45', WEEK, null);
-    expect(counts).toContain('• 2 new orange or red disaster alerts (GDACS)');
-    expect(counts).toContain('• 1 national-scale internet outage (IODA)');
-    expect(counts).toContain('• 15 entries added to the US and UK sanctions lists');
+    // No summary: the page's "What changed" rows as bullets, in the page's order, each source in brackets, six at most.
+    const post = digestPost('2026-45', WEEK, null);
+    expect(post.split('\n').filter((l) => l.startsWith('• '))).toEqual([
+      '• Red alert: tropical cyclone, Philippines and Vietnam (GDACS)',
+      '• Orange alert: earthquake, Japan (GDACS)',
+      '• UCDP published October 2026: 170 events recorded worldwide, most in Ukraine (UCDP GED Candidate)',
+      // IODA is withheld: its outage by name, with no count.
+      '• Internet outage began in Iraq (IODA, Georgia Tech)',
+      '• US SDN list and Entity List: 12 added, 1 removed (US Consolidated Screening List)',
+      '• UK Sanctions List: 3 added (UK Sanctions List)',
+    ]);
+    expect(post).toContain('What changed:\n• Red alert');
+    expect(post).toContain('\nAnd 1 more change\n');
+    expect(post).not.toMatch(/national-scale|new orange or red disaster alerts|No new data/);
+    expect(post).toContain('https://geopolitics.tools/this-week/2026-45');
+    expect(post).not.toContain('drafted with AI');
+    // Without rows, the sources with nothing new, once; with nothing at all, the page's one line.
+    const quiet = digestPost('2026-45', { ...WEEK, cards: WEEK.cards.map((c) => ({ ...c, quiet: true, ...(c.kind === 'disaster' ? { alerts: [] } : {}) })) as WeekData['cards'] }, null);
+    expect(quiet).not.toContain('•');
+    expect(quiet).toMatch(/\nNo new data: GDACS disaster alerts \(no new data since 8 Nov\), UCDP conflict \(latest release 4 Nov, covers October 2026\), IODA outages \(no new data since 8 Nov\)/);
+    expect(digestPost('2026-45', { ...WEEK, cards: [] }, null)).toContain('\nNo source reported a new event or release in this week.\n');
+    expect(digestPost('2026-45', { ...WEEK, cards: [] }, null)).not.toContain('What changed:');
     expect(weekUrl('2026-45')).toBe('https://geopolitics.tools/this-week/2026-45');
   });
 
@@ -286,7 +304,7 @@ describe('the summary and digest runs', () => {
     expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 200 }) })).toBe('sent');
     expect(sent).toHaveLength(2);
     const post = sent[1];
-    expect(post.text).toContain('• 2 new orange or red disaster alerts (GDACS)');
+    expect(post.text).toContain('• Red alert: tropical cyclone, Philippines and Vietnam (GDACS)');
     expect((post.extra!.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0].map((x) => x.callback_data)).toEqual(['p|2026-45', 'x|2026-45']);
   });
 

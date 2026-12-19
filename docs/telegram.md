@@ -7,7 +7,7 @@ The site's Telegram bot already sends data alerts and correction reports to the 
 2. **This week's summary.** After the data run archives a closed week, a 100 to 150 word summary of it is drafted
    from that week's figures, checked, and sent for review.
 3. **Weekly digest.** On a fixed day (Monday 08:00 UTC unless changed), the owner gets the post for the public channel:
-   a link to the week's archive page and the approved summary, or the week's three counts. It goes to the channel only
+   a link to the week's archive page and the approved summary, or, when the week has none, the page's "What changed" rows. It goes to the channel only
    when the owner taps **Post**, and never while the site is on the holding page.
 
 ## How it fits together
@@ -72,12 +72,15 @@ note and then the post exactly as the channel would get it:
 > Week 45 on geopolitics.tools: 2–8 November 2026
 >
 > *(the approved summary, then "Summary drafted with AI from the week's data and reviewed by the editor.")*
-> *or, without one:* This week: • 2 new orange or red disaster alerts (GDACS) • 1 national-scale internet outage
-> (IODA) • 15 entries added to the US, EU and UK sanctions lists
+> *or, without one:* What changed:
+> • Red alert: tropical cyclone, Philippines and Vietnam (GDACS)
+> • Internet outage began in Iraq (IODA, Georgia Tech)
+> • UK Sanctions List: 3 added (UK Sanctions List)
+> And 2 more changes
 >
 > The week's maps, figures and sources: https://geopolitics.tools/this-week/2026-45
 
-The counts are the three the week's cards give; a card with no new data that week is left out. Before sending, the
+Without a summary the post lists the page's "What changed" rows (`changesOf` in `src/lib/week-changes.ts`, the same code the page uses, so the same wording and order) as plain-text bullets, each with its source in brackets: up to six, then "And N more changes". Only when the week has no rows at all does it give the "No new data" line (the sources with nothing new, as the page words it), and with neither, the page's one line ("No source reported a new event or release…"). A withheld source's rows are as the page gives them (IODA: names, no counts). Shipping rows are marked against the previous frozen week's card, as on the page. `weekCounts` stays in `week-facts.ts`; the homepage strip and share cards use the page model's `counts`. Before sending, the
 script checks the archive page with a GET (User-Agent `geopolitics-tools-digest`). A 404 or 410 means it is not live:
 the owner is told and nothing is sent. When the check itself fails (Cloudflare answers GitHub Actions with a 403
 challenge, `cf-mitigated`; or no answer, or a server error), it checks the production deploy instead through `gh api`:
@@ -151,5 +154,6 @@ A bot with a webhook can no longer be read with `getUpdates`; `deleteWebhook` un
 | `src/i18n/telegram.en.ts` | Every word the bot sends |
 | `scripts/review.ts` | `npm run ai:review`: send for review, approve, skip, edit |
 | `scripts/week.ts` | `npm run week:summary` and `npm run week:digest` |
-| `src/lib/ai/week-facts.ts` | A frozen week's facts, and the digest's three counts |
+| `src/lib/ai/week-facts.ts` | A frozen week's facts, and `weekCounts` |
+| `src/lib/week-changes.ts` | The "What changed" rows, shared by the page and the digest |
 | `.github/workflows/ai-review.yml`, `.github/workflows/week.yml` | The runs |
