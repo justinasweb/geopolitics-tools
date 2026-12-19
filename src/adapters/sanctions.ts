@@ -22,11 +22,22 @@ export type Target = 'person' | 'entity' | 'vessel' | 'aircraft';
  * The US Entity List has no programme: its entries group as "ENTITY-LIST". Words for the keys are in src/i18n/week.en.ts.
  */
 export const ENTITY_LIST_KEY = 'ENTITY-LIST';
+/** US tags that are one OFAC programme under another tag's name (OFAC's programmes list and tag page, 19 Dec 2026): they count together. */
+const US_SAME: Record<string, string> = {
+  IFSR: 'IRAN', IRGC: 'IRAN', 'HRIT-IR': 'IRAN', IFCA: 'IRAN', 'IRAN-HR': 'IRAN', 'IRAN-TRA': 'IRAN', 'IRAN-CON-ARMS': 'IRAN',
+  PEESA: 'RUSSIA', SSIDES: 'UKRAINE', SDNTK: 'NARCOTICS', SDNT: 'NARCOTICS', 'ILLICIT-DRUGS': 'NARCOTICS',
+  'HRIT-SY': 'PAARSSR', 'CAATSA - RUSSIA': 'CAATSA', 'CAATSA - IRAN': 'CAATSA', FTO: 'SDGT', SUDAN: 'DARFUR',
+};
 export function programmeKey(list: List, raw: string, entityList = false): string {
   const s = raw.trim();
-  if (list === 'US') return entityList ? ENTITY_LIST_KEY : s.split('-EO')[0].replace(/\d+$/, '').trim();
-  if (list === 'UK') return s.replace(/^The /, '').replace(/ \((?:\w+ )*Sanctions\).*$| Sanctions Regulations.*$| \(EU Exit\).*$| Regulations \d{4}$/, '').trim();
-  return s;
+  if (list === 'US') {
+    if (entityList) return ENTITY_LIST_KEY;
+    const family = s.split('-EO')[0].replace(/\d+$/, '').trim();
+    return US_SAME[family] ?? family;
+  }
+  // The EU file's code for the ISIL and Al-Qaida regime is TAQA or EUAQ: one programme.
+  if (list === 'EU') return s === 'EUAQ' ? 'TAQA' : s;
+  return s.replace(/^The /, '').replace(/ \((?:\w+ )*Sanctions\).*$| Sanctions Regulations.*$| \(EU Exit\).*$| Regulations \d{4}$/, '').trim();
 }
 
 export interface Listing { list: List; place: string; programme: string; type: Target; year: number | null }

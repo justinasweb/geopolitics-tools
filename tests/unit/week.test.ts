@@ -659,11 +659,16 @@ describe('This week sanctions detail: programme and type of the added entries', 
   const us = () => (week().cards.find((c) => c.kind === 'sanctions') as Extract<ReturnType<typeof computeWeek>['cards'][number], { kind: 'sanctions' }>).lists.find((l) => l.list === 'US')!;
 
   it('groups a programme family together: executive-order and version suffixes dropped, the UK regime named, the EU code as it is', () => {
-    expect(['RUSSIA-EO14024', 'IRAN-EO13846', 'DPRK4', 'CYBER2', 'ILLICIT-DRUGS-EO14059', 'IRAN-HR', 'SDGT'].map((p) => programmeKey('US', p))).toEqual(['RUSSIA', 'IRAN', 'DPRK', 'CYBER', 'ILLICIT-DRUGS', 'IRAN-HR', 'SDGT']);
+    expect(['RUSSIA-EO14024', 'IRAN-EO13846', 'DPRK4', 'CYBER2', 'ILLICIT-DRUGS-EO14059', 'IRAN-HR', 'SDGT'].map((p) => programmeKey('US', p))).toEqual(['RUSSIA', 'IRAN', 'DPRK', 'CYBER', 'NARCOTICS', 'IRAN', 'SDGT']);
     expect(programmeKey('US', '', true)).toBe('ENTITY-LIST');
     expect(['The Russia (Sanctions) (EU Exit) Regulations 2019', 'The Iran (Sanctions) (Nuclear) (EU Exit) Regulations 2019', 'The Iran (Sanctions) Regulations 2023', 'The Global Human Rights Sanctions Regulations 2020', 'The Counter-Terrorism (International Sanctions) (EU Exit) Regulations 2019', 'Isil (Da\'esh) and Al-Qaeda (United Nations Sanctions) (EU Exit) Regulations 2019'].map((p) => programmeKey('UK', p)))
       .toEqual(['Russia', 'Iran', 'Iran', 'Global Human Rights', 'Counter-Terrorism', 'Isil (Da\'esh) and Al-Qaeda']);
     expect(programmeKey('EU', 'RUSDA')).toBe('RUSDA');
+    // Tags that are one OFAC programme count together, and so do the EU's two codes for the ISIL and Al-Qaida regime.
+    expect(['IFSR', 'IRGC', 'HRIT-IR', 'IRAN-TRA', 'IFCA', 'IRAN-CON-ARMS-EO'].map((p) => programmeKey('US', p))).toEqual(Array(6).fill('IRAN'));
+    expect(['SDNTK', 'SDNT', 'ILLICIT-DRUGS-EO14059'].map((p) => programmeKey('US', p))).toEqual(Array(3).fill('NARCOTICS'));
+    expect(['CAATSA - RUSSIA', 'CAATSA - IRAN'].map((p) => programmeKey('US', p))).toEqual(['CAATSA', 'CAATSA']);
+    expect(programmeKey('EU', 'EUAQ')).toBe('TAQA');
   });
 
   it('keeps the top three programmes of the added entries with the rest counted together, and the types', () => {
@@ -678,10 +683,20 @@ describe('This week sanctions detail: programme and type of the added entries', 
     const m = weekPageFor(week(), null, null);
     const row = m.changes.find((r) => r.kind === 'sanctions')!;
     expect(row.text).toBe('US SDN list and Entity List: 8 added');
-    expect(row.detail).toBe('Added: by programme, Russia-related: 3, North Korea: 1, Entity List (export controls): 1, other: 3; by type, 3 people, 3 entities, 1 ship, 1 aircraft.');
+    expect(row.detail).toBe('Added: by programme, Russian Harmful Foreign Activities Sanctions: 3, North Korea Sanctions: 1, Entity List (export controls): 1, other: 3; by type, 3 people, 3 entities, 1 ship, 1 aircraft.');
     const card = m.cards.find((c) => c.kind === 'sanctions')!;
     expect(JSON.stringify(card.body)).toMatch(/counts? entries, not how strict the measures are|figures count entries, not how strict/);
-    expect(JSON.stringify(card.body)).toContain('United States, entries added: by programme, Russia-related: 3');
+    expect(JSON.stringify(card.body)).toContain('United States, entries added: by programme, Russian Harmful Foreign Activities Sanctions: 3');
+  });
+
+  it('names programmes in each source’s own wording, and shows a code it has no name for as "US code XYZ" or "EU code XYZ"', () => {
+    const P = WEEK_TEXT.programme;
+    expect(P('EU', 'HAM')).toBe('Supporters of Hamas and Palestinian Islamic Jihad');
+    expect(P('US', 'SDGT')).toBe('Counter Terrorism Sanctions');
+    expect(P('UK', 'Russia')).toBe('Russia');
+    expect(P('US', 'NS-PLC')).toBe('US code NS-PLC');
+    expect(P('EU', 'XYZ')).toBe('EU code XYZ');
+    expect(WEEK_TEXT.sanctionsSplitNote('United States', 'by type, 1 person')).toMatch(/An entry under several programmes counts under the first one listed\.$/);
   });
 
   it('gives the summary a fact for each programme and type; a week frozen without them, none, never a 0', async () => {
@@ -689,7 +704,7 @@ describe('This week sanctions detail: programme and type of the added entries', 
     const w = { ...week(), week: '2026-43' };
     const f = weekFacts('2026-43', w, () => false).facts.filter((x) => /sanctions-us-(programme|type)/.test(x.id));
     expect(f.map((x) => [x.id, x.value])).toEqual([['sanctions-us-programme-1', 3], ['sanctions-us-programme-2', 1], ['sanctions-us-programme-3', 1], ['sanctions-us-type-person', 3], ['sanctions-us-type-entity', 3], ['sanctions-us-type-vessel', 1], ['sanctions-us-type-aircraft', 1]]);
-    expect(f[0].statement).toContain('under the programme “Russia-related”');
+    expect(f[0].statement).toContain('under the programme “Russian Harmful Foreign Activities Sanctions”');
     const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'sanctions' ? { ...c, lists: c.lists.map(withoutSplit) } : c)) };
     expect(weekFacts('2026-43', frozen, () => false).facts.some((x) => /programme|type-/.test(x.id))).toBe(false);
   });
