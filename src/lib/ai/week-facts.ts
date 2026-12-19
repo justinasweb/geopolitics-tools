@@ -14,7 +14,7 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type QuakesPart, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, type AlertItem, type Card, type QuakesPart, type AiCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
 import { wholePercent } from '../../adapters/portwatch.ts';
 import { yearsText } from '../../i18n/chokepoints.en.ts';
@@ -26,6 +26,7 @@ export const WEEK_LINKS: Record<string, string> = {
   disaster: 'https://www.gdacs.org/',
   shipping: 'https://portwatch.imf.org/',
   space: 'https://celestrak.org/satcat/search.php',
+  ai: 'https://epoch.ai/data/ai-models',
   quakes: 'https://earthquake.usgs.gov/earthquakes/map/',
   conflict: 'https://ucdp.uu.se/downloads/',
   prices: 'https://www.worldbank.org/en/research/commodity-markets',
@@ -39,7 +40,7 @@ export const WEEK_LINKS: Record<string, string> = {
 const LIST_PLACE: Record<string, string | undefined> = { US: 'USA', UK: 'GBR' };
 /** Names the summary may use that the checker would otherwise read as a figure or a country ("Thai 5%", "US hard red
  *  winter"): the sources, the lists and the price series. */
-const NAMES = ['GDACS', 'USGS', 'CelesTrak', 'SATCAT', 'PortWatch', 'IMF PortWatch', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
+const NAMES = ['GDACS', 'USGS', 'CelesTrak', 'SATCAT', 'Epoch AI', 'PortWatch', 'IMF PortWatch', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
 /** At most this many alerts and outages are listed one by one; the counts cover them all. */
 export const WEEK_ITEMS = 8;
 
@@ -84,6 +85,20 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
     countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : []))],
     generated: `scripts/week.ts, from the frozen week ${id} (data/raw/weeks/${id}.json, made ${w.made})`, facts,
   };
+}
+
+/** Notable AI models published in the week, from Epoch AI's list: the count and each model's organisation and country. */
+function aiFacts(c: AiCard): Fact[] {
+  const src = { source: 'Epoch AI, Data on AI models', link: WEEK_LINKS.ai, date: c.src.changed.slice(0, 10) };
+  const out: Fact[] = [{
+    id: 'ai-models', statement: `Epoch AI’s list of notable AI models has ${c.total} ${plural(c.total, 'model', 'models')} with a publication date in the week. Epoch adds a model some time after it is published, so the list can gain more for the week later: its newest publication date is ${long(c.asOf)}.`,
+    value: c.total, unit: 'models', ...src,
+  }];
+  for (const [i, m] of c.items.slice(0, WEEK_ITEMS).entries()) {
+    const places = known(m.places);
+    out.push({ id: `ai-model-${i + 1}`, period: m.date, places, ...src, statement: `Epoch AI’s list of notable AI models has ${m.name}, published on ${long(m.date)}${m.org ? ` by ${m.org}` : ''}${places.length ? `, an organisation in ${list(places.map(nameOf))}` : ''}.` });
+  }
+  return out;
 }
 
 /** Satellites launched in the week, from CelesTrak's SATCAT: the payloads and launches, then the owners named on the card. */
@@ -143,6 +158,7 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
   switch (c.kind) {
     case 'shipping': return shippingFacts(c);
     case 'space': return spaceFacts(c);
+    case 'ai': return aiFacts(c);
     case 'disaster': {
       const src = { source: 'GDACS', link: WEEK_LINKS.disaster, date };
       if (isWithheld('gdacs')) {

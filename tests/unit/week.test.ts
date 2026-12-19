@@ -785,3 +785,64 @@ describe('This week satellite launches (CelesTrak SATCAT)', () => {
     expect(weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('space'))).toBe(false);
   });
 });
+
+describe('This week notable AI models (Epoch AI)', () => {
+  const csv = (rows: string[][]) => ['Model,Organization,Publication date,Country (of organization),Domain', ...rows.map((r) => r.map((c) => (/[,;]/.test(c) ? `"${c}"` : c)).join(','))].join('\n');
+  const models = [
+    ['Gemini X', 'Google DeepMind', '2026-10-21', 'United States of America', 'Language'],
+    ['Qwen Y', 'Alibaba', '2026-10-20', 'China', 'Language'],
+    ['Joint Z', 'Lab A, Lab B', '2026-10-18', 'United States of America; United Kingdom', 'Vision'],
+    ['No Country', 'Ricursive Intelligence', '2026-10-17', '', 'Language'],
+    ['Old One', 'Someone', '2026-09-01', 'France', 'Language'],
+  ];
+  const withAi = (list = models, changed = '2026-10-22T05:00:00Z') => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, 'epoch/notable_ai_models.csv': csv(list) }), sources: { ...base.sources, epoch: { fetched: '2026-10-22T05:00:00Z', changed } } }));
+  };
+  const ai = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'ai') as Extract<(typeof w.cards)[number], { kind: 'ai' }>;
+
+  it('keeps the models published in the period, newest first, with organisation and countries, and the newest date in the list', () => {
+    const c = ai(withAi());
+    expect(c).toMatchObject({ total: 4, asOf: '2026-10-21', quiet: false });
+    expect(c.items.map((m) => [m.name, m.org, m.places, m.date])).toEqual([
+      ['Gemini X', 'Google DeepMind', ['USA'], '2026-10-21'], ['Qwen Y', 'Alibaba', ['CHN'], '2026-10-20'], ['Joint Z', 'Lab A, Lab B', ['USA', 'GBR'], '2026-10-18'], ['No Country', 'Ricursive Intelligence', [], '2026-10-17'],
+    ]);
+  });
+
+  it('gives a row for each model (organisation and country, no country when Epoch gives none) with the AI page, and says what more there is', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withAi(), null, null);
+    expect(m.changes.filter((r) => r.kind === 'ai').map((r) => r.text)).toEqual([
+      'Notable AI model: Gemini X, Google DeepMind, United States', 'Notable AI model: Qwen Y, Alibaba, China',
+      'Notable AI model: Joint Z, Lab A, Lab B, United States and United Kingdom', 'Notable AI model: No Country, Ricursive Intelligence',
+    ]);
+    expect(m.changes.find((r) => r.kind === 'ai')).toMatchObject({ source: 'Epoch AI, “Data on AI models” (CC BY 4.0)', date: '21 Oct', anchor: 'wk-ai' });
+    expect(m.cards.find((c) => c.kind === 'ai')!.headline).toBe('4 notable AI models published');
+    expect(JSON.stringify(m.cards.find((c) => c.kind === 'ai')!.body)).toContain('Epoch adds a model some time after it is published');
+    const many = Array.from({ length: 12 }, (_, i) => [`M${i}`, 'Org', `2026-10-${17 + (i % 5)}`, 'China', 'Language']);
+    const big = weekPageFor(withAi(many), null, null);
+    expect(ai(withAi(many)).items).toHaveLength(10);
+    expect(big.changes.filter((r) => r.kind === 'ai')).toHaveLength(6);
+    expect(big.changes.filter((r) => r.kind === 'ai').at(-1)!.text).toBe('And 7 more notable AI models');
+  });
+
+  it('gives the summary facts; draws nothing when none were published or Epoch has not changed; a week frozen without the card gives no row or fact', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = withAi();
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('ai-'));
+    expect(f.map((x) => x.id)).toEqual(['ai-models', 'ai-model-1', 'ai-model-2', 'ai-model-3', 'ai-model-4']);
+    expect(f[0]).toMatchObject({ value: 4, unit: 'models' });
+    expect(f[1].places).toEqual(['USA']);
+    expect(f[1].statement).toBe('Epoch AI’s list of notable AI models has Gemini X, published on 21 October 2026 by Google DeepMind, an organisation in the United States.');
+    const none = weekPageFor(withAi([models[4]]), null, null);
+    expect(none.cards.map((c) => c.kind)).not.toContain('ai');
+    expect(none.quiet.find((q) => q.name === 'Epoch AI notable models')!.detail).toBe('no model published in the period; newest in its list 1 Sep');
+    const old = weekPageFor(withAi(models, '2026-10-02T05:00:00Z'), null, null);
+    expect(old.changes.some((r) => r.kind === 'ai')).toBe(false);
+    expect(old.quiet.find((q) => q.name === 'Epoch AI notable models')!.detail).toBe('no new data since 2 Oct');
+    const plain = computeWeek(input());
+    expect(ai(plain)).toBeUndefined();
+    expect(weekFacts('2026-43', { ...plain, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('ai-'))).toBe(false);
+  });
+});

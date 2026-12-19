@@ -93,6 +93,8 @@ A chokepoint's **usual** traffic is the same week in the three years before: for
 
 **Satellite launches.** The card and row count payloads, which are satellites and spacecraft, listed in CelesTrak's SATCAT with a launch date in the period; rocket bodies and debris are not counted. Each payload is counted for the place of the owner SATCAT names (SATCAT lists Russian objects under the owner code "CIS", and we count them as Russia), and several payloads from one launch share a launch. An international body or operator (ESA, for example) belongs to no country and is named as SATCAT writes it, and "TBD" is SATCAT's code for an owner not yet given. The five owners with the most payloads are named and the rest counted together. SATCAT adds an object some days after its launch, so the newest launches may be missing; the card gives SATCAT's newest launch date, and a closed week keeps the count as it stood when the week closed.
 
+**Notable AI models.** The models are those on Epoch AI's list of notable models whose publication date falls in the period, each with the organisation and the country Epoch gives for it; where Epoch names several countries, all are shown, and where it names none, none is. Epoch adds a model some time after it is published, so a model published in the period can appear on the list later, and a closed week keeps the list as it stood when the week closed. The card gives the newest publication date in Epoch's list. A model's place on the list is Epoch's judgement of its notability, not ours, and the list is not a ranking.
+
 ## Critical minerals
 
 The set is eight selected minerals and mineral groups from the EU and US critical lists, not every mineral on them.

@@ -18,17 +18,18 @@ import { prices } from '../../adapters/prices.ts';
 import { outages } from '../../adapters/digital.ts';
 import { chokepoints as readChokepoints } from '../../adapters/portwatch.ts';
 import { matcher } from '../../adapters/core.ts';
+import { countriesIn, pick, COLUMNS as EPOCH_COLUMNS } from '../../adapters/epoch.ts';
 import { csvRecords } from '../../../pipeline/lib/csv.ts';
 import { ipc, isPartial, latestOf } from '../../adapters/ipc.ts';
 import { changes, entries, type List, type Target, type UsPart } from '../../adapters/sanctions.ts';
 import { addDays, inPeriod, type Period } from './period.ts';
 
-export type CardKind = 'shipping' | 'disaster' | 'conflict' | 'prices' | 'food' | 'outage' | 'space' | 'sanctions';
+export type CardKind = 'shipping' | 'disaster' | 'conflict' | 'prices' | 'food' | 'outage' | 'space' | 'ai' | 'sanctions';
 /** The design's order. Shipping is listed so its place is kept; nothing builds it yet. */
-export const CARD_ORDER: CardKind[] = ['shipping', 'disaster', 'conflict', 'prices', 'food', 'outage', 'space', 'sanctions'];
+export const CARD_ORDER: CardKind[] = ['shipping', 'disaster', 'conflict', 'prices', 'food', 'outage', 'space', 'ai', 'sanctions'];
 /** Each card's sources in the snapshot. */
 export const CARD_SOURCES: Record<CardKind, string[]> = {
-  shipping: ['portwatch'], disaster: ['gdacs'], conflict: ['ucdp'], prices: ['pinksheet'], food: ['ipc'], outage: ['ioda'], space: ['celestrak'],
+  shipping: ['portwatch'], disaster: ['gdacs'], conflict: ['ucdp'], prices: ['pinksheet'], food: ['ipc'], outage: ['ioda'], space: ['celestrak'], ai: ['epoch'],
   sanctions: ['csl', 'eu-sanctions', 'uk-sanctions'],
 };
 
@@ -46,6 +47,8 @@ export const QUAKES_KEPT = 10;
 export const PROGRAMMES_SHOWN = 3;
 /** Satellites: this many owners are named, the rest counted together. */
 export const SPACE_OWNERS = 5;
+/** Notable AI models: at most this many are kept in a week's file. */
+export const AI_KEPT = 10;
 /** A GDACS earthquake alert and a USGS earthquake are one event when within this many minutes and kilometres. */
 export const QUAKE_MATCH_MINUTES = 60;
 export const QUAKE_MATCH_KM = 100;
@@ -132,6 +135,12 @@ export interface SpaceCard extends Base {
   /** Date of the newest launch in the period. */
   last: string;
 }
+/** Models on Epoch AI's list of notable models with a publication date in the period: `name` and `org` as Epoch writes them,
+ *  `places` the countries of the organisation (none when Epoch gives none; several when it names several), `date` the
+ *  publication date. Epoch adds a model some time after it is published, so `asOf`, the newest publication date in the
+ *  list, shows how far the list reaches. At most AI_KEPT are kept (`total` counts them all). Weeks frozen before 19 Dec 2026 have no AI card. */
+export interface AiModel { name: string; org: string; places: string[]; date: string }
+export interface AiCard extends Base { kind: 'ai'; asOf: string; total: number; items: AiModel[] }
 export interface ConflictCard extends Base {
   kind: 'conflict';
   /** The latest month and the one before (YYYY-MM). */
@@ -182,7 +191,7 @@ export interface SanctionsCard extends Base {
   /** Places named most often in the added entries. */
   places: { place: string; n: number }[];
 }
-export type Card = SpaceCard | ShippingCard | DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
+export type Card = AiCard | SpaceCard | ShippingCard | DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
 
 export type FeedKind = 'disaster' | 'quake' | 'shipping' | 'conflict' | 'outage' | 'food' | 'sanctions' | 'prices';
 export type FeedItem =
@@ -406,6 +415,19 @@ export function spaceCard(input: WeekInput): { card: SpaceCard; feed: FeedItem[]
   return { card, feed: [] };
 }
 
+export function aiCard(input: WeekInput): { card: AiCard; feed: FeedItem[] } | null {
+  const src = info(input, CARD_SOURCES.ai);
+  const all = src && attempt(() => cached(input.raw, 'epoch-models', (r) => csvRecords(r.text('epoch', 'notable_ai_models.csv')).flatMap((row) => {
+    const date = (pick(row, ...EPOCH_COLUMNS['notable_ai_models.csv']['publication date']) ?? '').slice(0, 10);
+    const name = pick(row, 'Model');
+    return /^\d{4}-\d\d-\d\d$/.test(date) && name ? [{ name, org: pick(row, 'Organization', 'Organisation') ?? '', places: countriesIn(pick(row, ...EPOCH_COLUMNS['notable_ai_models.csv'].country)), date }] : [];
+  })));
+  if (!src || !all?.length) return null;
+  const quiet = quietOf(src, input.period);
+  const inWeek = quiet ? [] : all.filter((m) => inPeriod(m.date, input.period)).sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name));
+  return { card: { kind: 'ai', src, quiet, asOf: all.reduce((a, m) => (m.date > a ? m.date : a), ''), total: inWeek.length, items: inWeek.slice(0, AI_KEPT) }, feed: [] };
+}
+
 export function conflictCard(input: WeekInput): { card: ConflictCard; feed: FeedItem[] } | null {
   const src = info(input, CARD_SOURCES.conflict);
   const events = src && attempt(() => cached(input.raw, 'ged', ged));
@@ -519,7 +541,7 @@ export function sanctionsCard(input: WeekInput): { card: SanctionsCard; feed: Fe
   };
 }
 
-const BUILDERS = { shipping: shippingCard, space: spaceCard, disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
+const BUILDERS = { shipping: shippingCard, space: spaceCard, ai: aiCard, disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
 
 /** A feed kind's place in the card order (an earthquake sits with the disasters). */
 export const feedOrder = (kind: string) => CARD_ORDER.indexOf((kind === 'quake' ? 'disaster' : kind) as CardKind);
@@ -541,7 +563,7 @@ export function computeWeek(input: WeekInput): WeekData {
 }
 
 /** A card with figures to show: not quiet, and not a sanctions card still waiting for an earlier copy. */
-export const hasFigures = (c: Card) => (c.kind === 'space' ? c.payloads > 0 : !c.quiet && !(c.kind === 'sanctions' && c.since === null)) || (c.kind === 'disaster' && !!c.quakes);
+export const hasFigures = (c: Card) => (c.kind === 'space' ? c.payloads > 0 : c.kind === 'ai' ? c.total > 0 : !c.quiet && !(c.kind === 'sanctions' && c.since === null)) || (c.kind === 'disaster' && !!c.quakes);
 
 /** Orange and red alerts in the period: the count at the top of the page. */
 export const alertCount = (w: WeekData) => {

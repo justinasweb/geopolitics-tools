@@ -86,13 +86,14 @@ export function weekSummary(id: string): Summary | null {
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
 /** The order of the "What changed" list. */
-const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'sanctions', 'prices'];
+const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'ai', 'sanctions', 'prices'];
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
 
 /** Each kind's shape glyph and categorical colour (the design's), so a kind never relies on colour alone. */
 export const GLYPHS: Record<string, { cat: number; svg: string }> = {
+  ai: { cat: 7, svg: '<path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/>' },
   space: { cat: 7, svg: '<path d="M6 .8l1.5 3.5 3.7.3-2.8 2.4.9 3.7L6 8.8 2.7 10.7l.9-3.7L.8 4.6l3.7-.3z"/>' },
   shipping: { cat: 1, svg: '<path d="M6 .8 11.2 6 6 11.2.8 6z"/>' },
   disaster: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
@@ -196,6 +197,16 @@ function cardView(c: Card, w: WeekData): CardView {
   };
   if ((c.kind === 'disaster' || c.kind === 'outage') && briefKind(c.kind)) return briefView(c, base, span, periodText);
   switch (c.kind) {
+    case 'ai': {
+      return {
+        ...base, headline: W.aiHead(c.total), source: W.source.ai, period: periodText,
+        body: {
+          type: 'table', cols: [{ text: W.aiCols.model }, { text: W.aiCols.org }, { text: W.aiCols.country }, { text: W.aiCols.date, num: true }],
+          rows: c.items.map((m) => ({ head: m.name, cells: [{ text: m.org }, { text: m.places.map(nameOf).join(', ') }, { text: day(m.date), num: true }] })),
+          notes: [...(c.total > c.items.length ? [W.aiMore(c.total - c.items.length)] : []), W.aiNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }))],
+        },
+      };
+    }
     case 'space': {
       return {
         ...base, headline: W.spaceHead(c.payloads, c.launches), source: W.source.space, period: periodText,

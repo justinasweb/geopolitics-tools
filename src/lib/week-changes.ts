@@ -15,9 +15,10 @@ export const nameOf = (id: string) => place(id)?.name ?? id;
 export const foodPlace = (a: { place: string; area?: string }) => (a.area ? `${nameOf(a.place)} (${HUNGER_TEXT.only(a.area)})` : nameOf(a.place));
 
 /** Where each card's "Open the … map" goes, when that page is live. */
-export const MAPS: Record<string, string> = { space: 'space', shipping: 'chokepoints', disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
+export const MAPS: Record<string, string> = { ai: 'ai', space: 'space', shipping: 'chokepoints', disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
 /** A source's own page, for the kinds with no map of ours (or whose map is not built while the licence is withheld). */
 const SOURCE_PAGE: Record<string, string> = {
+  ai: 'https://epoch.ai/data/ai-models',
   space: 'https://celestrak.org/satcat/search.php',
   shipping: 'https://portwatch.imf.org/',
   disaster: 'https://www.gdacs.org/', outage: 'https://ioda.inetintel.cc.gatech.edu/', prices: 'https://www.worldbank.org/en/research/commodity-markets',
@@ -69,6 +70,16 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
   const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: mapOrSource(c.kind) } });
   const changed = c.src.changed;
   switch (c.kind) {
+    case 'ai': {
+      if (c.quiet) return quiet(W.quietDetail.aiOld(day(changed)));
+      if (!c.total) return quiet(W.quietDetail.aiNone(day(c.asOf)));
+      const map = viewHref(MAPS.ai);
+      const K = W.change.aiRows;
+      const links = map ? [{ text: W.change.aiLinks.map, href: map }] : [];
+      const rows: ChangeRow[] = c.items.slice(0, K).map((m) => ({ ...row(m.date, W.change.ai(m.name, m.org, m.places.map(nameOf)), W.source.ai), links }));
+      if (c.total > Math.min(K, c.items.length)) rows.push(row(changed, W.change.aiOverflow(c.total - Math.min(K, c.items.length)), W.source.ai));
+      return { rows, quiet: null };
+    }
     case 'space': {
       if (c.quiet) return quiet(W.quietDetail.spaceOld(day(changed)));
       if (!c.payloads) return quiet(W.quietDetail.spaceNone(day(c.asOf)));

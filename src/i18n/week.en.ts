@@ -146,8 +146,10 @@ export const WEEK_TEXT = {
   noChanges: (span: string) => `No source reported a new event or release in ${span === 'this week' ? 'this week' : 'these 7 days'}.`,
   rowGo: 'Details',
   noNewLabel: 'No new data:',
-  quietName: { space: 'CelesTrak satellite launches', shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
+  quietName: { ai: 'Epoch AI notable models', space: 'CelesTrak satellite launches', shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   quietDetail: {
+    aiOld: (d: string) => `no new data since ${d}`,
+    aiNone: (asOf: string) => `no model published in the period; newest in its list ${asOf}`,
     spaceOld: (d: string) => `no new data since ${d}`,
     spaceNone: (asOf: string) => `no payloads launched; newest launch in its catalogue ${asOf}`,
     shippingOld: (d: string, days: string) => `latest counts ${days}, fetched ${d}`,
@@ -164,6 +166,12 @@ export const WEEK_TEXT = {
     sanctionsNoBase: 'no earlier copy to compare',
   },
   change: {
+    /** "Notable AI model: Gemini 4 Carbon, Google DeepMind, United States". */
+    ai: (name: string, org: string, places: string[]) => `Notable AI model: ${[name, org, places.length ? list(places) : ''].filter(Boolean).join(', ')}`,
+    aiOverflow: (x: number) => `And ${s(x, 'more notable AI model', 'more notable AI models')}`,
+    aiLinks: { map: 'AI map' },
+    /** At most this many model rows before "And N more notable AI models". */
+    aiRows: 5,
     /** "1 launch put 6 payloads in orbit, all owned by China" / "4 launches put 7 payloads in orbit: China 3, Russia 2, other 2". */
     space: (payloads: number, launches: number, owners: { name: string; n: number }[], others: number) =>
       `${s(launches, 'launch', 'launches')} put ${s(payloads, 'payload', 'payloads')} in orbit${owners.length === 1 && !others
@@ -211,7 +219,7 @@ export const WEEK_TEXT = {
     food: (x: number) => `${x === 1 ? 'country' : 'countries'} with people in catastrophic hunger (IPC Phase 5)`,
   },
 
-  kind: { space: 'Satellite launches', shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
+  kind: { ai: 'AI model', space: 'Satellite launches', shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
   /** The card's title when it shows the no-new-data state. */
   quietTitle: { shipping: 'Shipping', disaster: 'Disaster alerts', conflict: 'Conflict', prices: 'Commodity prices', food: 'Food crises', outage: 'Internet outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   noNewData: (d: string) => `No new data since ${d}`,
@@ -231,6 +239,7 @@ export const WEEK_TEXT = {
   noBaselineTextPast: (d: string) => `Entries added and removed are counted against the lists as they stood on ${d}, the first day of the week. When the week closed, no copy from that day was kept, so none were counted.`,
 
   source: {
+    ai: 'Epoch AI, “Data on AI models” (CC BY 4.0)',
     space: 'Orbital data from CelesTrak',
     shipping: 'IMF PortWatch',
     disaster: 'GDACS',
@@ -246,7 +255,7 @@ export const WEEK_TEXT = {
   since: (d: string, to: string) => `${d} – ${to}`,
 
   go: {
-    space: 'Open the space map', shipping: 'Open the chokepoints map', disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
+    ai: 'Open the AI map', space: 'Open the space map', shipping: 'Open the chokepoints map', disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
   } as Record<string, string>,
 
   // Disasters
@@ -279,6 +288,11 @@ export const WEEK_TEXT = {
   },
   activeNote: (span: string) => `Began before ${span === 'this week' ? 'this week' : 'these 7 days'} and still active (GDACS lists them as current); not counted above.`,
   activeMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
+  // Notable AI models (Epoch AI), on the AI card
+  aiHead: (total: number) => `${s(total, 'notable AI model', 'notable AI models')} published`,
+  aiCols: { model: 'Model', org: 'Organisation', country: 'Country', date: 'Published' },
+  aiMore: (x: number) => `And ${s(x, 'more', 'more')} on Epoch AI’s list.`,
+  aiNote: (asOf: string, fetched: string) => `The models are those on Epoch AI’s list of notable models with a publication date in the period. Epoch adds a model some time after it is published, so one published in the period can appear later: the newest date in its list when the site fetched it on ${fetched} was ${asOf}. The country is the one Epoch gives for the organisation; where Epoch names several, all are shown.`,
   // Satellite launches (CelesTrak SATCAT), on the space card
   spaceHead: (payloads: number, launches: number) => `${s(payloads, 'payload', 'payloads')} launched in ${s(launches, 'launch', 'launches')}`,
   spaceCols: { owner: 'Owner', payloads: 'Payloads' },
