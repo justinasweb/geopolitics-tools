@@ -2,11 +2,10 @@
 // analyses, a new conflict month, outages that began, each sanctions list that moved, a new prices month), and, for a
 // card with none, the item of the "No new data" line. A card with no row is not drawn. Works on frozen weeks too: a
 // field an older week lacks leaves its row out, never a 0.
-import { isWithheld } from './data.ts';
+import { creditName, isWithheld } from './data.ts';
 import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
 import { place } from './places.ts';
 import { live, paths, routes, viewHref } from './routes.ts';
-import { creditName } from './data.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, range } from '../i18n/week.en.ts';
 import { CARD_SOURCES, type Card, type CardKind, type FoodAnalysis, type Quake, type ShippingCard } from './week/model.ts';
@@ -50,12 +49,12 @@ export interface ChangeRow {
 export interface QuietItem { name: string; detail: string; href: string }
 export interface Summary { rows: ChangeRow[]; quiet: QuietItem | null }
 
-/** USGS's page for one event. */
 /** GDACS's report on one alert: its id is the event type and number ("TC1001234"). */
 export const gdacsReport = (id: string) => {
   const m = id.match(/^([A-Z]{2})(\d+)$/);
   return m ? `https://www.gdacs.org/report.aspx?eventtype=${m[1]}&eventid=${m[2]}` : 'https://www.gdacs.org/';
 };
+/** USGS's page for one event. */
 export const usgsEvent = (id: string) => `https://earthquake.usgs.gov/earthquakes/eventpage/${id}`;
 /** An earthquake's place: its country, or USGS's own text at sea ("western Indian-Antarctic Ridge"). */
 export const quakeWhere = (q: Quake) => (q.place ? nameOf(q.place) : q.name);
@@ -66,6 +65,9 @@ const DATASET_PAGE: Record<string, () => string | undefined> = {
   'imf-weo': () => pageAt('/indicators/government-debt'), worldbank: () => pageAt('/indicators'), treasury: () => paths.countries(),
 };
 const pageAt = (path: string) => routes().find((r) => r.live && r.path === path)?.path;
+
+/** A chokepoint's source warning, if PortWatch gives one (src/data/chokepoint-notes.ts). */
+const noteOf = (slug: string) => CHOKEPOINT_NOTES.find((n) => n.slug === slug);
 
 export const anchorOf = (kind: string) => `wk-${kind}`;
 
@@ -84,7 +86,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       const K = W.change.datasetRows;
       const rows: ChangeRow[] = c.items.slice(0, K).map((i) => {
         const href = DATASET_PAGE[i.id]?.();
-        return { ...row(i.changed, W.change.dataset(W.datasetName[i.id] ?? i.id, i.to), creditName(i.id)), ...(href ? { href, go: W.change.datasetGo } : {}) };
+        return { ...row(i.changed, W.change.dataset(W.datasetName[i.id] ?? i.id, i.to, W.datasetNote[i.id]), creditName(i.id)), ...(href ? { href, go: W.change.datasetGo } : {}) };
       });
       if (c.items.length > K) rows.push(row(c.src.changed, W.change.datasetOverflow(c.items.length - K), W.kind.datasets));
       return { rows, quiet: null };
@@ -116,16 +118,16 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       const map = viewHref(MAPS.shipping);
       const named = W.change.shippingNamed;
       const disrupted = c.rows.filter((r) => r.status === 'disrupted').map((r) => r.name);
-      const noted = c.rows.filter((r) => r.status === 'disrupted' && CHOKEPOINT_NOTES.some((n) => n.slug === r.slug)).slice(0, named);
-      const warning = noted.length ? `. ${CHOKEPOINT_NOTES.find((n) => n.slug === noted[0].slug)!.short}` : '';
-      const summary: ChangeRow = { ...row(c.to, `${W.change.shippingSummary(c.rows.length, c.tracked, days, disrupted.slice(0, named), disrupted.length)}${warning}`, W.source.shipping), links: map ? [{ text: W.change.shippingLinks.map, href: map }] : [] };
+      const warned = c.rows.filter((r) => r.status === 'disrupted').slice(0, named).map((r) => noteOf(r.slug)).find(Boolean);
+      const warning = warned ? `. ${warned.short}` : '';
+      const was = previous && !previous.quiet ? new Map(previous.rows.map((r) => [r.slug, r.status])) : null;
+      const summary: ChangeRow = { ...row(c.to, `${W.change.shippingSummary(c.rows.length, c.tracked, days, disrupted.slice(0, named), disrupted.length)}${warning}`, W.source.shipping), ...(was ? {} : { detail: W.change.shippingNoPrevious }), links: map ? [{ text: W.change.shippingLinks.map, href: map }] : [] };
       // Rows of their own only for what is newly below or disrupted since the previous frozen week's card.
       const K = W.change.shippingRows;
-      const was = previous && !previous.quiet ? new Map(previous.rows.map((r) => [r.slug, r.status])) : null;
       const fresh = was ? c.rows.filter((r) => !was.has(r.slug) || (was.get(r.slug) === 'below' && r.status === 'disrupted')) : [];
       const rows: ChangeRow[] = [summary, ...fresh.slice(0, K).map((r): ChangeRow => {
         const page = live(`view:chokepoints:${r.slug}`)?.path;
-        const note = CHOKEPOINT_NOTES.find((n) => n.slug === r.slug);
+        const note = noteOf(r.slug);
         return { ...row(c.to, `${W.change.shipping(r.name, r, days)}${note ? `. ${note.short}` : ''}`, W.source.shipping), fresh: true, links: [...(page ? [{ text: W.change.shippingLinks.page, href: page }] : []), ...(map ? [{ text: W.change.shippingLinks.map, href: map }] : [])] };
       })];
       if (fresh.length > K) rows.push({ ...row(c.to, W.change.shippingOverflow(fresh.length - K), W.source.shipping), fresh: true });
@@ -135,7 +137,9 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       const withheld = briefKind('disaster');
       const K = W.change.alertRows;
       // A GDACS earthquake alert for an earthquake listed below is that earthquake's row, with the level added.
-      const matched = new Set((c.quakes?.items ?? []).flatMap((q) => (q.gdacs ? [q.gdacs.id] : [])));
+      const QK = W.change.quakeRows;
+      const shownQuakes = c.quakes?.items.slice(0, QK) ?? [];
+      const matched = new Set(shownQuakes.flatMap((q) => (q.gdacs ? [q.gdacs.id] : [])));
       const alerts = (c.alerts ?? []).filter((a) => !matched.has(a.id));
       const rows: ChangeRow[] = alerts.slice(0, K).map((a) => {
         const names = a.places.map(nameOf);
@@ -145,8 +149,7 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
       if (alerts.length > K) rows.push(row(changed, W.change.overflow(alerts.length - K), W.source.disaster));
       // USGS earthquakes; a week frozen before they were kept has none.
       const map = viewHref(MAPS.disaster);
-      const QK = W.change.quakeRows;
-      for (const q of c.quakes?.items.slice(0, QK) ?? []) {
+      for (const q of shownQuakes) {
         const g = q.gdacs;
         rows.push({ ...row(q.time, W.change.quake(q.mag, quakeWhere(q), q.depth, g && W.level(g.level).toLowerCase()), g ? `${W.quakesSource}; ${W.source.disaster}` : W.quakesSource), links: [{ text: W.change.quakeLinks.usgs, href: usgsEvent(q.id) }, ...(g ? [{ text: W.change.quakeLinks.gdacs, href: gdacsReport(g.id) }] : []), ...(map ? [{ text: W.change.quakeLinks.map, href: map }] : [])] });
       }
@@ -178,9 +181,11 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
     }
     case 'outage': {
       if (c.quiet) return quiet(W.quietDetail.outageOld(day(changed)));
-      if (!c.rows?.length) return quiet(W.quietDetail.outageNone);
+      if (!c.rows?.length) return quiet(briefKind('outage') ? W.quietDetail.outageNoneBrief : W.quietDetail.outageNone);
       const names = [...new Set(c.rows.map((r) => nameOf(r.place)))];
       const latest = c.rows.map((r) => r.start).sort().at(-1)!;
+      // IODA's licence is withheld (docs/gate-review.md): its events by name, with no count, as on its card.
+      if (briefKind('outage')) return { rows: [{ ...row(latest, W.brief.outageNames(first(names)), W.source.outage), ...(names.length > first(names).length ? { detail: W.brief.more.outage } : {}) }], quiet: null };
       return { rows: [row(latest, W.change.outage(first(names), names.length), W.source.outage)], quiet: null };
     }
     case 'sanctions': {

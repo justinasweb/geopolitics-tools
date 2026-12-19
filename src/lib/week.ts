@@ -17,7 +17,7 @@ import { creditName, data, isWithheld } from './data.ts';
 import { publishedText } from './ai/texts.ts';
 import { place } from './places.ts';
 import { viewHref, paths } from './routes.ts';
-import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type ShippingCard, type WeekData } from './week/model.ts';
+import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, hasQuakes, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type ShippingCard, type WeekData } from './week/model.ts';
 import { isWeekId, lastClosedWeek, prevWeek, rollingWeek, weekId, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
@@ -73,7 +73,7 @@ export function archivedWeeks(): Map<string, WeekData> {
 }
 
 /** An archived week holds real cards once one of its cards has figures (quiet cards alone do not count). */
-export const weekIndexed = (w: WeekData) => w.cards.some(hasFigures);
+export const weekIndexed = (w: WeekData) => w.cards.some((c) => hasFigures(c) || hasQuakes(c));
 
 export interface Summary { text: string; approved: string }
 /** The editor's approved summary for a week, if there is one: an approved AI draft whose facts are unchanged. */
@@ -227,7 +227,7 @@ function cardView(c: Card, w: WeekData): CardView {
         body: {
           type: 'table', cols: [{ text: W.shippingCols.name }, { text: W.shippingCols.change, num: true }, { text: W.shippingCols.now, num: true }, { text: W.shippingCols.usual, num: true }],
           rows: c.rows.map((r) => ({
-            head: r.name, ...(CHOKEPOINT_NOTES.find((n) => n.slug === r.slug) ? { sub: CHOKEPOINT_NOTES.find((n) => n.slug === r.slug)!.short } : {}),
+            head: r.name, ...noteSub(r.slug),
             cells: [{ text: W.shippingChange(r.change), num: true }, { text: W.shippingCrossings(r.avg7, r.total, few(r)), num: true }, { text: W.shippingUsual(r.usual, few(r)), num: true }],
           })),
           notes: [W.shippingNote(days, day(c.src.fetched, { year: true }))],
@@ -338,6 +338,12 @@ function cardView(c: Card, w: WeekData): CardView {
     }
   }
 }
+
+/** A chokepoint's source warning under its name, where PortWatch gives one. */
+const noteSub = (slug: string) => {
+  const note = CHOKEPOINT_NOTES.find((n) => n.slug === slug);
+  return note ? { sub: note.short } : {};
+};
 
 /** A new analysis in a sentence: "Haiti (IPC, Sep 2026 – Feb 2027)". */
 /** A new analysis in the card's list: "Sudan (IPC projection for Oct 2026 – Jan 2027)"; weeks frozen before 25 Nov 2026

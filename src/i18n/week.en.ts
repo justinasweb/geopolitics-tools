@@ -161,15 +161,18 @@ export const WEEK_TEXT = {
     foodNone: 'no new analyses',
     outageOld: (d: string) => `no new data since ${d}`,
     outageNone: 'no outages began',
+    outageNoneBrief: 'no outage names to show',
     sanctionsOld: (d: string) => `lists unchanged since ${d}`,
     sanctionsNone: 'no entries added or removed',
     sanctionsNoBase: 'no earlier copy to compare',
   },
   /** The slower sources whose files changed in the period: the dataset as the site names it, and where it is used. */
   datasetName: { unhcr: 'UNHCR refugee data', faostat: 'FAOSTAT food and agriculture data', treasury: 'US Treasury holdings of US securities (TIC)', 'imf-weo': 'IMF World Economic Outlook', worldbank: 'World Bank indicators', owid: 'Our World in Data CO2 data' } as Record<string, string>,
+  /** A caveat beside a dataset's latest period: the IMF's outlook runs to projection years. */
+  datasetNote: { 'imf-weo': 'includes projections' } as Record<string, string>,
   change: {
     /** "New data: IMF World Economic Outlook, data to 2031" (a month as "Sep 2026"). */
-    dataset: (name: string, to?: string) => `New data: ${name}${to ? `, data to ${/^\d{4}-\d\d$/.test(to) ? month(to) : to}` : ''}`,
+    dataset: (name: string, to?: string, note?: string) => `New data: ${name}${to ? `, data to ${/^\d{4}-\d\d$/.test(to) ? month(to) : to}` : ''}${note ? ` (${note})` : ''}`,
     datasetOverflow: (x: number) => `And ${s(x, 'more dataset', 'more datasets')} with new data`,
     datasetGo: 'See where it is used',
     /** At most this many dataset rows before "And N more datasets with new data". */
@@ -209,6 +212,7 @@ export const WEEK_TEXT = {
     /** "New" on a row: below or disrupted now, and not in the previous week's card (or less far below there). */
     new: 'New',
     shippingNamed: 3,
+    shippingNoPrevious: 'No shipping card from the previous week to compare with, so no chokepoint is marked new.',
     rose: (level: string) => `earlier alert, rose to ${level}`,
     /** "Earthquake M6.2, Japan, depth 35 km": `where` is the country's name, or USGS's own place text at sea. */
     quake: (mag: number, where: string, depth?: number, gdacs?: string) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}${gdacs ? ` (GDACS: ${gdacs} alert)` : ''}`,
@@ -235,24 +239,6 @@ export const WEEK_TEXT = {
   },
 
   kind: { datasets: 'Dataset', ai: 'AI model', space: 'Satellite launches', shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
-  /** The card's title when it shows the no-new-data state. */
-  quietTitle: { shipping: 'Shipping', disaster: 'Disaster alerts', conflict: 'Conflict', prices: 'Commodity prices', food: 'Food crises', outage: 'Internet outages', sanctions: 'Sanctions lists' } as Record<string, string>,
-  noNewData: (d: string) => `No new data since ${d}`,
-  quiet: {
-    disaster: (d: string) => `GDACS has sent no new alert data since ${d}. The disasters map shows the alerts from then.`,
-    // `d`: the day we fetched the release that first had month `m`.
-    conflict: (d: string, m: string) => `UCDP’s latest monthly release covers ${m}, fetched ${d}.`,
-    prices: (d: string, m: string) => `The World Bank has published no new monthly prices since ${d}. The latest month is ${m}.`,
-    outage: (d: string) => `IODA has sent no new outage data since ${d}. The outages map shows the outages from then.`,
-    food: (d: string, m: string) => `IPC has published no new analyses since ${d}. The count of ${m} above uses the analyses still in force.`,
-    sanctions: (d: string) => `None of the three lists has changed since ${d}, so no entries were added or removed in this period.`,
-  } as Record<string, (d: string, m: string) => string>,
-  noBaseline: 'No earlier copy to compare yet',
-  noBaselinePast: 'No earlier copy to compare',
-  noBaselineText: (d: string) => `Entries added and removed are counted against the lists as they stood on ${d}, the first day of the period. There is no copy from that day yet; one is kept every day from now on.`,
-  /** An archived week, frozen as it was: what was missing, in the past, with no promise. */
-  noBaselineTextPast: (d: string) => `Entries added and removed are counted against the lists as they stood on ${d}, the first day of the week. When the week closed, no copy from that day was kept, so none were counted.`,
-
   source: {
     ai: 'Epoch AI, “Data on AI models” (CC BY 4.0)',
     space: 'Orbital data from CelesTrak',
@@ -266,7 +252,6 @@ export const WEEK_TEXT = {
   feedSource: { disaster: 'GDACS', quake: 'USGS', conflict: 'UCDP', prices: 'World Bank', outage: 'IODA', food: 'IPC' } as Record<string, string>,
   updated: (d: string, t?: string) => `Updated ${d}${t ? `, ${t} UTC` : ''}`,
   monthly: (m: string) => `${m}, monthly averages`,
-  lastData: (d: string) => `no new data since ${d}`,
   since: (d: string, to: string) => `${d} – ${to}`,
 
   go: {
@@ -295,7 +280,6 @@ export const WEEK_TEXT = {
   alertsRule: (span: string) => `Counted: alerts that began, or rose to orange or red, ${span}.`,
   alertsRuleNew: (span: string) => `Counted: alerts that began ${span}. Earlier alerts that rose to orange or red are counted once a copy of GDACS’s alerts from the period’s first day is kept (one is kept every day from now on).`,
   alertsRuleNewPast: (span: string) => `Counted: alerts that began ${span}. Earlier alerts that rose to orange or red were not counted: no copy of GDACS’s alerts from the week’s first day was kept.`,
-  activeTitle: 'Still active',
   /** The closed disclosure over the alerts that began earlier: "5 orange alerts still active, began before this week". */
   activeSummary: (red: number, orange: number, span: string) => {
     const parts = [red ? `${n(red)} red` : '', orange ? `${n(orange)} orange` : ''].filter(Boolean);
@@ -379,15 +363,13 @@ export const WEEK_TEXT = {
     head: { disaster: 'Disaster alerts, on GDACS', outage: 'Internet outages, on IODA' } as Record<string, string>,
     disaster: (kind: string, places: string[]) => `${HAZARD[kind] ?? kind}${places.length ? `: ${places.length > 3 ? `${places.slice(0, 3).join(', ')} and ${n(places.length - 3)} more` : list(places)}` : ''}`,
     outage: (place: string) => `Internet outage in ${place}`,
+    /** One row for the outages that began, by name and with no count: "Internet outage began in A, B and C". */
+    outageNames: (places: string[]) => `Internet outage began in ${list(places)}`,
     note: {
       disaster: 'Alert levels, maps and figures are on GDACS; each item links to its report.',
       outage: 'Times, lengths and figures are on IODA; each item links to the country’s page.',
     } as Record<string, string>,
     more: { disaster: 'GDACS lists more alerts.', outage: 'IODA lists more outages.' } as Record<string, string>,
-    quiet: {
-      disaster: (d: string) => `GDACS has sent no new alert data since ${d}.`,
-      outage: (d: string) => `IODA has sent no new outage data since ${d}.`,
-    } as Record<string, (d: string) => string>,
   },
   // Sanctions
   /** Names only the lists that changed, from each list's own counts; the others are "unchanged". */

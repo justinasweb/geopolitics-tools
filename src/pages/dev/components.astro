@@ -133,7 +133,6 @@ const wkSanctions: Body = { type: 'table', notes: ['Entries added most often giv
   cols: [{ text: 'List' }, { text: 'Added', num: true }, { text: 'Removed', num: true }],
   rows: [['United States', 'SDN list and Entity List', 34, 5], ['European Union', 'Financial sanctions file', 18, 2], ['United Kingdom', 'UK Sanctions List', 9, 0]]
     .map(([head, sub, a, r]) => ({ head: String(head), sub: String(sub), cells: [{ text: String(a), num: true }, { text: String(r), num: true }] })) };
-const wkFoodQuiet = { title: 'No new data since 3 Oct', text: 'IPC has published no new analyses since 3 October 2026. The count of 4 countries above uses the analyses still in force.' };
 const wkFeed: FeedView[] = [
   { kind: 'disaster', label: 'Disaster', date: '21 Oct', datetime: '2026-10-21', time: '04:10 UTC', text: 'Red alert: tropical cyclone, Philippines', href: '#', source: 'GDACS' },
   { kind: 'outage', label: 'Internet outage', date: '20 Oct', datetime: '2026-10-20', time: '22:45 UTC', text: 'Internet outage began in Cuba, lasting 9 h', href: '#', source: 'IODA' },
@@ -390,7 +389,6 @@ const typeStyles = tokens.type.groups.flatMap((g) => g.styles.map((s) => ({ ...s
           <WeekCard kind="disaster" label="Disaster" headline="3 new orange and red alerts, one of them red" source="GDACS" period="15–21 Oct 2026" updated="Updated 21 Oct, 06:00 UTC" tags={['sample']} href="#" go="Open the disasters map"><WeekCardBody body={wkAlerts} /></WeekCard>
           <WeekCard kind="conflict" label="Conflict" headline="Most events in Ukraine; Sudan and Syria up on August" source="UCDP GED Candidate" period="Aug–Sep 2026" updated="Updated 14 Oct" tags={['preliminary', 'sample']} href="#" go="Open the conflict map"><WeekCardBody body={wkPair} /></WeekCard>
           <WeekCard kind="prices" label="Prices" headline="Gold up 5% on the month" source="World Bank Pink Sheet" period="Sep 2026, monthly averages" updated="Updated 2 Oct" tags={['sample']}><WeekCardBody body={wkPrices} /></WeekCard>
-          <WeekCard kind="food" label="Food crisis" headline="Food crises" quiet={wkFoodQuiet} source="IPC" period="last analysis 3 Oct 2026" updated="Updated 21 Oct" tags={['sample']} href="#" go="Open the food crises map" />
           <WeekCard kind="outage" label="Internet outage" headline="3 national-scale internet outages" source="IODA, Georgia Tech" period="15–21 Oct 2026" updated="Updated 21 Oct, 06:00 UTC" tags={['sample']} href="#" go="Open the outages map"><WeekCardBody body={wkOutages} /></WeekCard>
           <WeekCard kind="sanctions" label="Sanctions" headline="61 entries added to US, EU and UK sanctions lists" wide source="US Consolidated Screening List; EU FSF; UK Sanctions List" period="15–21 Oct 2026" updated="Updated 21 Oct, 06:00 UTC" tags={['sample']} href="#" go="Open the sanctions map"><WeekCardBody body={wkSanctions} /></WeekCard>
         </div></div>

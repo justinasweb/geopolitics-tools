@@ -133,7 +133,7 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
     check((await page.locator('.gt-changes h2').textContent())?.trim() === 'What changed', `${name}: /this-week opens with What changed`);
     const rows = await page.locator('.gt-changes__row').count();
     check(rows > 0 || (await page.locator('.gt-changes__none').count()) === 1, `${name}: /this-week lists its changes or says there were none`);
-    check((await page.locator('.gt-card--empty').count()) === 0, `${name}: /this-week draws no no-new-data cards`);
+    check((await page.locator('.gt-state--quiet').count()) === 0, `${name}: /this-week draws no no-new-data cards`);
     const links = await page.locator('.gt-changes__go').evaluateAll((a) => a.map((x) => x.getAttribute('href')));
     // A row links to its card (#wk-…); a new-data row links to the page that uses the data.
     for (const h of new Set(links.filter((l) => l?.startsWith('#')))) check((await page.locator(h).count()) === 1, `${name}: the row link ${h} lands on a card`);

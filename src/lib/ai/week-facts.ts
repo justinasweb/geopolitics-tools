@@ -14,7 +14,7 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type QuakesPart, type AiCard, type DatasetsCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, hasQuakes, type AlertItem, type Card, type QuakesPart, type AiCard, type DatasetsCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
 import { wholePercent } from '../../adapters/portwatch.ts';
 import { yearsText } from '../../i18n/chokepoints.en.ts';
@@ -81,7 +81,11 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
     id: 'week', statement: `This summary covers ISO week ${n} of ${year}, from ${long(from)} to ${long(to)}.`,
     value: n, unit: 'week', source: 'geopolitics.tools, This week', link: `https://geopolitics.tools/this-week/${id}`, date: w.made.slice(0, 10),
   }];
-  for (const c of w.cards) if (hasFigures(c) || c.kind === 'datasets') facts.push(...cardFacts(c, from, out));
+  for (const c of w.cards) {
+    if (hasFigures(c) || c.kind === 'datasets') facts.push(...cardFacts(c, from, out));
+    // Earthquakes stand apart from GDACS's alerts: a quiet GDACS card says nothing of alerts, and a withheld one still has them.
+    if (c.kind === 'disaster' && hasQuakes(c) && c.quakes) facts.push(...quakeFacts(c.quakes));
+  }
   return {
     id: `week:${id}`, kind: 'week', subject: `week ${n} of ${year} (${long(from)} to ${long(to)})`,
     countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : []))],
@@ -94,7 +98,7 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
 function datasetFacts(c: DatasetsCard): Fact[] {
   return c.items.map((i) => ({
     id: `data-${i.id}`, source: W.datasetName[i.id] ?? i.id, link: WEEK_LINKS[`data-${i.id}`] ?? 'https://geopolitics.tools/sources', date: i.changed, period: i.to,
-    statement: `${W.datasetName[i.id] ?? i.id} had new data in the week: its files changed on ${long(i.changed)}${i.to ? `, and its latest period is ${/^\d{4}-\d\d$/.test(i.to) ? monthLong(i.to) : i.to}` : ''}.`,
+    statement: `${W.datasetName[i.id] ?? i.id} had new data in the week: its files changed on ${long(i.changed)}${i.to ? `, and its latest period is ${/^\d{4}-\d\d$/.test(i.to) ? monthLong(i.to) : i.to}${W.datasetNote[i.id] ? `, which ${W.datasetNote[i.id]}` : ''}` : ''}.`,
   }));
 }
 
@@ -197,8 +201,6 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
         const places = known(x.places);
         out.push({ id: `alert-${i + 1}`, period: x.from.slice(0, 10), places, ...src, statement: alertStatement(x, places, true) });
       }
-      // USGS earthquakes (weeks frozen before they were kept have none).
-      if (c.quakes) out.push(...quakeFacts(c.quakes));
       return out;
     }
     case 'conflict': {

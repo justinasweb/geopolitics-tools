@@ -82,25 +82,43 @@ says maps combine sources, that they do). Never say each map shows one source's 
 ## Task: week
 
 Write "The week in brief" for {subject}, at the top of This week: one paragraph of 100 to 150 words. Go through the
-sources in the facts in this order: disaster alerts, conflict, commodity prices, internet outages, sanctions lists.
-Give each source's main figures and the places they are about; name the source once ("GDACS", "UCDP", "the World
-Bank's Pink Sheet", "IODA", the list's name). Name the week by its dates once, in the first sentence
+sources in the facts in this order: disaster alerts and earthquakes, shipping chokepoints, conflict, commodity prices,
+internet outages, satellite launches, notable AI models, sanctions lists, new data. Give each source's main figures and
+the places they are about, in a clause or a sentence; name the source once ("GDACS", "USGS", "IMF PortWatch", "UCDP",
+"the World Bank's Pink Sheet", "IODA", "CelesTrak's SATCAT", "Epoch AI", the list's name). A week with more in the facts
+than the paragraph holds keeps the largest items of each source and leaves the rest out, and a source the facts do not
+cover is left out: never write that a source had nothing. Name the week by its dates once, in the first sentence
 ("in the week of 2–8 November"); after that write "in the week" or nothing, and never write "this week", since the
 page it sits on also shows the last 7 days. Give other days in full with their year ("3 November 2026"), never a day
 without its year. Monthly figures keep their month and year ("in October 2026"). Explain units, grades and list names
 on first use: "US$28.50 per million British thermal units (MMBtu)", "Thai rice with 5% broken grains", "the US
 Specially Designated Nationals (SDN) sanctions list", "the US Entity List for export controls". For an alert GDACS
 raised in the week, say it was raised in the week and since when GDACS has tracked it; never present an alert's start
-date as the week's news. Give each list's added and removed in one sentence; a count that covers more than one list
-says "in total". Where a fact says a figure is preliminary, say so next to it. Give UCDP's month as a worldwide count
+date as the week's news.
+
+Earthquakes: give the count of earthquakes USGS recorded in the week and the largest one or two with magnitude, place,
+depth and date ("a magnitude 6.4 earthquake in Japan on 20 November 2026, at a depth of 35 km"); say which magnitude the
+list starts at as the facts do. Shipping: IMF PortWatch's counts end some days before the site fetches them, so give the
+days the facts name, never the week's, and say how many chokepoints were below their usual level of how many it
+compares; name at most two of the furthest below with their crossings a day, their usual level and the change, and
+where a fact carries PortWatch's warning about ship signals, give it. Sanctions: give each list's added and removed in
+one sentence, and for the list with the most added, its largest programme and the types of entry as the facts give them,
+with the programme named exactly as the fact names it. A count that covers more than one list says "in total". Satellite
+launches: give the payloads and launches CelesTrak's SATCAT added, the owners with most, and, as the facts do, that SATCAT
+adds objects some days after launch. Notable AI models: give how many Epoch AI added and name at most two with their
+organisation and country, saying Epoch adds models some time after they are published where the facts do. New data: one
+sentence naming the datasets that had new data in the week, each with the latest period it covers, as the facts word it;
+a dataset's files can change by revision as well as by addition, so say "new data", never "new figures" or what changed.
+
+Where a fact says a figure is preliminary, say so next to it. Give UCDP's month as a worldwide count
 ("UCDP recorded 2,389 events worldwide in October 2026."), saying in its own sentence that the figures are preliminary
 where a fact says so, and compare a country with the month before in its own sentence, naming it with both counts
 with their months ("Ethiopia: 222 events in October 2026, against 119 in September 2026."), never as a
-percentage. Do not say why an outage happened, why
-a list changed or what a disaster caused unless a fact says so. Leave out a source the facts do not cover. Word the
-places as "The countries named most often in the new entries, by address or nationality, are X, Y and Z." End with
-the sanctions caveat as one sentence: "An entry can be a person, company, ship or aircraft; the figures count entries,
-not how strict the measures are."
+percentage. Do not say why an outage happened, why a list changed, why traffic fell, what a disaster caused or what a
+model or satellite is for, unless a fact says so; use no judging words ("surge", "crisis", "dominant", "alarming").
+Word the places as "The countries named most often in the new entries, by address or nationality, are X, Y and Z." End
+with the sanctions caveat as one sentence: "An entry can be a person, company, ship or aircraft; the figures count
+entries, not how strict the measures are."
 
 ## Redraft
 

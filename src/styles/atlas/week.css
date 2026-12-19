@@ -53,8 +53,6 @@
 .gt-card__foot .gt-source { gap: 2px 8px; margin: 0; }
 .gt a.gt-card__go { font: 600 15px/20px var(--sans); color: var(--brand); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
 .gt a.gt-card__go:hover, .gt a.gt-card__go.is-hover { text-decoration: underline; }
-/* The no-new-data state sits right under the headline, not centred in a card stretched to its row. */
-.gt-card--empty .gt-card__body { align-content: start; }
 .gt-ref { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font: 400 14px/20px var(--sans); }
 .gt-ref li { display: grid; grid-template-columns: minmax(0, 8.6em) minmax(0, 1fr) 3.4em; gap: 4px 10px; align-items: center; min-height: 26px; }
 .gt-ref__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

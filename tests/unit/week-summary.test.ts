@@ -364,4 +364,14 @@ describe('the summary’s period', () => {
     expect(prompt).toContain('("in the week of 2–8 November")');
     expect(prompt).toMatch(/never\s+write "this week"/);
   });
+
+  it('tells the draft how to use each source of the week’s facts, with its neutral-wording and source rules kept', async () => {
+    const { readFileSync } = await import('node:fs');
+    const week = readFileSync(new URL('../../src/data/ai/prompt.md', import.meta.url), 'utf8').split('## Task: week')[1].split('## Redraft')[0];
+    for (const word of ['USGS', 'IMF PortWatch', 'CelesTrak', 'Epoch AI', 'programme', 'new data']) expect(week, word).toContain(word);
+    expect(week).toMatch(/never\s+the\s+week's/);
+    expect(week).toMatch(/not how strict the measures are/);
+    expect(week).toMatch(/judging words/);
+    expect(week).toMatch(/100 to 150 words/);
+  });
 });

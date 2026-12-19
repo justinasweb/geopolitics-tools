@@ -337,14 +337,20 @@ export function disasterCard(input: WeekInput): { card: DisasterCard; feed: Feed
     }
   }
   const from = input.feedFrom ?? addDays(p.to, -FEED_DAYS);
-  const feed: FeedItem[] = counted.filter((h) => inPeriod(h.from, { from, to: p.to })).map((h) => ({
+  // A GDACS earthquake alert for an earthquake the feed lists from USGS is that earthquake's entry (as in What changed).
+  const bigQuakes = quakeHazards(input, from);
+  const feed: FeedItem[] = counted.filter((h) => inPeriod(h.from, { from, to: p.to }) && !(h.kind === 'EQ' && bigQuakes.some((q) => sameQuake(h, q)))).map((h) => ({
     kind: 'disaster', date: h.from, ...(h.start ? { time: h.start.slice(11, 16) } : {}), level: h.alert as 'red' | 'orange', type: h.kind, places: h.places,
   }));
   const inAlerts = new Set(alerts.map((a) => a.id));
   const quakes = quakesOf(input, counted.filter((h) => h.kind === 'EQ' && inAlerts.has(h.id)));
-  feed.push(...quakeFeed(input, from));
+  feed.push(...bigQuakes.map(quakeFeedItem));
   return { card: { kind: 'disaster', src, quiet, alerts, active, compared: base !== null, ...(quakes ? { quakes } : {}) }, feed };
 }
+
+/** A GDACS earthquake alert and a USGS earthquake are one event: within QUAKE_MATCH_MINUTES and QUAKE_MATCH_KM. */
+export const sameQuake = (alert: { start?: string; lon: number; lat: number }, quake: { start?: string; lon: number; lat: number }) =>
+  !!alert.start && !!quake.start && Math.abs(Date.parse(alert.start) - Date.parse(quake.start)) <= QUAKE_MATCH_MINUTES * 60_000 && km(alert, quake) <= QUAKE_MATCH_KM;
 
 /** Great-circle distance in km between two hazards' epicentres. */
 function km(a: { lon: number; lat: number }, b: { lon: number; lat: number }) {
@@ -354,13 +360,14 @@ function km(a: { lon: number; lat: number }, b: { lon: number; lat: number }) {
 }
 
 /** Earthquakes of magnitude QUAKE_MIN or more in the feed's window (the live page's 30 days, an archived week's own days). */
-function quakeFeed(input: WeekInput, from: string): FeedItem[] {
+function quakeHazards(input: WeekInput, from: string) {
   if (!input.sources['usgs-quakes']) return [];
   const all = attempt(() => cached(input.raw, 'quakes', (r) => parseQuakes(r.json('usgs-quakes', 'earthquakes.json'))));
-  return (all ?? []).filter((h) => h.mag !== undefined && h.mag >= QUAKE_MIN && h.start && inPeriod(h.from, { from, to: input.period.to })).map((h): FeedItem => ({
-    kind: 'quake', date: h.from, time: h.start!.slice(11, 16), id: h.id, mag: h.mag!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, ''),
-  }));
+  return (all ?? []).filter((h) => h.mag !== undefined && h.mag >= QUAKE_MIN && h.start && inPeriod(h.from, { from, to: input.period.to }));
 }
+const quakeFeedItem = (h: ReturnType<typeof parseQuakes>[number]): FeedItem => ({
+  kind: 'quake', date: h.from, time: h.start!.slice(11, 16), id: h.id, mag: h.mag!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, ''),
+});
 
 /** The period's earthquakes from the USGS catalogue, or null when there are none to name or the catalogue has not
  *  changed since the period began (hourly fetches: "changed" is the last day the catalogue gained or revised an event). */
@@ -376,11 +383,12 @@ function quakesOf(input: WeekInput, eqAlerts: Hz[]): QuakesPart | null {
   const picked = big.length >= QUAKES_FEW ? big : inWeek.filter((h) => h.mag! >= QUAKE_FALLBACK);
   if (!picked.length) return null;
   const gdacsFor = (h: (typeof picked)[number]) => {
-    const a = eqAlerts.find((e) => e.start && h.start && Math.abs(Date.parse(e.start) - Date.parse(h.start)) <= QUAKE_MATCH_MINUTES * 60_000 && km(e, h) <= QUAKE_MATCH_KM);
+    const a = eqAlerts.find((e) => sameQuake(e, h));
     return a ? { id: a.id, level: a.alert as 'red' | 'orange' } : null;
   };
+  const gdacsOf = <T>(g: T | null) => (g ? { gdacs: g } : {});
   const items = picked.sort((a, b) => b.mag! - a.mag! || (b.start ?? '').localeCompare(a.start ?? '') || a.id.localeCompare(b.id)).slice(0, QUAKES_KEPT)
-    .map((h): Quake => ({ id: h.id, mag: h.mag!, time: h.start!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, ''), ...(gdacsFor(h) ? { gdacs: gdacsFor(h)! } : {}) }));
+    .map((h): Quake => ({ id: h.id, mag: h.mag!, time: h.start!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, ''), ...gdacsOf(gdacsFor(h)) }));
   return { minMag: big.length >= QUAKES_FEW ? QUAKE_MIN : QUAKE_FALLBACK, total: picked.length, items, src };
 }
 
@@ -607,7 +615,10 @@ export function computeWeek(input: WeekInput): WeekData {
 }
 
 /** A card with figures to show: not quiet, and not a sanctions card still waiting for an earlier copy. */
-export const hasFigures = (c: Card) => (c.kind === 'datasets' ? false : c.kind === 'space' ? c.payloads > 0 : c.kind === 'ai' ? c.total > 0 : !c.quiet && !(c.kind === 'sanctions' && c.since === null)) || (c.kind === 'disaster' && !!c.quakes);
+export const hasFigures = (c: Card) => (c.kind === 'datasets' ? false : c.kind === 'space' ? c.payloads > 0 : c.kind === 'ai' ? c.total > 0 : !c.quiet && !(c.kind === 'sanctions' && c.since === null));
+
+/** The disaster card's earthquakes, which can be there when GDACS's own alerts are quiet. */
+export const hasQuakes = (c: Card) => c.kind === 'disaster' && !!c.quakes;
 
 /** Orange and red alerts in the period: the count at the top of the page. */
 export const alertCount = (w: WeekData) => {

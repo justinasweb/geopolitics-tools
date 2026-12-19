@@ -358,6 +358,8 @@ describe('This week pages name one range everywhere', () => {
     expect(m.changes.map((r) => r.kind)).toEqual(['disaster', 'disaster', 'outage', 'sanctions']);
     expect(m.changes[0]).toMatchObject({ text: 'Red alert: tropical cyclone, Philippines', source: 'GDACS', anchor: 'wk-disaster', label: 'Disaster' });
     expect(m.changes.find((r) => r.kind === 'sanctions')!.text).toBe('US SDN list and Entity List: 1 added');
+    // IODA is withheld: its outage is named, with no count.
+    expect(m.changes.find((r) => r.kind === 'outage')!.text).toBe('Internet outage began in Cuba');
     for (const r of m.changes) expect(m.cards.map((c) => c.id), r.text).toContain(r.anchor);
     expect(JSON.stringify(m.changes)).not.toMatch(/\b0 (added|removed)\b/);
   });
@@ -524,6 +526,52 @@ describe('This week earthquakes (USGS)', () => {
     expect(weekPageFor(computeWeek(input()), null).feed.some((x) => x.kind === 'quake')).toBe(false);
   });
 
+  it('keeps the GDACS alert of a quake past the five rows: only quakes that have a row absorb their alert', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const gd = (id: number, at: string) => gdacs(id, 'Orange', 'EQ', 'PHL', at, at);
+    // Six quakes at (120, 15), 6.9 down to 6.4; the GDACS alert 40 matches the smallest, the sixth, which gets no row of its own.
+    const six = Array.from({ length: 6 }, (_, i) => quake(`s${i}`, 6.9 - i / 10, `2026-10-${17 + i}T04:00:00Z`, 120, 15, 20, 'Luzon, Philippines'));
+    const raw = memRaw({
+      ...files,
+      'gdacs/events.json': { features: [...files['gdacs/events.json'].features, gd(40, '2026-10-22T04:20:00')] },
+      'usgs-quakes/earthquakes.json': catalogue(six),
+    });
+    const base = input();
+    const m = weekPageFor(computeWeek(input({ raw, baseline: null, sources: { ...base.sources, 'usgs-quakes': usgsFresh } })), null, null);
+    const texts = m.changes.map((r) => r.text);
+    expect(texts.filter((t) => t.startsWith('Earthquake M')).length).toBe(5);
+    expect(texts).toContain('And 1 more earthquake');
+    expect(texts).toContain('Orange alert: earthquake, Philippines');
+  });
+
+  it('lists an earthquake once in the Latest feed when GDACS has an alert for it', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const raw = memRaw({
+      ...files,
+      'gdacs/events.json': { features: [...files['gdacs/events.json'].features, gdacs(41, 'Orange', 'EQ', 'PHL', '2026-10-20T03:40:00', '2026-10-20T03:40:00')] },
+      'usgs-quakes/earthquakes.json': catalogue([quake('us1', 6.4, '2026-10-20T03:15:00Z', 120, 15, 35, 'Luzon, Philippines')]),
+    });
+    const base = input();
+    const m = weekPageFor(computeWeek(input({ raw, sources: { ...base.sources, 'usgs-quakes': usgsFresh } })), null, null);
+    const eq = m.feed.filter((f) => /arthquake/.test(f.text));
+    expect(eq.map((f) => f.text)).toEqual(['Earthquake M6.4, Philippines, depth 35 km']);
+  });
+
+  it('keeps a quiet GDACS card’s facts and digest counts to GDACS, with the earthquakes’ facts apart', async () => {
+    const { weekFacts, weekCounts } = await import('../../src/lib/ai/week-facts.ts');
+    const { weekIndexed } = await import('../../src/lib/week.ts');
+    const old = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-02T06:00:00Z' };
+    const base = input();
+    const w = computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue(big) }), sources: { ...base.sources, gdacs: old, 'usgs-quakes': usgsFresh } }));
+    expect(disaster(w)).toMatchObject({ quiet: true });
+    expect(disaster(w).quakes).toBeDefined();
+    const ids = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.map((f) => f.id);
+    expect(ids).not.toContain('alerts');
+    expect(ids).toContain('quakes');
+    expect(weekCounts({ ...w, week: '2026-43' }).some((c) => c.kind === 'disaster')).toBe(false);
+    expect(weekIndexed({ ...w, cards: [disaster(w)] })).toBe(true);
+  });
+
   it('keeps ten in the file and says how many more the map has', () => {
     const many = Array.from({ length: 14 }, (_, i) => quake(`m${i}`, 6 + i / 100, `2026-10-${17 + (i % 5)}T0${i % 9}:00:00Z`, 140, 36, 10, 'Somewhere, Japan'));
     expect(disaster(withQuakes(many)).quakes).toMatchObject({ total: 14, items: expect.any(Array) });
@@ -570,6 +618,7 @@ describe('This week shipping card (IMF PortWatch)', () => {
       expect(rows.map((r) => r.text)).toEqual(['2 of 3 chokepoints below their usual level on 9–15 Oct 2026; 2 disrupted: Kerch Strait and Strait of Hormuz. PortWatch warns that jammed, faked or switched-off ship signals affect this count.']);
       expect(rows[0]).toMatchObject({ source: 'IMF PortWatch', datetime: LAST, anchor: 'wk-shipping' });
       expect(rows[0].fresh).toBeUndefined();
+      expect(rows[0].detail).toBe('No shipping card from the previous week to compare with, so no chokepoint is marked new.');
     }
   });
 
@@ -591,6 +640,8 @@ describe('This week shipping card (IMF PortWatch)', () => {
     expect(rows[2].text).toMatch(/^Strait of Hormuz: 20 crossings a day on 9–15 Oct 2026, 80% below the 2023–25 median\. PortWatch warns/);
     expect(rows[1].text).toMatch(/^Kerch Strait: 2 crossings on 9–15 Oct 2026, 97% below/);
     expect(rows[1].anchor).toBe('wk-shipping');
+    // With a previous week's card to compare with, the summary needs no note about a missing one.
+    expect(rows[0].detail).toBeUndefined();
     // A previous card with no figures (PortWatch had not changed) is not a baseline: only the summary.
     const quietPrev = { ...lastWeek, cards: [{ ...prevCard, quiet: true, rows: [] }] };
     expect(weekPageFor(withPw(), null, quietPrev as never).changes.filter((r) => r.kind === 'shipping')).toHaveLength(1);
@@ -929,7 +980,7 @@ describe('This week new data (the slower sources)', () => {
     const rows = m.changes.filter((r) => r.kind === 'datasets');
     expect(rows.map((r) => r.text)).toEqual([
       'New data: Our World in Data CO2 data, data to 2025', 'New data: UNHCR refugee data, data to 2026',
-      'New data: US Treasury holdings of US securities (TIC), data to Aug 2026', 'New data: IMF World Economic Outlook, data to 2031',
+      'New data: US Treasury holdings of US securities (TIC), data to Aug 2026', 'New data: IMF World Economic Outlook, data to 2031 (includes projections)',
     ]);
     // The day the source's files changed, not the day the site fetched them (22 Oct).
     expect(rows.map((r) => r.date)).toEqual(['22 Oct', '20 Oct', '19 Oct', '18 Oct']);
