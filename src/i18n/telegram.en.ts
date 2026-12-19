@@ -5,7 +5,6 @@
 // so it imports nothing.
 
 const n = (x: number) => new Intl.NumberFormat('en').format(x);
-const s = (x: number, one: string, many: string) => `${n(x)} ${x === 1 ? one : many}`;
 const EDIT_HEAD = '✏️ Corrected text wanted';
 
 export const TELEGRAM_TEXT = {
