@@ -49,10 +49,11 @@ jobs:
         if: steps.data.outcome == 'success'
         run: node pipeline/adapter-check.ts data/raw
       # Every AI-drafted text, draft or approved, against its facts file (docs/ai-drafting.md): a pasted draft that
-      # does not pass shows red here. An approved text whose facts a source update moved (a new figure or year) is a
-      # warning in the job summary, on pull requests and on main alike: the site hides such a text until it is
-      # redrafted and approved again (stale), so the drift never reaches the live site, and a routine data refresh
-      # does not turn main red. Everything else still fails (a text that does not pass, an unapproved or undated one).
+      # does not pass shows red here. An approved short text (a dossier, history or river note) whose facts a source
+      # update moved (a new figure or year) is a warning in the job summary, on pull requests and on main alike: the site
+      # hides such a text until it is redrafted and approved again (stale), so the drift never reaches the live site, and
+      # a routine data refresh does not turn main red. Everything else still fails: a text that does not pass, an
+      # unapproved or undated one, and a stale long page or hub intro, which shows its draft banner instead of hiding.
       - name: AI texts against their facts
         if: steps.data.outcome == 'success'
         run: npm run ai:check -- --all --drift-warns

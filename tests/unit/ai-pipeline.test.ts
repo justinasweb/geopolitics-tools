@@ -231,6 +231,20 @@ describe('the check in CI', () => {
     expect(run(approved(), stored, true)).toMatchObject({ failed: [], warned: [], lines: [] });
   });
 
+  it('still fails a stale long page or hub intro with --drift-warns: the site shows its draft banner, it does not hide it', () => {
+    for (const id of ['hub:power', 'page:about']) {
+      const t = approved(GOOD, { id, ...usage(id, GOOD, stored) });
+      // The same drift that is a warning for a short text.
+      expect(driftOnly(approved(), stored, moved)).toBe(true);
+      expect(driftOnly(t, stored, moved), id).toBe(false);
+      const r = checkTexts([id], { driftWarns: true }, { text: () => t, stored: () => stored, now: () => moved });
+      expect(r, id).toMatchObject({ failed: [id], warned: [] });
+      expect(r.lines.some((l) => l.startsWith('warning:'))).toBe(false);
+      // Facts unchanged: it passes.
+      expect(checkTexts([id], { driftWarns: true }, { text: () => t, stored: () => stored, now: () => stored }), id).toMatchObject({ failed: [], warned: [] });
+    }
+  });
+
   it('runs ai:check with --drift-warns on every CI run, pull request or not, so a data refresh never turns main red', async () => {
     const { readFileSync } = await import('node:fs');
     const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');

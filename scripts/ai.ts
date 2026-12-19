@@ -134,9 +134,9 @@ export interface CheckReaders {
 const REPO_READERS: CheckReaders = { text: (id) => readText(id), stored: (id) => loadFacts(id), now: (id) => currentFacts(id) };
 
 /**
- * Checks texts against their facts. With `driftWarns` (CI always passes it: ci.yml), an approved text that fails only
+ * Checks texts against their facts. With `driftWarns` (CI always passes it: ci.yml), an approved short text that fails only
  * because a source update moved its facts (driftOnly) is a warning, not a failure: the site hides it until it is
- * redrafted (stale). Everything else fails. Without it (run by hand), drift fails too.
+ * redrafted (stale). Everything else fails, a stale long page or hub intro too (it shows its draft banner). Without it (run by hand), drift fails too.
  */
 export function checkTexts(list: string[], o: { driftWarns: boolean }, read: CheckReaders = REPO_READERS): { checked: number; failed: string[]; warned: string[]; lines: string[] } {
   const out = { checked: 0, failed: [] as string[], warned: [] as string[], lines: [] as string[] };

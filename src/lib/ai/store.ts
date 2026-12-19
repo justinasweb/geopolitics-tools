@@ -143,8 +143,11 @@ export const currentHash = (t: Pick<StoredText, 'usedFacts' | 'text'>, facts: Fa
  * check) but not the facts made from the latest data (`now`: another figure or year). Anything else that fails (a text
  * edited or not approved, a text the check rejects on its own facts, facts with a missing source or date) is not drift.
  * Only dossiers can drift: their facts are made from the data; the other kinds are checked against the committed file.
+ * And only short texts: a short text gone stale is hidden by the site, so the drift cannot reach it, but a stale long
+ * page or hub intro shows its draft banner instead (stateOf, docs/ai-drafting.md), so it still fails.
  */
 export function driftOnly(t: StoredText, stored: FactsFile | null, now: FactsFile | null): boolean {
+  if (isLong(t.id)) return false;
   if (t.author !== 'ai' || !t.approved || !t.approvedOn || !stored || !now) return false;
   if (validateFacts(stored).length || validateFacts(now).length || refusals(now).length) return false;
   if (t.factsHash !== currentHash(t, stored) || !checkDraft(t.text, stored).ok) return false;
