@@ -86,13 +86,14 @@ export function weekSummary(id: string): Summary | null {
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
 /** The order of the "What changed" list. */
-const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'sanctions', 'prices'];
+const CHANGE_ORDER = ['disaster', 'food', 'conflict', 'outage', 'shipping', 'space', 'sanctions', 'prices'];
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
 
 /** Each kind's shape glyph and categorical colour (the design's), so a kind never relies on colour alone. */
 export const GLYPHS: Record<string, { cat: number; svg: string }> = {
+  space: { cat: 7, svg: '<path d="M6 .8l1.5 3.5 3.7.3-2.8 2.4.9 3.7L6 8.8 2.7 10.7l.9-3.7L.8 4.6l3.7-.3z"/>' },
   shipping: { cat: 1, svg: '<path d="M6 .8 11.2 6 6 11.2.8 6z"/>' },
   disaster: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
   quake: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
@@ -195,6 +196,16 @@ function cardView(c: Card, w: WeekData): CardView {
   };
   if ((c.kind === 'disaster' || c.kind === 'outage') && briefKind(c.kind)) return briefView(c, base, span, periodText);
   switch (c.kind) {
+    case 'space': {
+      return {
+        ...base, headline: W.spaceHead(c.payloads, c.launches), source: W.source.space, period: periodText,
+        body: {
+          type: 'table', cols: [{ text: W.spaceCols.owner }, { text: W.spaceCols.payloads, num: true }],
+          rows: [...c.owners.map((o) => ({ head: o.place ? nameOf(o.place) : W.spaceOwner(o.code), cells: [{ text: String(o.n), num: true }] })), ...(c.others ? [{ head: W.spaceOther, cells: [{ text: String(c.others), num: true }] }] : [])],
+          notes: [W.spaceNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }))],
+        },
+      };
+    }
     case 'shipping': {
       const days = W.shippingDays(c.from, c.to);
       const few = (r: (typeof c.rows)[number]) => r.avg7 < 1 && r.days === 7;

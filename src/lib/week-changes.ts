@@ -15,9 +15,10 @@ export const nameOf = (id: string) => place(id)?.name ?? id;
 export const foodPlace = (a: { place: string; area?: string }) => (a.area ? `${nameOf(a.place)} (${HUNGER_TEXT.only(a.area)})` : nameOf(a.place));
 
 /** Where each card's "Open the … map" goes, when that page is live. */
-export const MAPS: Record<string, string> = { shipping: 'chokepoints', disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
+export const MAPS: Record<string, string> = { space: 'space', shipping: 'chokepoints', disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
 /** A source's own page, for the kinds with no map of ours (or whose map is not built while the licence is withheld). */
 const SOURCE_PAGE: Record<string, string> = {
+  space: 'https://celestrak.org/satcat/search.php',
   shipping: 'https://portwatch.imf.org/',
   disaster: 'https://www.gdacs.org/', outage: 'https://ioda.inetintel.cc.gatech.edu/', prices: 'https://www.worldbank.org/en/research/commodity-markets',
   conflict: 'https://ucdp.uu.se/', food: 'https://www.ipcinfo.org/', sanctions: 'https://www.trade.gov/consolidated-screening-list',
@@ -68,6 +69,13 @@ export function summarize(c: Card, previous?: ShippingCard | null): Summary {
   const quiet = (detail: string): Summary => ({ rows: [], quiet: { name: W.quietName[c.kind], detail, href: mapOrSource(c.kind) } });
   const changed = c.src.changed;
   switch (c.kind) {
+    case 'space': {
+      if (c.quiet) return quiet(W.quietDetail.spaceOld(day(changed)));
+      if (!c.payloads) return quiet(W.quietDetail.spaceNone(day(c.asOf)));
+      const map = viewHref(MAPS.space);
+      const owners = c.owners.map((o) => `${o.place ? nameOf(o.place) : W.spaceOwner(o.code)} ${o.n}`);
+      return { rows: [{ ...row(c.last, W.change.space(c.payloads, c.launches, owners, c.others), W.source.space), detail: W.change.spaceNote, links: map ? [{ text: W.change.spaceLinks.map, href: map }] : [] }], quiet: null };
+    }
     case 'shipping': {
       const days = W.shippingDays(c.from, c.to);
       if (c.quiet) return quiet(W.quietDetail.shippingOld(day(c.src.fetched), days));

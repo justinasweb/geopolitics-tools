@@ -17,16 +17,18 @@ import { ged } from '../../adapters/ucdp.ts';
 import { prices } from '../../adapters/prices.ts';
 import { outages } from '../../adapters/digital.ts';
 import { chokepoints as readChokepoints } from '../../adapters/portwatch.ts';
+import { matcher } from '../../adapters/core.ts';
+import { csvRecords } from '../../../pipeline/lib/csv.ts';
 import { ipc, isPartial, latestOf } from '../../adapters/ipc.ts';
 import { changes, entries, type List, type Target, type UsPart } from '../../adapters/sanctions.ts';
 import { addDays, inPeriod, type Period } from './period.ts';
 
-export type CardKind = 'shipping' | 'disaster' | 'conflict' | 'prices' | 'food' | 'outage' | 'sanctions';
+export type CardKind = 'shipping' | 'disaster' | 'conflict' | 'prices' | 'food' | 'outage' | 'space' | 'sanctions';
 /** The design's order. Shipping is listed so its place is kept; nothing builds it yet. */
-export const CARD_ORDER: CardKind[] = ['shipping', 'disaster', 'conflict', 'prices', 'food', 'outage', 'sanctions'];
+export const CARD_ORDER: CardKind[] = ['shipping', 'disaster', 'conflict', 'prices', 'food', 'outage', 'space', 'sanctions'];
 /** Each card's sources in the snapshot. */
 export const CARD_SOURCES: Record<CardKind, string[]> = {
-  shipping: ['portwatch'], disaster: ['gdacs'], conflict: ['ucdp'], prices: ['pinksheet'], food: ['ipc'], outage: ['ioda'],
+  shipping: ['portwatch'], disaster: ['gdacs'], conflict: ['ucdp'], prices: ['pinksheet'], food: ['ipc'], outage: ['ioda'], space: ['celestrak'],
   sanctions: ['csl', 'eu-sanctions', 'uk-sanctions'],
 };
 
@@ -42,6 +44,8 @@ export const QUAKES_FEW = 3;
 export const QUAKES_KEPT = 10;
 /** Sanctions: the added entries are split by this many programmes, the rest counted together. */
 export const PROGRAMMES_SHOWN = 3;
+/** Satellites: this many owners are named, the rest counted together. */
+export const SPACE_OWNERS = 5;
 /** A GDACS earthquake alert and a USGS earthquake are one event when within this many minutes and kilometres. */
 export const QUAKE_MATCH_MINUTES = 60;
 export const QUAKE_MATCH_KM = 100;
@@ -111,6 +115,23 @@ export interface ChokepointRow {
 /** PortWatch's counts end some days before each fetch: `from` and `to` are the 7 days they cover, not the week's. `tracked`:
  *  chokepoints with a usual level to compare with. Weeks frozen before 19 Dec 2026 have no shipping card. */
 export interface ShippingCard extends Base { kind: 'shipping'; from: string; to: string; tracked: number; rows: ChokepointRow[] }
+/** Satellites launched in the period, from CelesTrak's SATCAT: payloads only (not rocket bodies or debris), by launch date,
+ *  counted by the place of the owner SATCAT names (`place`; null for an international body or operator, kept as SATCAT's
+ *  `code`: "ESA", or "TBD" for an owner not yet given). SATCAT adds an object some days after its launch, so `asOf`, the
+ *  newest launch date in the file, can fall before the period's last day. Weeks frozen before 19 Dec 2026 have no space card. */
+export interface SpaceOwner { code: string; place: string | null; n: number }
+export interface SpaceCard extends Base {
+  kind: 'space';
+  asOf: string;
+  /** Payloads launched in the period, and the launches they belong to. */
+  payloads: number;
+  launches: number;
+  /** The owners with the most payloads (at most SPACE_OWNERS), largest first; the rest are in `others`. */
+  owners: SpaceOwner[];
+  others: number;
+  /** Date of the newest launch in the period. */
+  last: string;
+}
 export interface ConflictCard extends Base {
   kind: 'conflict';
   /** The latest month and the one before (YYYY-MM). */
@@ -161,7 +182,7 @@ export interface SanctionsCard extends Base {
   /** Places named most often in the added entries. */
   places: { place: string; n: number }[];
 }
-export type Card = ShippingCard | DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
+export type Card = SpaceCard | ShippingCard | DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
 
 export type FeedKind = 'disaster' | 'quake' | 'shipping' | 'conflict' | 'outage' | 'food' | 'sanctions' | 'prices';
 export type FeedItem =
@@ -355,6 +376,36 @@ export function shippingCard(input: WeekInput): { card: ShippingCard; feed: Feed
   return { card: { kind: 'shipping', src, quiet, from: here.map((c) => c.week!.from).sort()[0], to, tracked: compared.length, rows }, feed: [] };
 }
 
+export function spaceCard(input: WeekInput): { card: SpaceCard; feed: FeedItem[] } | null {
+  const src = info(input, CARD_SOURCES.space);
+  const rows = src && attempt(() => cached(input.raw, 'satcat', (r) => csvRecords(r.text('celestrak', 'satcat.csv')).filter((x) => x.OBJECT_TYPE === 'PAY' && /^\d{4}-/.test(x.LAUNCH_DATE))));
+  if (!src || !rows?.length) return null;
+  const asOf = rows.reduce((a, r) => (r.LAUNCH_DATE > a ? r.LAUNCH_DATE : a), '');
+  const quiet = quietOf(src, input.period);
+  const inWeek = quiet ? [] : rows.filter((r) => inPeriod(r.LAUNCH_DATE, input.period));
+  const m = matcher('celestrak', 'code');
+  const by = new Map<string, SpaceOwner>();
+  for (const r of inWeek) {
+    const o = by.get(r.OWNER) ?? { code: r.OWNER, place: m.match(r.OWNER, r.LAUNCH_DATE.slice(0, 4)) ?? null, n: 0 };
+    o.n++;
+    by.set(r.OWNER, o);
+  }
+  // Owners of one place (the Soviet Union's CIS and Russia) count together.
+  const merged = new Map<string, SpaceOwner>();
+  for (const o of by.values()) {
+    const k = o.place ?? `code:${o.code}`;
+    const c = merged.get(k);
+    if (c) c.n += o.n; else merged.set(k, { ...o });
+  }
+  const all = [...merged.values()].sort((a, b) => b.n - a.n || (a.place ?? a.code).localeCompare(b.place ?? b.code));
+  const top = all.slice(0, SPACE_OWNERS);
+  const card: SpaceCard = {
+    kind: 'space', src, quiet, asOf, payloads: inWeek.length, launches: new Set(inWeek.map((r) => r.OBJECT_ID.slice(0, 8))).size,
+    owners: top, others: all.slice(SPACE_OWNERS).reduce((t, o) => t + o.n, 0), last: inWeek.map((r) => r.LAUNCH_DATE).sort().at(-1) ?? '',
+  };
+  return { card, feed: [] };
+}
+
 export function conflictCard(input: WeekInput): { card: ConflictCard; feed: FeedItem[] } | null {
   const src = info(input, CARD_SOURCES.conflict);
   const events = src && attempt(() => cached(input.raw, 'ged', ged));
@@ -468,7 +519,7 @@ export function sanctionsCard(input: WeekInput): { card: SanctionsCard; feed: Fe
   };
 }
 
-const BUILDERS = { shipping: shippingCard, disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
+const BUILDERS = { shipping: shippingCard, space: spaceCard, disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
 
 /** A feed kind's place in the card order (an earthquake sits with the disasters). */
 export const feedOrder = (kind: string) => CARD_ORDER.indexOf((kind === 'quake' ? 'disaster' : kind) as CardKind);
@@ -490,7 +541,7 @@ export function computeWeek(input: WeekInput): WeekData {
 }
 
 /** A card with figures to show: not quiet, and not a sanctions card still waiting for an earlier copy. */
-export const hasFigures = (c: Card) => (!c.quiet && !(c.kind === 'sanctions' && c.since === null)) || (c.kind === 'disaster' && !!c.quakes);
+export const hasFigures = (c: Card) => (c.kind === 'space' ? c.payloads > 0 : !c.quiet && !(c.kind === 'sanctions' && c.since === null)) || (c.kind === 'disaster' && !!c.quakes);
 
 /** Orange and red alerts in the period: the count at the top of the page. */
 export const alertCount = (w: WeekData) => {

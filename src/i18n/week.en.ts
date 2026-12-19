@@ -146,8 +146,10 @@ export const WEEK_TEXT = {
   noChanges: (span: string) => `No source reported a new event or release in ${span === 'this week' ? 'this week' : 'these 7 days'}.`,
   rowGo: 'Details',
   noNewLabel: 'No new data:',
-  quietName: { shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
+  quietName: { space: 'CelesTrak satellite launches', shipping: 'IMF PortWatch chokepoints', disaster: 'GDACS disaster alerts', conflict: 'UCDP conflict', prices: 'World Bank prices', food: 'IPC food crises', outage: 'IODA outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   quietDetail: {
+    spaceOld: (d: string) => `no new data since ${d}`,
+    spaceNone: (asOf: string) => `no payloads launched; newest launch in its catalogue ${asOf}`,
     shippingOld: (d: string, days: string) => `latest counts ${days}, fetched ${d}`,
     shippingNone: (days: string) => `no chokepoint 10% or more below its usual level, ${days}`,
     disasterOld: (d: string) => `no new data since ${d}`,
@@ -162,6 +164,11 @@ export const WEEK_TEXT = {
     sanctionsNoBase: 'no earlier copy to compare',
   },
   change: {
+    /** "34 payloads launched in 12 launches: Russia 16, China 10, owner to be determined 5, other 3". */
+    space: (payloads: number, launches: number, owners: string[], others: number) =>
+      `${s(payloads, 'payload', 'payloads')} launched in ${s(launches, 'launch', 'launches')}: ${[...owners, ...(others ? [`other ${n(others)}`] : [])].join(', ')}`,
+    spaceNote: 'SATCAT adds objects some days after launch, so the newest launches may be missing.',
+    spaceLinks: { map: 'Space map' },
     /** "Strait of Hormuz: 12 crossings a day on 30 Nov – 6 Dec, 74% below the 2023–25 median". */
     shipping: (name: string, row: { avg7: number; usual: number; change: number; total: number; days: number; years: [number, number] }, days: string) => {
       const few = row.avg7 < 1 && row.days === 7;
@@ -202,7 +209,7 @@ export const WEEK_TEXT = {
     food: (x: number) => `${x === 1 ? 'country' : 'countries'} with people in catastrophic hunger (IPC Phase 5)`,
   },
 
-  kind: { shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
+  kind: { space: 'Satellite launches', shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
   /** The card's title when it shows the no-new-data state. */
   quietTitle: { shipping: 'Shipping', disaster: 'Disaster alerts', conflict: 'Conflict', prices: 'Commodity prices', food: 'Food crises', outage: 'Internet outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   noNewData: (d: string) => `No new data since ${d}`,
@@ -222,6 +229,7 @@ export const WEEK_TEXT = {
   noBaselineTextPast: (d: string) => `Entries added and removed are counted against the lists as they stood on ${d}, the first day of the week. When the week closed, no copy from that day was kept, so none were counted.`,
 
   source: {
+    space: 'Orbital data from CelesTrak',
     shipping: 'IMF PortWatch',
     disaster: 'GDACS',
     conflict: (preliminary: boolean) => (preliminary ? 'UCDP GED Candidate' : 'UCDP GED'),
@@ -236,7 +244,7 @@ export const WEEK_TEXT = {
   since: (d: string, to: string) => `${d} – ${to}`,
 
   go: {
-    shipping: 'Open the chokepoints map', disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
+    space: 'Open the space map', shipping: 'Open the chokepoints map', disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
   } as Record<string, string>,
 
   // Disasters
@@ -269,6 +277,13 @@ export const WEEK_TEXT = {
   },
   activeNote: (span: string) => `Began before ${span === 'this week' ? 'this week' : 'these 7 days'} and still active (GDACS lists them as current); not counted above.`,
   activeMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
+  // Satellite launches (CelesTrak SATCAT), on the space card
+  spaceHead: (payloads: number, launches: number) => `${s(payloads, 'payload', 'payloads')} launched in ${s(launches, 'launch', 'launches')}`,
+  spaceCols: { owner: 'Owner', payloads: 'Payloads' },
+  spaceOther: 'Other',
+  /** SATCAT's own code for an owner that is an international body or operator ("ESA"), or "TBD" until one is given. */
+  spaceOwner: (code: string) => (code === 'TBD' ? 'Owner to be determined' : code),
+  spaceNote: (asOf: string, fetched: string) => `Payloads are satellites and spacecraft launched in the period, not rocket bodies or debris, counted by the owner CelesTrak’s SATCAT names; an international body or operator belongs to no country. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date when the site fetched it on ${fetched} was ${asOf}.`,
   // Shipping chokepoints (IMF PortWatch), on the shipping card
   shippingHead: (below: number, tracked: number) => `${below} of ${tracked} chokepoints with at least 10% fewer crossings than usual`,
   shippingCols: { name: 'Chokepoint', now: 'Crossings', usual: 'Usual', change: 'Against usual' },

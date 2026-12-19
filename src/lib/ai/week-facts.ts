@@ -14,7 +14,7 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type QuakesPart, type ShippingCard, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, type AlertItem, type Card, type QuakesPart, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
 import { wholePercent } from '../../adapters/portwatch.ts';
 import { yearsText } from '../../i18n/chokepoints.en.ts';
@@ -25,6 +25,7 @@ import { withheld } from '../../data/licences.ts';
 export const WEEK_LINKS: Record<string, string> = {
   disaster: 'https://www.gdacs.org/',
   shipping: 'https://portwatch.imf.org/',
+  space: 'https://celestrak.org/satcat/search.php',
   quakes: 'https://earthquake.usgs.gov/earthquakes/map/',
   conflict: 'https://ucdp.uu.se/downloads/',
   prices: 'https://www.worldbank.org/en/research/commodity-markets',
@@ -38,7 +39,7 @@ export const WEEK_LINKS: Record<string, string> = {
 const LIST_PLACE: Record<string, string | undefined> = { US: 'USA', UK: 'GBR' };
 /** Names the summary may use that the checker would otherwise read as a figure or a country ("Thai 5%", "US hard red
  *  winter"): the sources, the lists and the price series. */
-const NAMES = ['GDACS', 'USGS', 'PortWatch', 'IMF PortWatch', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
+const NAMES = ['GDACS', 'USGS', 'CelesTrak', 'SATCAT', 'PortWatch', 'IMF PortWatch', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
 /** At most this many alerts and outages are listed one by one; the counts cover them all. */
 export const WEEK_ITEMS = 8;
 
@@ -85,6 +86,20 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
   };
 }
 
+/** Satellites launched in the week, from CelesTrak's SATCAT: the payloads and launches, then the owners named on the card. */
+function spaceFacts(c: SpaceCard): Fact[] {
+  const src = { source: 'CelesTrak SATCAT', link: WEEK_LINKS.space, date: c.src.changed.slice(0, 10) };
+  const out: Fact[] = [
+    { id: 'space-payloads', statement: `CelesTrak’s SATCAT lists ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} launched in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is ${long(c.asOf)}.`, value: c.payloads, unit: 'payloads', ...src },
+    { id: 'space-launches', statement: `The payloads launched in the week, listed in CelesTrak’s SATCAT, came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.`, value: c.launches, unit: 'launches', ...src },
+  ];
+  for (const [i, o] of c.owners.entries()) {
+    const places = o.place && known([o.place]).length ? [o.place] : [];
+    out.push({ id: `space-owner-${i + 1}`, statement: `${o.n} of the payloads launched in the week ${plural(o.n, 'is', 'are')} owned by ${o.place ? nameOf(o.place) : W.spaceOwner(o.code)}, as CelesTrak’s SATCAT names the owner.`, value: o.n, unit: 'payloads', places, ...src });
+  }
+  return out;
+}
+
 /** Chokepoints below their usual level in the days PortWatch's counts cover (not the week's): each one's crossings, usual
  *  level and the change, a fact apiece so a draft can state them. The count says how many of how many. */
 function shippingFacts(c: ShippingCard): Fact[] {
@@ -127,6 +142,7 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
   const date = c.src.changed.slice(0, 10);
   switch (c.kind) {
     case 'shipping': return shippingFacts(c);
+    case 'space': return spaceFacts(c);
     case 'disaster': {
       const src = { source: 'GDACS', link: WEEK_LINKS.disaster, date };
       if (isWithheld('gdacs')) {

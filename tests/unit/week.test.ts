@@ -716,3 +716,63 @@ describe('This week sanctions detail: programme and type of the added entries', 
     expect(weekPageFor(frozen, null, null).changes.find((r) => r.kind === 'sanctions')!.detail).toBeUndefined();
   });
 });
+
+describe('This week satellite launches (CelesTrak SATCAT)', () => {
+  const head = 'OBJECT_NAME,OBJECT_ID,NORAD_CAT_ID,OBJECT_TYPE,OPS_STATUS_CODE,OWNER,LAUNCH_DATE,LAUNCH_SITE,DECAY_DATE,PERIOD,INCLINATION,APOGEE,PERIGEE,ORBIT_CENTER,ORBIT_TYPE';
+  const obj = (name: string, id: string, type: string, owner: string, date: string) => `${name},${id},1,${type},+,${owner},${date},AFETR,,95,50,500,500,EA,LEO`;
+  const csv = (rows: string[]) => [head, ...rows].join('\n');
+  const rows = [
+    obj('A1', '2026-201A', 'PAY', 'PRC', '2026-10-17'), obj('A2', '2026-201B', 'PAY', 'PRC', '2026-10-17'), obj('A3', '2026-201C', 'PAY', 'PRC', '2026-10-17'), obj('A4', '2026-201D', 'R/B', 'PRC', '2026-10-17'),
+    obj('B1', '2026-202A', 'PAY', 'CIS', '2026-10-19'), obj('B2', '2026-202B', 'PAY', 'CIS', '2026-10-19'),
+    obj('C1', '2026-203A', 'PAY', 'ESA', '2026-10-21'), obj('D1', '2026-204A', 'PAY', 'TBD', '2026-10-21'),
+    obj('OLD', '2026-150A', 'PAY', 'PRC', '2026-10-01'), // before the period
+  ];
+  const withSat = (r = rows, changed = '2026-10-22T05:00:00Z') => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, 'celestrak/satcat.csv': csv(r) }), sources: { ...base.sources, celestrak: { fetched: '2026-10-22T05:00:00Z', changed } } }));
+  };
+  const space = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'space') as Extract<(typeof w.cards)[number], { kind: 'space' }>;
+
+  it('counts payloads (not rocket bodies) launched in the period, by owner place, with the launches and SATCAT’s newest date', () => {
+    const c = space(withSat());
+    expect(c).toMatchObject({ payloads: 7, launches: 4, asOf: '2026-10-21', last: '2026-10-21', others: 0, quiet: false });
+    expect(c.owners.map((o) => [o.place, o.code, o.n])).toEqual([['CHN', 'PRC', 3], ['RUS', 'CIS', 2], [null, 'ESA', 1], [null, 'TBD', 1]]);
+  });
+
+  it('names the top five owners and counts the rest together', () => {
+    const many = ['PRC', 'CIS', 'ESA', 'TBD', 'JPN', 'IND', 'ISRO'].map((o, i) => obj(`X${i}`, `2026-3${i}0A`, 'PAY', o, '2026-10-20'));
+    const c = space(withSat(many));
+    expect(c.owners).toHaveLength(5);
+    expect(c.owners.reduce((t, o) => t + o.n, 0) + c.others).toBe(7);
+  });
+
+  it('gives one row and a card with SATCAT’s lag named, and the facts', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = withSat();
+    const m = weekPageFor(w, null, null);
+    const r = m.changes.find((x) => x.kind === 'space')!;
+    expect(r.text).toBe('7 payloads launched in 4 launches: China 3, Russia 2, ESA 1, Owner to be determined 1');
+    expect(r).toMatchObject({ source: 'Orbital data from CelesTrak', datetime: '2026-10-21', anchor: 'wk-space', detail: 'SATCAT adds objects some days after launch, so the newest launches may be missing.' });
+    const card = m.cards.find((x) => x.kind === 'space')!;
+    expect(card.headline).toBe('7 payloads launched in 4 launches');
+    expect(JSON.stringify(card.body)).toContain('SATCAT adds objects some days after launch');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('space'));
+    expect(f.map((x) => [x.id, x.value])).toEqual([['space-payloads', 7], ['space-launches', 4], ['space-owner-1', 3], ['space-owner-2', 2], ['space-owner-3', 1], ['space-owner-4', 1]]);
+    expect(f[2].places).toEqual(['CHN']);
+  });
+
+  it('draws no card when nothing launched or SATCAT has not changed; a week frozen without it gives no row or fact', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const none = weekPageFor(withSat([rows[8]]), null, null);
+    expect(none.cards.map((c) => c.kind)).not.toContain('space');
+    expect(none.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no payloads launched; newest launch in its catalogue 1 Oct');
+    const old = weekPageFor(withSat(rows, '2026-10-02T05:00:00Z'), null, null);
+    expect(old.changes.some((r) => r.kind === 'space')).toBe(false);
+    expect(old.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no new data since 2 Oct');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = computeWeek(input());
+    expect(space(w)).toBeUndefined();
+    expect(weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('space'))).toBe(false);
+  });
+});
