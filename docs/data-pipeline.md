@@ -116,7 +116,7 @@ as the rest of the pipeline does. Week files are a few kilobytes and are never r
 | CelesTrak SATCAT | 1 day | 10 days | The whole satellite catalogue |
 | PeeringDB | 7 days | 21 days | The `ix`, `fac` and `ixfac` bootstrap files (PeeringDB makes them daily) from public.peeringdb.com (docs.peeringdb.com/howto/mirror), anonymously, one request each 3 s apart and never retried, so any error (a 429 included) stops the run and the last good files stay. Kept as `{ meta, data }` with the fields the adapter reads; refused when a file is over 4 days old by its `meta.generated`, lacks a field, or has too few records. No network file: its type field is not used |
 | US Consolidated Screening List | 1 day | 10 days | All records, trimmed to list, programmes, country, dates |
-| EU sanctions list | 1 day | 10 days | Entity rows: type, programme, dates, countries |
+| EU sanctions list | 1 day | 10 days | Entity rows: type, programme, dates, countries. **Failing since mid-December 2026:** the Commission's FSF no longer serves its public CSV (token `dG9rZW4tMjAxNw`, still the one data.europa.eu lists) without a session: HTTP 401 to a fetcher, a redirect to EU Login in a browser. The last good copy stays (the EU counts on This week and the sanctions maps stop updating). Needs a download that works: `EU_FSF_URL` overrides the address (not wired to a repository secret yet). See docs/open-questions.md |
 | World Bank Indicators | 7 days | 45 days | 17 indicators since 2000, aggregates dropped |
 | US Treasury TIC | 7 days | 45 days | Table 5, major foreign holders, last 13 months |
 | Epoch AI | 7 days | 60 days | Notable AI models, GPU clusters |

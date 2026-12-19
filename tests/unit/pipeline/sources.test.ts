@@ -6,7 +6,7 @@ import type { FetchResult } from '../../../pipeline/lib/source.ts';
 import celestrak, { COLUMNS as SATCAT_COLUMNS } from '../../../pipeline/sources/celestrak.ts';
 import csl from '../../../pipeline/sources/csl.ts';
 import epoch from '../../../pipeline/sources/epoch.ts';
-import euSanctions, { COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/sources/eu-sanctions.ts';
+import euSanctions, { DEFAULT_URL as EU_URL, COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/sources/eu-sanctions.ts';
 import gdacs from '../../../pipeline/sources/gdacs.ts';
 import { SOURCES } from '../../../pipeline/sources/index.ts';
 import ioda, { LIMIT } from '../../../pipeline/sources/ioda.ts';
@@ -252,6 +252,27 @@ describe('eu-sanctions', () => {
     expect(r.rows).toBe(2100);
     expect(r.dataTo).toBe('2026-10-24');
     expect(isoDate('23/10/2026')).toBe('2026-10-23');
+  });
+
+  it('asks for the Commission’s public CSV export, or the address in EU_FSF_URL when one is set', async () => {
+    const header = [...EU_COLUMNS];
+    const csv = toCsv([header, ...Array.from({ length: 2100 }, (_, i) => header.map((h) => (h === 'Entity_LogicalId' ? String(i) : 'x')))], ';');
+    const calls: string[] = [];
+    await euSanctions.fetch(ctxFor(fakeHttp([[/webgate\.ec\.europa\.eu/, () => csv]], calls)));
+    expect(calls).toEqual([EU_URL]);
+    expect(EU_URL).toMatch(/^https:\/\/webgate\.ec\.europa\.eu\/fsd\/fsf\/public\/files\/csvFullSanctionsList_1_1\/content\?token=/);
+    const own: string[] = [];
+    const c = ctxFor(fakeHttp([[/mirror\.example/, () => csv]], own));
+    c.env = { EU_FSF_URL: 'https://mirror.example/fsf.csv?token=abc' };
+    await euSanctions.fetch(c);
+    expect(own).toEqual(['https://mirror.example/fsf.csv?token=abc']);
+  });
+
+  it('says it is EU Login when the Commission answers 401 or with a login page, instead of a format error', async () => {
+    const refused = [/fsf/, () => new Response('Unauthorized', { status: 401 })] as const;
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[refused[0], refused[1]]])))).rejects.toThrow(/HTTP 401.*EU Login session; set EU_FSF_URL/);
+    const login = '<!DOCTYPE html>\n<html lang="en"><head><meta name="Title" content="EU Login" /></head></html>';
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => login]])))).rejects.toThrow(/web page \(EU Login\), not the CSV/);
   });
 });
 
