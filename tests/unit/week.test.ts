@@ -489,6 +489,41 @@ describe('This week earthquakes (USGS)', () => {
     expect(JSON.stringify(f)).not.toMatch(/\b0 earthquakes/);
   });
 
+  it('shows one row for a quake and its GDACS earthquake alert (within an hour and 100 km), with the level, and no separate GDACS row', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const gd = (id: number, level: string, at: string) => gdacs(id, level, 'EQ', 'PHL', at, at);
+    const raw = memRaw({
+      ...files,
+      'gdacs/events.json': { features: [...files['gdacs/events.json'].features, gd(30, 'Orange', '2026-10-20T03:40:00'), gd(31, 'Red', '2026-10-19T10:00:00')] },
+      // us1 sits where GDACS puts its alerts (120, 15), 25 minutes before alert 30; us2 is the same place a day from alert 31.
+      'usgs-quakes/earthquakes.json': catalogue([quake('us1', 6.4, '2026-10-20T03:15:00Z', 120, 15, 35, 'Luzon, Philippines'), quake('us2', 6.2, '2026-10-18T10:00:00Z', 120, 15, 20, 'Luzon, Philippines'), quake('us3', 6.1, '2026-10-17T10:00:00Z', 60, 15, 20, 'Arabian Sea')]),
+    });
+    const base = input();
+    const w = computeWeek(input({ raw, baseline: null, sources: { ...base.sources, 'usgs-quakes': usgsFresh } }));
+    expect(disaster(w).quakes!.items.map((q) => [q.id, q.gdacs])).toEqual([['us1', { id: 'EQ30', level: 'orange' }], ['us2', undefined], ['us3', undefined]]);
+    const m = weekPageFor(w, null);
+    const texts = m.changes.map((r) => r.text);
+    expect(texts).toContain('Earthquake M6.4, Philippines, depth 35 km (GDACS: orange alert)');
+    expect(texts).toContain('Earthquake M6.2, Philippines, depth 20 km');
+    // The matched alert has no row of its own; the unmatched red one (a day from its quake) keeps its.
+    expect(texts.filter((t) => /alert: earthquake/.test(t))).toEqual(['Red alert: earthquake, Philippines']);
+    const row = m.changes.find((r) => r.text.includes('GDACS: orange'))!;
+    expect(row.source).toBe('USGS Earthquake Hazards Program; GDACS');
+    expect(row.links!.map((l) => l.text)).toEqual(['USGS event page', 'GDACS report', 'Disasters map']);
+    expect(row.links![1].href).toBe('https://www.gdacs.org/report.aspx?eventtype=EQ&eventid=30');
+  });
+
+  it('puts earthquakes of magnitude 6 or more in the Latest feed, with their USGS page, and none from a week without the catalogue', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withQuakes(big), null);
+    const f = m.feed.filter((x) => x.kind === 'quake');
+    // The feed reaches back 30 days on the live page: the 1 October one is in it, the 5.7 is not.
+    expect(f.map((x) => x.text)).toEqual(['Earthquake M6.0, Japan, depth 10 km', 'Earthquake M6.4, Japan, depth 35 km', 'Earthquake M7.1, South Pacific Ocean, depth 18 km', 'Earthquake M6.8, Japan, depth 10 km']);
+    expect(f[0]).toMatchObject({ label: 'Earthquake', source: 'USGS', href: 'https://earthquake.usgs.gov/earthquakes/eventpage/us3', time: '11:00 UTC' });
+    expect(m.feedKinds).toContain('quake');
+    expect(weekPageFor(computeWeek(input()), null).feed.some((x) => x.kind === 'quake')).toBe(false);
+  });
+
   it('keeps ten in the file and says how many more the map has', () => {
     const many = Array.from({ length: 14 }, (_, i) => quake(`m${i}`, 6 + i / 100, `2026-10-${17 + (i % 5)}T0${i % 9}:00:00Z`, 140, 36, 10, 'Somewhere, Japan'));
     expect(disaster(withQuakes(many)).quakes).toMatchObject({ total: 14, items: expect.any(Array) });

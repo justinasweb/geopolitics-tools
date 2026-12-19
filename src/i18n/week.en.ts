@@ -127,9 +127,9 @@ export const WEEK_TEXT = {
   change: {
     rose: (level: string) => `earlier alert, rose to ${level}`,
     /** "Earthquake M6.2, Japan, depth 35 km": `where` is the country's name, or USGS's own place text at sea. */
-    quake: (mag: number, where: string, depth?: number) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}`,
+    quake: (mag: number, where: string, depth?: number, gdacs?: string) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}${gdacs ? ` (GDACS: ${gdacs} alert)` : ''}`,
     quakeOverflow: (x: number) => `And ${s(x, 'more earthquake', 'more earthquakes')}`,
-    quakeLinks: { usgs: 'USGS event page', map: 'Disasters map' },
+    quakeLinks: { usgs: 'USGS event page', gdacs: 'GDACS report', map: 'Disasters map' },
     /** At most this many earthquake rows before "And N more earthquakes". */
     quakeRows: 5,
     overflow: (x: number) => `And ${s(x, 'more alert', 'more alerts')}`,
@@ -150,7 +150,7 @@ export const WEEK_TEXT = {
     food: (x: number) => `${x === 1 ? 'country' : 'countries'} with people in catastrophic hunger (IPC Phase 5)`,
   },
 
-  kind: { shipping: 'Shipping', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
+  kind: { shipping: 'Shipping', quake: 'Earthquake', disaster: 'Disaster', conflict: 'Conflict', prices: 'Prices', food: 'Food crisis', outage: 'Internet outage', sanctions: 'Sanctions' } as Record<string, string>,
   /** The card's title when it shows the no-new-data state. */
   quietTitle: { shipping: 'Shipping', disaster: 'Disaster alerts', conflict: 'Conflict', prices: 'Commodity prices', food: 'Food crises', outage: 'Internet outages', sanctions: 'Sanctions lists' } as Record<string, string>,
   noNewData: (d: string) => `No new data since ${d}`,
@@ -176,7 +176,7 @@ export const WEEK_TEXT = {
     outage: 'IODA, Georgia Tech',
     sanctions: 'US Consolidated Screening List; EU FSF; UK Sanctions List',
   },
-  feedSource: { disaster: 'GDACS', conflict: 'UCDP', prices: 'World Bank', outage: 'IODA', food: 'IPC' } as Record<string, string>,
+  feedSource: { disaster: 'GDACS', quake: 'USGS', conflict: 'UCDP', prices: 'World Bank', outage: 'IODA', food: 'IPC' } as Record<string, string>,
   updated: (d: string, t?: string) => `Updated ${d}${t ? `, ${t} UTC` : ''}`,
   monthly: (m: string) => `${m}, monthly averages`,
   lastData: (d: string) => `no new data since ${d}`,
@@ -219,7 +219,7 @@ export const WEEK_TEXT = {
   // Earthquakes (USGS catalogue, magnitude 5.5 and up), on the disaster card
   quakesHead: (total: number, minMag: number) => `${s(total, 'earthquake', 'earthquakes')} of magnitude ${minMag} or more`,
   quakesLabel: (minMag: number) => `Earthquakes of magnitude ${minMag} or more`,
-  quakeItem: (mag: number, where: string, depth?: number) => `M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}`,
+  quakeItem: (mag: number, where: string, depth?: number, gdacs?: string) => `M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}${gdacs ? ` (GDACS: ${gdacs} alert)` : ''}`,
   quakesMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
   quakesRule: (span: string, minMag: number, fallback: boolean, fetched: string) => `Earthquakes of magnitude ${minMag} or more that happened ${span}${fallback ? ' (fewer than three reached magnitude 6, so the list starts at 5.5)' : ''}, from the USGS catalogue fetched ${fetched}. Magnitudes and depths are USGS’s, and USGS revises them.`,
   quakesSource: 'USGS Earthquake Hazards Program',
@@ -307,12 +307,13 @@ export const WEEK_TEXT = {
   feedArchiveSub: 'Newest first, from the sources on this page, in this week.',
   feedFilter: 'Show',
   feedAll: 'All',
-  feedKinds: { disaster: 'Disasters', shipping: 'Shipping', conflict: 'Conflict', outage: 'Outages', food: 'Food crises', sanctions: 'Sanctions', prices: 'Prices' } as Record<string, string>,
+  feedKinds: { disaster: 'Disasters', quake: 'Earthquakes', shipping: 'Shipping', conflict: 'Conflict', outage: 'Outages', food: 'Food crises', sanctions: 'Sanctions', prices: 'Prices' } as Record<string, string>,
   feedMore: 'Show older items',
   feedEmpty: 'Nothing new from these sources in this period.',
   feedItem: {
     disaster: (level: string, kind: string, places: string[]) => `${LEVEL[level] ?? level} alert: ${(HAZARD[kind] ?? kind).toLowerCase()}${places.length ? `, ${places.length > 3 ? `${places.slice(0, 3).join(', ')} and ${n(places.length - 3)} more` : list(places)}` : ''}`,
     outage: (place: string, hours: string) => `Internet outage began in ${place}, lasting ${hours}`,
+    quake: (mag: number, where: string, depth?: number) => `Earthquake M${mag.toFixed(1)}, ${where}${depth === undefined ? '' : `, depth ${n(depth)} km`}`,
     conflict: (m: string) => `Conflict events for ${m} published`,
     prices: (m: string) => `Commodity prices for ${m} published`,
     food: (system: string, place: string, period: string) => `New ${system === 'CH' ? 'Cadre Harmonisé' : 'IPC'} analysis: ${place}, ${period}`,

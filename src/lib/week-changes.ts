@@ -40,6 +40,11 @@ export interface QuietItem { name: string; detail: string; href: string }
 export interface Summary { rows: ChangeRow[]; quiet: QuietItem | null }
 
 /** USGS's page for one event. */
+/** GDACS's report on one alert: its id is the event type and number ("TC1001234"). */
+export const gdacsReport = (id: string) => {
+  const m = id.match(/^([A-Z]{2})(\d+)$/);
+  return m ? `https://www.gdacs.org/report.aspx?eventtype=${m[1]}&eventid=${m[2]}` : 'https://www.gdacs.org/';
+};
 export const usgsEvent = (id: string) => `https://earthquake.usgs.gov/earthquakes/eventpage/${id}`;
 /** An earthquake's place: its country, or USGS's own text at sea ("western Indian-Antarctic Ridge"). */
 export const quakeWhere = (q: Quake) => (q.place ? nameOf(q.place) : q.name);
@@ -59,17 +64,21 @@ export function summarize(c: Card): Summary {
     case 'disaster': {
       const withheld = briefKind('disaster');
       const K = W.change.alertRows;
-      const rows: ChangeRow[] = (c.alerts ?? []).slice(0, K).map((a) => {
+      // A GDACS earthquake alert for an earthquake listed below is that earthquake's row, with the level added.
+      const matched = new Set((c.quakes?.items ?? []).flatMap((q) => (q.gdacs ? [q.gdacs.id] : [])));
+      const alerts = (c.alerts ?? []).filter((a) => !matched.has(a.id));
+      const rows: ChangeRow[] = alerts.slice(0, K).map((a) => {
         const names = a.places.map(nameOf);
         const text = withheld ? W.brief.disaster(a.type, names) : W.feedItem.disaster(a.level, a.type, names);
         return row(a.rose ? changed : a.from, a.rose && !withheld ? `${text} (${W.change.rose(a.level)})` : text, W.source.disaster);
       });
-      if ((c.alerts?.length ?? 0) > K) rows.push(row(changed, W.change.overflow(c.alerts.length - K), W.source.disaster));
+      if (alerts.length > K) rows.push(row(changed, W.change.overflow(alerts.length - K), W.source.disaster));
       // USGS earthquakes; a week frozen before they were kept has none.
       const map = viewHref(MAPS.disaster);
       const QK = W.change.quakeRows;
       for (const q of c.quakes?.items.slice(0, QK) ?? []) {
-        rows.push({ ...row(q.time, W.change.quake(q.mag, quakeWhere(q), q.depth), W.quakesSource), links: [{ text: W.change.quakeLinks.usgs, href: usgsEvent(q.id) }, ...(map ? [{ text: W.change.quakeLinks.map, href: map }] : [])] });
+        const g = q.gdacs;
+        rows.push({ ...row(q.time, W.change.quake(q.mag, quakeWhere(q), q.depth, g && W.level(g.level).toLowerCase()), g ? `${W.quakesSource}; ${W.source.disaster}` : W.quakesSource), links: [{ text: W.change.quakeLinks.usgs, href: usgsEvent(q.id) }, ...(g ? [{ text: W.change.quakeLinks.gdacs, href: gdacsReport(g.id) }] : []), ...(map ? [{ text: W.change.quakeLinks.map, href: map }] : [])] });
       }
       if (c.quakes && c.quakes.total > Math.min(QK, c.quakes.items.length)) rows.push(row(c.quakes.src.changed, W.change.quakeOverflow(c.quakes.total - Math.min(QK, c.quakes.items.length)), W.quakesSource));
       if (rows.length) return { rows, quiet: null };

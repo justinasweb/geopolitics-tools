@@ -39,6 +39,9 @@ export const QUAKE_FALLBACK = 5.5;
 export const QUAKES_FEW = 3;
 /** At most this many are kept in the week's file (the count covers them all). */
 export const QUAKES_KEPT = 10;
+/** A GDACS earthquake alert and a USGS earthquake are one event when within this many minutes and kilometres. */
+export const QUAKE_MATCH_MINUTES = 60;
+export const QUAKE_MATCH_KM = 100;
 
 /** The Pink Sheet series on the prices card: energy, grains, metals. */
 export const PRICE_CODES = ['NGAS_EUR', 'WHEAT_US_HRW', 'MAIZE', 'RICE_05', 'COPPER', 'GOLD'];
@@ -80,7 +83,11 @@ export interface DisasterCard extends Base {
 /** One earthquake from the USGS catalogue: `time` to the minute (UTC), `depth` in km, `place` the country that holds it
  *  (null at sea), `name` USGS's own place text for when there is none. The event page is derived from the id. Weeks
  *  frozen before this field have no `quakes` on the card. */
-export interface Quake { id: string; mag: number; time: string; depth?: number; place: string | null; name: string }
+export interface Quake {
+  id: string; mag: number; time: string; depth?: number; place: string | null; name: string;
+  /** The GDACS earthquake alert for the same event (within QUAKE_MATCH_MINUTES and QUAKE_MATCH_KM): the row shows the level. */
+  gdacs?: { id: string; level: 'red' | 'orange' };
+}
 export interface QuakesPart {
   /** The magnitude the list starts at: QUAKE_MIN, or QUAKE_FALLBACK when few reached it. */
   minMag: number;
@@ -134,11 +141,12 @@ export interface SanctionsCard extends Base {
 }
 export type Card = DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
 
-export type FeedKind = 'disaster' | 'shipping' | 'conflict' | 'outage' | 'food' | 'sanctions' | 'prices';
+export type FeedKind = 'disaster' | 'quake' | 'shipping' | 'conflict' | 'outage' | 'food' | 'sanctions' | 'prices';
 export type FeedItem =
   | { kind: 'disaster'; date: string; time?: string; level: 'red' | 'orange'; type: HazardKind; places: string[] }
   | { kind: 'outage'; date: string; time?: string; place: string; hours: number }
   | ({ kind: 'food'; date: string } & FoodAnalysis)
+  | { kind: 'quake'; date: string; time: string; id: string; mag: number; depth?: number; place: string | null; name: string }
   | { kind: 'conflict'; date: string; month: string }
   | { kind: 'prices'; date: string; month: string };
 
@@ -266,13 +274,31 @@ export function disasterCard(input: WeekInput): { card: DisasterCard; feed: Feed
   const feed: FeedItem[] = counted.filter((h) => inPeriod(h.from, { from, to: p.to })).map((h) => ({
     kind: 'disaster', date: h.from, ...(h.start ? { time: h.start.slice(11, 16) } : {}), level: h.alert as 'red' | 'orange', type: h.kind, places: h.places,
   }));
-  const quakes = quakesOf(input);
+  const inAlerts = new Set(alerts.map((a) => a.id));
+  const quakes = quakesOf(input, counted.filter((h) => h.kind === 'EQ' && inAlerts.has(h.id)));
+  feed.push(...quakeFeed(input, from));
   return { card: { kind: 'disaster', src, quiet, alerts, active, compared: base !== null, ...(quakes ? { quakes } : {}) }, feed };
+}
+
+/** Great-circle distance in km between two hazards' epicentres. */
+function km(a: { lon: number; lat: number }, b: { lon: number; lat: number }) {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Earthquakes of magnitude QUAKE_MIN or more in the feed's window (the live page's 30 days, an archived week's own days). */
+function quakeFeed(input: WeekInput, from: string): FeedItem[] {
+  if (!input.sources['usgs-quakes']) return [];
+  const all = attempt(() => cached(input.raw, 'quakes', (r) => parseQuakes(r.json('usgs-quakes', 'earthquakes.json'))));
+  return (all ?? []).filter((h) => h.mag !== undefined && h.mag >= QUAKE_MIN && h.start && inPeriod(h.from, { from, to: input.period.to })).map((h): FeedItem => ({
+    kind: 'quake', date: h.from, time: h.start!.slice(11, 16), id: h.id, mag: h.mag!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, ''),
+  }));
 }
 
 /** The period's earthquakes from the USGS catalogue, or null when there are none to name or the catalogue has not
  *  changed since the period began (hourly fetches: "changed" is the last day the catalogue gained or revised an event). */
-function quakesOf(input: WeekInput): QuakesPart | null {
+function quakesOf(input: WeekInput, eqAlerts: Hz[]): QuakesPart | null {
   const sources = input.sources['usgs-quakes'];
   if (!sources) return null;
   const src = { fetched: sources.fetched, changed: sources.changed ?? sources.fetched };
@@ -283,8 +309,12 @@ function quakesOf(input: WeekInput): QuakesPart | null {
   const big = inWeek.filter((h) => h.mag! >= QUAKE_MIN);
   const picked = big.length >= QUAKES_FEW ? big : inWeek.filter((h) => h.mag! >= QUAKE_FALLBACK);
   if (!picked.length) return null;
+  const gdacsFor = (h: (typeof picked)[number]) => {
+    const a = eqAlerts.find((e) => e.start && h.start && Math.abs(Date.parse(e.start) - Date.parse(h.start)) <= QUAKE_MATCH_MINUTES * 60_000 && km(e, h) <= QUAKE_MATCH_KM);
+    return a ? { id: a.id, level: a.alert as 'red' | 'orange' } : null;
+  };
   const items = picked.sort((a, b) => b.mag! - a.mag! || (b.start ?? '').localeCompare(a.start ?? '') || a.id.localeCompare(b.id)).slice(0, QUAKES_KEPT)
-    .map((h): Quake => ({ id: h.id, mag: h.mag!, time: h.start!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, '') }));
+    .map((h): Quake => ({ id: h.id, mag: h.mag!, time: h.start!, ...(h.depth !== undefined ? { depth: Math.round(h.depth) } : {}), place: h.place, name: h.name.replace(/^M [\d.]+ - /, ''), ...(gdacsFor(h) ? { gdacs: gdacsFor(h)! } : {}) }));
   return { minMag: big.length >= QUAKES_FEW ? QUAKE_MIN : QUAKE_FALLBACK, total: picked.length, items, src };
 }
 
@@ -392,6 +422,9 @@ export function sanctionsCard(input: WeekInput): { card: SanctionsCard; feed: Fe
 
 const BUILDERS = { disaster: disasterCard, conflict: conflictCard, prices: pricesCard, food: foodCard, outage: outageCard, sanctions: sanctionsCard };
 
+/** A feed kind's place in the card order (an earthquake sits with the disasters). */
+export const feedOrder = (kind: string) => CARD_ORDER.indexOf((kind === 'quake' ? 'disaster' : kind) as CardKind);
+
 /** Every card the snapshot has a source for, and the feed, newest first. */
 export function computeWeek(input: WeekInput): WeekData {
   const cards: Card[] = [];
@@ -404,7 +437,7 @@ export function computeWeek(input: WeekInput): WeekData {
     feed.push(...r.feed);
   }
   const at = (f: FeedItem) => `${f.date}T${('time' in f && f.time) || '00:00'}`;
-  feed.sort((a, b) => at(b).localeCompare(at(a)) || CARD_ORDER.indexOf(a.kind) - CARD_ORDER.indexOf(b.kind));
+  feed.sort((a, b) => at(b).localeCompare(at(a)) || feedOrder(a.kind) - feedOrder(b.kind));
   return { v: 1, ...(input.week ? { week: input.week } : {}), period: input.period, made: input.made, cards, feed: feed.slice(0, FEED_MAX) };
 }
 

@@ -327,7 +327,7 @@ the data run), words in `src/i18n/week.en.ts`. Built from data only.
   kind (glyph and word), one line, the source and date, and a "Details" link to its card (`#wk-{kind}`). One row per new
   orange or red alert (up to five, then "And N more alerts"), one for new IPC/CH analyses, one for a new UCDP month, one for
   outages that began, one per sanctions list that moved ("UK Sanctions List: 6 added, 2 removed", zero parts left out), one
-  for a new Pink Sheet month with its biggest move on the month. With no rows: "No source reported a new event or release in
+  for a new Pink Sheet month with its biggest move on the month, and one per USGS earthquake of the period (M6+, or M5.5+ when fewer than three reach 6; up to five rows, then "And N more earthquakes"). A GDACS earthquake alert within 1 hour and 100 km of a listed quake is that quake's row ("GDACS: orange alert"), with no row of its own. The quakes are kept in the frozen week as `card.quakes` (absent in weeks frozen before 19 Dec 2026); the Latest feed has the M6+ ones. With no rows: "No source reported a new event or release in
   these 7 days." A frozen week missing a field (food `added`, conflict `total`) skips that row, never shows 0. The page
   model's `counts` stay for the homepage strip and the share card; the page itself does not draw them.
 - **Alerts counted.** New orange and red GDACS alerts: those that began in the week, or began earlier and rose to orange or

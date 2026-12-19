@@ -17,11 +17,11 @@ import { creditName, data, isWithheld } from './data.ts';
 import { publishedText } from './ai/texts.ts';
 import { place } from './places.ts';
 import { viewHref, paths } from './routes.ts';
-import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
+import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
 import { isWeekId, lastClosedWeek, rollingWeek, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
-import { anchorOf, foodPlace, MAPS, nameOf, quakeWhere, summarize, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
+import { anchorOf, foodPlace, MAPS, nameOf, gdacsReport, quakeWhere, summarize, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
 import { formatValue } from './format.ts';
@@ -94,6 +94,7 @@ const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), H
 export const GLYPHS: Record<string, { cat: number; svg: string }> = {
   shipping: { cat: 1, svg: '<path d="M6 .8 11.2 6 6 11.2.8 6z"/>' },
   disaster: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
+  quake: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
   conflict: { cat: 3, svg: '<circle cx="6" cy="6" r="5"/>' },
   prices: { cat: 8, svg: '<path d="M1 9.5 4.3 5.6 7 7.8 11 2.6" fill="none" stroke="currentColor" stroke-width="2"/>' },
   food: { cat: 2, svg: '<path d="M6 .8l4.7 2.6v5.2L6 11.2 1.3 8.6V3.4z"/>' },
@@ -159,11 +160,6 @@ const fmt = (v: number) => new Intl.NumberFormat('en', { maximumFractionDigits: 
 export const briefKind = (kind: string) => (CARD_SOURCES[kind as CardKind] ?? []).some(isWithheld);
 /** At most this many events on a brief card. */
 const BRIEF_ITEMS = 7;
-/** GDACS's report on one alert: its id is the event type and number ("TC1001234"). */
-const gdacsReport = (id: string) => {
-  const m = id.match(/^([A-Z]{2})(\d+)$/);
-  return m ? `https://www.gdacs.org/report.aspx?eventtype=${m[1]}&eventid=${m[2]}` : 'https://www.gdacs.org/';
-};
 /** IODA's page for one country. */
 const iodaCountry = (id: string) => {
   const c = place(id)?.iso2;
@@ -212,7 +208,7 @@ function cardView(c: Card, w: WeekData): CardView {
           type: 'alerts',
           ...(qk ? { quakes: {
             label: W.quakesLabel(qk.minMag),
-            items: qk.items.map((q) => ({ text: W.quakeItem(q.mag, quakeWhere(q), q.depth), date: `${day(q.time)}, ${q.time.slice(11, 16)} UTC`, datetime: q.time.slice(0, 10), href: usgsEvent(q.id) })),
+            items: qk.items.map((q) => ({ text: W.quakeItem(q.mag, quakeWhere(q), q.depth, q.gdacs && W.level(q.gdacs.level).toLowerCase()), date: `${day(q.time)}, ${q.time.slice(11, 16)} UTC`, datetime: q.time.slice(0, 10), href: usgsEvent(q.id) })),
             ...(qk.total > qk.items.length ? { more: W.quakesMore(qk.total - qk.items.length) } : {}),
           } } : {}),
           rows: shown.map((a) => alertRow(a, day(a.from), span)),
@@ -317,6 +313,7 @@ function feedView(f: FeedItem): FeedView {
   switch (f.kind) {
     case 'disaster': return { ...common, text: W.feedItem.disaster(f.level, f.type, f.places.map(nameOf)), href: viewHref('disasters') };
     case 'outage': return { ...common, text: W.feedItem.outage(nameOf(f.place), W.hours(f.hours)), href: viewHref('internet') };
+    case 'quake': return { ...common, text: W.feedItem.quake(f.mag, f.place ? nameOf(f.place) : f.name, f.depth), href: usgsEvent(f.id) };
     case 'conflict': return { ...common, text: W.feedItem.conflict(month(f.month, true)), href: viewHref('conflict') };
     case 'prices': return { ...common, text: W.feedItem.prices(month(f.month, true)) };
     case 'food': return { ...common, text: f.period ? W.feedItem.foodKind(HUNGER_TEXT.label(f.system, f.period, monthSpan(f.from, f.to)), foodPlace(f)) : W.feedItem.food(f.system, foodPlace(f), monthSpan(f.from, f.to)), href: viewHref('food-crises') };
@@ -399,7 +396,7 @@ export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
     counts, changes, quiet,
     cards: CARD_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).filter((c) => summaries.get(c)!.rows.length).map((c) => cardView(c, w)),
     feed,
-    feedKinds: [...new Set(feed.map((f) => f.kind))].sort((a, b) => CARD_ORDER.indexOf(a as never) - CARD_ORDER.indexOf(b as never)),
+    feedKinds: [...new Set(feed.map((f) => f.kind))].sort((a, b) => feedOrder(a) - feedOrder(b)),
     nav: {
       prev: prevId ? { href: paths.week(prevId), label: W.week(weekNumber(prevId)), range: range(weekRange(prevId).from, weekRange(prevId).to, { year: false }) } : undefined,
       recent: weekOf ? [] : archive.slice(0, RECENT_WEEKS).map((k) => ({ href: paths.week(k), label: W.weekLink(weekNumber(k), range(weekRange(k).from, weekRange(k).to, { year: false })) })),
