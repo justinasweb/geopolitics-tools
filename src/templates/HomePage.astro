@@ -8,6 +8,7 @@ import CountrySearch from '../components/CountrySearch.astro';
 import SiteSearch from '../components/SiteSearch.astro';
 import StatusTag from '../components/StatusTag.astro';
 import ToolIcon from '../components/ToolIcon.astro';
+import WeekGlyph from '../components/WeekGlyph.astro';
 import '../styles/atlas/source.css';
 import '../styles/atlas/tags.css';
 import '../styles/atlas/filters.css';
@@ -16,6 +17,7 @@ import '../styles/atlas/hub.css';
 import '../styles/atlas/home.css';
 import { HOME_TEXT as T } from '../i18n/home.en';
 import { SOURCE_TEXT, TRAIL_TEXT } from '../i18n/en';
+import { WEEK_TEXT } from '../i18n/week.en';
 import { countryOptions, places, questionCards, questions, toolRow, topics, trust, weekStrip } from '../lib/home';
 import { tryLinks } from '../lib/search';
 import { hashRedirectScript, live, paths } from '../lib/routes';
@@ -95,10 +97,18 @@ const method = live('page:methodology')?.path;
   {week && (
     <section class="gt-weekstrip" aria-labelledby="home-week">
       <div class="gt-weekstrip__head"><h2 class="gt-label" id="home-week">{T.week}</h2><span class="gt-caption">{week.range} · {T.weekUpdated}</span></div>
-      <ul aria-label={T.weekLabel}>
-        {week.counts.map((c) => <li><a href={week.href}><b class="gt-weekstrip__num">{c.num}</b><span>{c.label}</span></a><span class="gt-weekstrip__src">{c.source}</span></li>)}
-      </ul>
-      <a class="gt-weekstrip__more" href={week.href}>{T.weekMore} <span aria-hidden="true">→</span></a>
+      {week.rows.length > 0 ? (
+        <ul aria-label={T.weekLabel}>
+          {week.rows.map((r) => (
+            <li>
+              <span class="gt-weekstrip__kind"><WeekGlyph kind={r.kind} />{r.label}</span>
+              <a class="gt-weekstrip__text" href={r.href}>{r.text}</a>
+              <span class="gt-weekstrip__src">{r.source} · <time datetime={r.datetime}>{r.date}</time></span>
+            </li>
+          ))}
+        </ul>
+      ) : <p class="gt-weekstrip__none">{WEEK_TEXT.noChanges(WEEK_TEXT.span.live)}</p>}
+      <a class="gt-weekstrip__more" href={week.href}>{T.weekMore(week.total)} <span aria-hidden="true">→</span></a>
     </section>
   )}
 

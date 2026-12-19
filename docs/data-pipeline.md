@@ -57,7 +57,7 @@ The pipeline uses only Node's built-in modules: the hourly job installs nothing.
 | `gt-snapshots` | `snapshots/<run>.json` | A snapshot: for each source, its files (key, SHA-256, size), when fetched, latest period, credit and licence |
 | `gt-snapshots` | `latest.json` | The newest snapshot; the site build uses it |
 | `gt-snapshots` | `status.json` | Public summary per source (ok, stale, last success, last error), for the Sources page and the staleness check |
-| `gt-snapshots` | `weeks/ledger.json` | This week's archive: the frozen weeks, and per day the raw copies of the three sanctions lists and of GDACS's alerts at that day's first run (45 days) |
+| `gt-snapshots` | `weeks/ledger.json` | This week's archive: the frozen weeks, and per day the raw copies of the three sanctions lists, GDACS's alerts, IPC, CelesTrak's SATCAT and Epoch AI's models at that day's first run (45 days) |
 | `gt-snapshots` | `weeks/<yyyy>-<ww>.json` | A closed ISO week's This week cards and feed, frozen once and never written again |
 
 The run that freezes a week writes `frozen=<yyyy>-<ww>` to its step output, and `data.yml` then starts `week.yml` to
@@ -81,10 +81,13 @@ back separately, from Cloudflare's deployments.
 Each closed ISO week is kept at `/this-week/{yyyy}-{ww}` with the cards as they stood when it closed
 (`pipeline/lib/weeks.ts`). At the start of every scheduled run (not `--only`), before any fetch:
 
-1. **Daily copies.** On the day's first run it records which raw copies of the US, EU and UK lists and of GDACS's
-   alerts are current (keys in `weeks/ledger.json`, no files copied: the lists' raw copies are kept for good,
+1. **Daily copies.** On the day's first run it records which raw copies of the US, EU and UK lists, of GDACS's
+   alerts, of IPC, of CelesTrak's SATCAT and of Epoch AI's models are current (keys in `weeks/ledger.json`, no files copied: the lists' raw copies are kept for good,
    GDACS's for 14 days). A week compares with its own Monday's copies: entries added and removed, by each list's own
-   ids, and alerts that were lower on Monday and rose to orange or red in the week. The live page's 7 days compare
+   ids, alerts that were lower on Monday and rose to orange or red in the week, and the satellites (by OBJECT_ID) and
+   notable AI models (by name and organisation) in the latest copy and not in Monday's, whatever their launch or
+   publication date, so objects added late are never lost. Until a Monday copy exists the week counts them by launch or
+   publication date and says so. CelesTrak's and Epoch's raw copies are kept for good, like the lists'. The live page's 7 days compare
    with the copy from their first day the same way.
 2. **Freezing.** On the Monday or Tuesday after a week closes, it unpacks the last good copies of the page's sources,
    works the week out (`src/lib/week/model.ts`, the same code the live page uses) and writes `weeks/<id>.json` if it is
@@ -113,7 +116,7 @@ as the rest of the pipeline does. Week files are a few kilobytes and are never r
 | CelesTrak SATCAT | 1 day | 10 days | The whole satellite catalogue |
 | PeeringDB | 7 days | 21 days | The `ix`, `fac` and `ixfac` bootstrap files (PeeringDB makes them daily) from public.peeringdb.com (docs.peeringdb.com/howto/mirror), anonymously, one request each 3 s apart and never retried, so any error (a 429 included) stops the run and the last good files stay. Kept as `{ meta, data }` with the fields the adapter reads; refused when a file is over 4 days old by its `meta.generated`, lacks a field, or has too few records. No network file: its type field is not used |
 | US Consolidated Screening List | 1 day | 10 days | All records, trimmed to list, programmes, country, dates |
-| EU sanctions list | 1 day | 10 days | Entity rows: type, programme, dates, countries |
+| EU sanctions list | 1 day | 10 days | Entity rows: type, programme, dates, countries. **Failing since 17 Dec 2026:** the Commission's FSF answers the public CSV (token `dG9rZW4tMjAxNw`) with HTTP 401 or a login or "sorry" page: an outage on its side, which OpenSanctions sees on the same address (opensanctions/opensanctions#6652). The fetcher keeps the last good copy and says so (the EU counts on This week and the sanctions maps stay as of that copy); `EU_FSF_URL` overrides the address (not wired to a repository secret). If it still fails on 2 Jan 2027, escalate: email DG FISMA. See docs/open-questions.md |
 | World Bank Indicators | 7 days | 45 days | 17 indicators since 2000, aggregates dropped |
 | US Treasury TIC | 7 days | 45 days | Table 5, major foreign holders, last 13 months |
 | Epoch AI | 7 days | 60 days | Notable AI models, GPU clusters |

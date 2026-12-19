@@ -270,11 +270,44 @@ describe('the summary and digest runs', () => {
     expect(withSummary).toContain(SUMMARY);
     expect(withSummary).toContain('Summary drafted with AI from the week’s data and reviewed by the editor.');
     expect(withSummary).toContain('https://geopolitics.tools/this-week/2026-45');
-    const counts = digestPost('2026-45', WEEK, null);
-    expect(counts).toContain('• 2 new orange or red disaster alerts (GDACS)');
-    expect(counts).toContain('• 1 national-scale internet outage (IODA)');
-    expect(counts).toContain('• 15 entries added to the US and UK sanctions lists');
+    // No summary: the page's "What changed" rows as bullets, in the page's order, each source in brackets, six at most.
+    const post = digestPost('2026-45', WEEK, null);
+    expect(post.split('\n').filter((l) => l.startsWith('• '))).toEqual([
+      '• Red alert: tropical cyclone, Philippines and Vietnam (GDACS)',
+      '• Orange alert: earthquake, Japan (GDACS)',
+      '• UCDP published October 2026: 170 events recorded worldwide, most in Ukraine (UCDP GED Candidate)',
+      // IODA is withheld: its outage by name, with no count.
+      '• Internet outage began in Iraq (IODA, Georgia Tech)',
+      '• US SDN list and Entity List: 12 added, 1 removed (US Consolidated Screening List)',
+      '• UK Sanctions List: 3 added (UK Sanctions List)',
+    ]);
+    expect(post).toContain('What changed:\n• Red alert');
+    expect(post).toContain('\nAnd 1 more change\n');
+    expect(post).not.toMatch(/national-scale|new orange or red disaster alerts|No new data/);
+    expect(post).toContain('https://geopolitics.tools/this-week/2026-45');
+    expect(post).not.toContain('drafted with AI');
+    // Without rows, the sources with nothing new, once; with nothing at all, the page's one line.
+    const quiet = digestPost('2026-45', { ...WEEK, cards: WEEK.cards.map((c) => ({ ...c, quiet: true, ...(c.kind === 'disaster' ? { alerts: [] } : {}) })) as WeekData['cards'] }, null);
+    expect(quiet).not.toContain('•');
+    expect(quiet).toMatch(/\nNo new data: GDACS disaster alerts \(no new data since 8 Nov\), UCDP conflict \(latest release 4 Nov, covers October 2026\), IODA outages \(no new data since 8 Nov\)/);
+    expect(digestPost('2026-45', { ...WEEK, cards: [] }, null)).toContain('\nNo source reported a new event or release in this week.\n');
+    expect(digestPost('2026-45', { ...WEEK, cards: [] }, null)).not.toContain('What changed:');
     expect(weekUrl('2026-45')).toBe('https://geopolitics.tools/this-week/2026-45');
+  });
+
+  it('takes the withheld check and the credit names from its caller, so the digest never loads a data snapshot', async () => {
+    const { changesOf } = await import('../../src/lib/week-changes.ts');
+    // Whatever the caller says is withheld is given by name, with no level (GDACS here, IODA in the digest's pure check).
+    const row = (isWithheld: (s: string) => boolean) => changesOf(WEEK, null, { isWithheld, credit: (id) => id, links: false }).rows.filter((r) => r.kind === 'disaster').map((r) => r.text);
+    expect(row(() => false)[0]).toBe('Red alert: tropical cyclone, Philippines and Vietnam');
+    expect(row((s) => s === 'gdacs')[0]).toBe('Tropical cyclone: Philippines and Vietnam');
+    expect(changesOf(WEEK, null, { isWithheld: (s) => s === 'ioda', credit: (id) => id, links: false }).rows.find((r) => r.kind === 'outage')!.text).toBe('Internet outage began in Iraq');
+    // The digest's own env is pure: IODA withheld, dataset sources by their short names, no snapshot read.
+    const src = { fetched: '2026-11-08T23:10:00Z', changed: '2026-11-05T10:00:00Z' };
+    const withData = { ...WEEK, cards: [...WEEK.cards, { kind: 'datasets', src, quiet: false, items: [{ id: 'unhcr', changed: '2026-11-05', to: '2026' }, { id: 'imf-weo', changed: '2026-11-04', to: '2031' }] }] as WeekData['cards'] };
+    const post = digestPost('2026-45', { ...withData, cards: withData.cards.filter((c) => c.kind === 'datasets') }, null);
+    expect(post).toContain('• New data: UNHCR refugee data, data to 2026 (UNHCR)');
+    expect(post).toContain('• New data: IMF World Economic Outlook, data to 2031 (includes projections) (IMF World Economic Outlook)');
   });
 
   it('sends the digest to the owner with Post, never while on the holding page or before the page is live', async () => {
@@ -286,7 +319,7 @@ describe('the summary and digest runs', () => {
     expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 200 }) })).toBe('sent');
     expect(sent).toHaveLength(2);
     const post = sent[1];
-    expect(post.text).toContain('• 2 new orange or red disaster alerts (GDACS)');
+    expect(post.text).toContain('• Red alert: tropical cyclone, Philippines and Vietnam (GDACS)');
     expect((post.extra!.reply_markup as { inline_keyboard: { callback_data: string }[][] }).inline_keyboard[0].map((x) => x.callback_data)).toEqual(['p|2026-45', 'x|2026-45']);
   });
 
@@ -363,5 +396,15 @@ describe('the summary’s period', () => {
     const prompt = readFileSync(new URL('../../src/data/ai/prompt.md', import.meta.url), 'utf8');
     expect(prompt).toContain('("in the week of 2–8 November")');
     expect(prompt).toMatch(/never\s+write "this week"/);
+  });
+
+  it('tells the draft how to use each source of the week’s facts, with its neutral-wording and source rules kept', async () => {
+    const { readFileSync } = await import('node:fs');
+    const week = readFileSync(new URL('../../src/data/ai/prompt.md', import.meta.url), 'utf8').split('## Task: week')[1].split('## Redraft')[0];
+    for (const word of ['USGS', 'IMF PortWatch', 'CelesTrak', 'Epoch AI', 'programme', 'new data']) expect(week, word).toContain(word);
+    expect(week).toMatch(/never\s+the\s+week's/);
+    expect(week).toMatch(/not how strict the measures are/);
+    expect(week).toMatch(/judging words/);
+    expect(week).toMatch(/100 to 150 words/);
   });
 });

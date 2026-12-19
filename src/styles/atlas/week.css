@@ -22,10 +22,12 @@
 .gt-weekstrip__head { display: grid; gap: 2px; }
 .gt-weekstrip__head .gt-label { margin: 0; color: var(--ink); }
 .gt-weekstrip ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.gt-weekstrip li { display: grid; gap: 4px; align-content: start; }
-.gt-weekstrip li a { display: flex; align-items: baseline; gap: 10px; color: var(--ink); text-decoration: none; font: 600 15px/20px var(--sans); }
-.gt-weekstrip li a:hover span, .gt-weekstrip li a.is-hover span { text-decoration: underline; }
-.gt-weekstrip__num { font: 600 32px/34px var(--serif); font-variant-numeric: lining-nums; }
+.gt-weekstrip li { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.gt-weekstrip__kind { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/16px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+.gt-weekstrip li a.gt-weekstrip__text { color: var(--ink); text-decoration: none; font: 600 15px/22px var(--sans); overflow-wrap: anywhere; }
+.gt-weekstrip li a.gt-weekstrip__text:hover { text-decoration: underline; }
+.gt-weekstrip__none { margin: 0; font: 400 15px/22px var(--sans); }
+.gt-weekstrip__src time { white-space: nowrap; }
 .gt-weekstrip__src { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
 .gt a.gt-weekstrip__more { font: 600 15px/1 var(--sans); color: var(--brand); text-decoration: none; white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
 .gt a.gt-weekstrip__more:hover { text-decoration: underline; }
@@ -53,8 +55,6 @@
 .gt-card__foot .gt-source { gap: 2px 8px; margin: 0; }
 .gt a.gt-card__go { font: 600 15px/20px var(--sans); color: var(--brand); text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
 .gt a.gt-card__go:hover, .gt a.gt-card__go.is-hover { text-decoration: underline; }
-/* The no-new-data state sits right under the headline, not centred in a card stretched to its row. */
-.gt-card--empty .gt-card__body { align-content: start; }
 .gt-ref { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font: 400 14px/20px var(--sans); }
 .gt-ref li { display: grid; grid-template-columns: minmax(0, 8.6em) minmax(0, 1fr) 3.4em; gap: 4px 10px; align-items: center; min-height: 26px; }
 .gt-ref__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -118,13 +118,40 @@
 .gt-alerts__more[open] .gt-alerts__fewer { display: inline; }
 .gt-alerts__more[open] > span { display: block; }
 .gt-alerts__note { display: block; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
-.gt-alerts__still { display: grid; gap: 4px; margin-top: 6px; }
-.gt-alerts__still .gt-label, .gt-alerts__still .gt-caption { margin: 0; }
+.gt-alerts__quakes { display: grid; gap: 4px; margin-top: 6px; }
+.gt-alerts__quakes .gt-label, .gt-alerts__quakes .gt-caption { margin: 0; }
+.gt-alerts__still { display: block; margin-top: 6px; }
+.gt-alerts__still > .gt-caption { margin: 0 0 4px; }
 .gt-alerts__still .gt-alerts { opacity: 1; }
 .gt-card__body .gt-caption { margin: 0; }
 .gt-card__body .gt-tablewrap { max-height: none; border-top: 0; }
 .gt-week__intro .gt-title, .gt-week__intro .gt-lede { margin: 0; }
 .gt-week__notes { display: grid; gap: 4px; }
+
+/* What changed: a row per change (kind, line with its source and date, link to the card); one column on a phone. */
+.gt-changes { display: grid; gap: 12px; max-width: 980px; }
+.gt-changes .gt-h2 { margin: 0; }
+.gt-changes__list { list-style: none; margin: 0; padding: 0; display: grid; border-top: 2px solid var(--ink); }
+.gt-changes__row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.gt-changes__kind { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/16px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+.gt-changes__new { margin-left: 4px; padding: 0 6px; border: 1px solid var(--ink); font: 600 11px/16px var(--sans); letter-spacing: .06em; color: var(--ink); }
+.gt-changes__main { display: grid; gap: 2px; min-width: 0; }
+.gt-changes__text { margin: 0; font: 400 16px/24px var(--sans); overflow-wrap: anywhere; }
+.gt-changes__detail { margin: 0; font: 400 14px/20px var(--sans); color: var(--ink); overflow-wrap: anywhere; }
+.gt-changes__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
+.gt-changes__links { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; font: 400 13px/18px var(--sans); }
+.gt a.gt-changes__go { font: 600 15px/20px var(--sans); color: var(--brand); text-decoration: none; white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; }
+.gt a.gt-changes__go:hover { text-decoration: underline; }
+.gt-changes__none, .gt-changes__quiet { margin: 0; font: 400 15px/24px var(--sans); max-width: 80ch; }
+.gt-changes__none { padding: 12px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.gt-changes__quiet { color: var(--ink-muted); }
+.gt-changes__quiet b { color: var(--ink); }
+/* GDACS "Still active": closed until opened. */
+.gt-alerts__still > summary { cursor: pointer; font: 600 14px/20px var(--sans); color: var(--brand); }
+.gt-alerts__still > summary:hover { text-decoration: underline; }
+.gt-alerts__still > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gt-alerts__still[open] { gap: 4px; }
+.gt-alerts__still[open] > summary { margin-bottom: 4px; }
 
 @container page (max-width: 1099px) {
   .gt-week__grid { grid-template-columns: minmax(0, 1fr); }
@@ -135,6 +162,8 @@
   .gt-cards { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .gt-counts { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; padding-bottom: 4px; }
   .gt-count { flex: 0 0 72%; scroll-snap-align: start; }
+  .gt-changes__row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .gt-changes__kind { font-size: 12px; }
   .gt-count:only-child { flex-basis: 100%; }
   .gt-count__num { font-size: 44px; line-height: 48px; }
   .gt-wsum { padding: 16px; }
@@ -144,4 +173,8 @@
 @container (max-width: 340px) {
   .gt-pair li { grid-template-columns: minmax(0, 5.4em) minmax(0, 1fr) 3em 3em; gap: 6px; }
   .gt-ref li { grid-template-columns: minmax(0, 7em) minmax(0, 1fr) 3.2em; }
+}
+/* At 320px the title's dates ("14 December – 20 December 2026") are wider than the screen: let each side break at its spaces. */
+@media (max-width: 359px) {
+  .gt-week__intro .gt-nowrap { white-space: normal; }
 }

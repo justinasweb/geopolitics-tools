@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Raw } from '../../src/adapters/core.ts';
-import { entries, changes } from '../../src/adapters/sanctions.ts';
+import { entries, changes, programmeKey } from '../../src/adapters/sanctions.ts';
 import { computeWeek, hasFigures, alertCount, phase5Count, phase5Partial, type WeekInput } from '../../src/lib/week/model.ts';
 import { addDays, rollingWeek, isWeekId, isoWeek, lastClosedWeek, prevWeek, weekId, weekRange } from '../../src/lib/week/period.ts';
+import * as changesModule from '../../src/lib/week-changes.ts';
 import { day, months, pct, range, WEEK_TEXT } from '../../src/i18n/week.en.ts';
 
 // This week: the live page's last 7 days and the closed ISO weeks of the archive, the cards worked out
@@ -249,7 +250,7 @@ describe('sanctions entries', () => {
     expect([...e.US!]).toEqual([['x', 'CHN']]);
     expect([...e.UK!]).toEqual([['UK1', 'RUS'], ['UK2', 'IRN']]);
     expect(e.EU).toBeUndefined();
-    expect(changes({ UK: new Map([['UK1', 'RUS']]) }, e)).toEqual([{ list: 'UK', added: ['UK2'], removed: [], places: ['IRN'] }]);
+    expect(changes({ UK: new Map([['UK1', 'RUS']]) }, e)).toEqual([{ list: 'UK', added: ['UK2'], removed: [], places: ['IRN'], programmes: ['Iran'], types: ['person'] }]);
   });
 
   it('keeps the SDN list and the Entity List apart within the US count: added by the list now, removed by the list then', () => {
@@ -257,7 +258,7 @@ describe('sanctions entries', () => {
     const el = 'Entity List (EL) - Bureau of Industry and Security';
     const before = entries(memRaw({ 'csl/consolidated.json': { results: [{ id: 'a', source: sdn }, { id: 'b', source: el }, { id: 'c', source: el }] } }));
     const after = entries(memRaw({ 'csl/consolidated.json': { results: [{ id: 'a', source: sdn }, { id: 'd', source: sdn }, { id: 'e', source: el }] } }));
-    expect(changes(before, after)).toEqual([{ list: 'US', added: ['d', 'e'], removed: ['b', 'c'], places: [null, null], parts: { sdn: { added: ['d'], removed: [] }, entity: { added: ['e'], removed: ['b', 'c'] } } }]);
+    expect(changes(before, after)).toEqual([{ list: 'US', added: ['d', 'e'], removed: ['b', 'c'], places: [null, null], programmes: ['', 'ENTITY-LIST'], types: ['entity', 'entity'], parts: { sdn: { added: ['d'], removed: [] }, entity: { added: ['e'], removed: ['b', 'c'] } } }]);
   });
 });
 
@@ -319,7 +320,7 @@ describe('This week pages name one range everywhere', () => {
   };
   it('an archived week without the earlier copies says so in the past, promising nothing; the live page says what comes', async () => {
     const { weekPageFor } = await import('../../src/lib/week.ts');
-    const made = '2026-11-03';
+    const made = '2026-10-31';
     const page = (week?: string) => {
       const p = week ? weekRange(week) : rollingWeek(made);
       const src = { fetched: `${made}T06:00:00Z`, changed: `${made}T06:00:00Z` };
@@ -327,7 +328,7 @@ describe('This week pages name one range everywhere', () => {
     };
     const words = (m: ReturnType<typeof page>) => JSON.stringify(m.cards);
     expect(words(page('2026-44'))).not.toMatch(/from now on|compare yet/);
-    expect(words(page('2026-44'))).toMatch(/no copy from that day was kept/);
+    expect(words(page('2026-44'))).toMatch(/no copy of GDACS’s alerts from the week’s first day was kept/);
     expect(words(page())).toMatch(/one is kept every day from now on/);
   });
 
@@ -351,6 +352,54 @@ describe('This week pages name one range everywhere', () => {
     check(await pageFor('2026-01-02', '2026-01'), '29 December 2025 – 4 January 2026', '29 Dec 2025 – 4 Jan 2026', '2026-01');
   });
 
+  it('lists what changed, one row per change in the reader’s order, each linking to its card, and drops cards with no change', async () => {
+    const m = await pageFor('2026-10-31');
+    // GDACS and IODA are in the sample build's snapshot; the Pink Sheet and UCDP are not given here, and the baseline copy has no entries.
+    expect(m.changes.map((r) => r.kind)).toEqual(['disaster', 'disaster', 'outage', 'sanctions']);
+    expect(m.changes[0]).toMatchObject({ text: 'Red alert: tropical cyclone, Philippines', source: 'GDACS', anchor: 'wk-disaster', label: 'Disaster' });
+    expect(m.changes.find((r) => r.kind === 'sanctions')!.text).toBe('US SDN list and Entity List: 1 added');
+    // IODA is withheld: its outage is named, with no count.
+    expect(m.changes.find((r) => r.kind === 'outage')!.text).toBe('Internet outage began in Cuba');
+    for (const r of m.changes) expect(m.cards.map((c) => c.id), r.text).toContain(r.anchor);
+    expect(JSON.stringify(m.changes)).not.toMatch(/\b0 (added|removed)\b/);
+  });
+
+  it('names a source with nothing new in one line, and draws no card for it', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const made = '2026-10-31';
+    const p = rollingWeek(made);
+    const old = { fetched: `${made}T06:00:00Z`, changed: '2026-10-02T06:00:00Z' };
+    const m = weekPageFor(computeWeek({ raw: memRaw(weekFiles(made)), period: p, made: `${made}T06:00:00Z`, sources: { gdacs: old, ioda: old, csl: old }, baseline: null }), null);
+    expect(m.changes).toEqual([]);
+    expect(m.cards).toEqual([]);
+    expect(m.quiet.map((q) => q.name)).toEqual(['GDACS disaster alerts', 'IODA outages', 'Sanctions lists']);
+    expect(m.quiet[0]).toMatchObject({ detail: 'no new data since 2 Oct', href: expect.stringMatching(/^(\/|https:)/) });
+    expect(WEEK_TEXT.noChanges('in the last 7 days')).toBe('No source reported a new event or release in these 7 days.');
+    expect(WEEK_TEXT.noChanges('this week')).toBe('No source reported a new event or release in this week.');
+  });
+
+  it('leaves a sanctions list that did not move out of the table (the headline names it as unchanged)', async () => {
+    const m = await pageFor('2026-10-31');
+    const c = m.cards.find((x) => x.kind === 'sanctions')!;
+    const body = c.body as { rows: { head: string }[] };
+    expect(body.rows.map((r) => r.head)).toEqual(['United States']);
+  });
+
+  it('keeps the alerts that began earlier behind a closed disclosure with their counts in its summary', () => {
+    expect(WEEK_TEXT.activeSummary(0, 5, 'in the last 7 days')).toBe('5 orange alerts still active, began before these 7 days');
+    expect(WEEK_TEXT.activeSummary(2, 1, 'this week')).toBe('2 red and 1 orange alerts still active, began before this week');
+    expect(WEEK_TEXT.activeSummary(1, 0, 'this week')).toBe('1 red alert still active, began before this week');
+  });
+
+  it('skips a row when an old week lacks the field, never showing 0', () => {
+    const { summarize } = changesModule;
+    const src = { fetched: '2026-11-08T00:00:00Z', changed: '2026-11-08T00:00:00Z' };
+    const old = { kind: 'food', src, quiet: false, day: '2026-11-08', phase5: 1, rows: [], added: null } as never;
+    expect(summarize(old)).toEqual({ rows: [], quiet: null });
+    const noTotal = { kind: 'conflict', src, quiet: false, month: '2026-10', prev: '2026-09', preliminary: false, rows: [] } as never;
+    expect(summarize(noTotal)).toEqual({ rows: [], quiet: null });
+  });
+
   it('folds a long country list after three: "+ 11 more"', async () => {
     const m = await pageFor('2026-10-31');
     const body = m.cards.find((c) => c.kind === 'disaster')!.body as { rows: { what: string; places: string[]; more: { text: string; places: string } | null }[] };
@@ -359,5 +408,606 @@ describe('This week pages name one range everywhere', () => {
     expect(dr.more?.text).toBe('+ 11 more');
     expect(dr.more?.places.split(', ')).toHaveLength(11);
     expect(m.feed.find((f) => f.text.startsWith('Orange alert: drought'))?.text).toBe('Orange alert: drought, Ethiopia, Kenya, Somalia and 11 more');
+  });
+});
+
+describe('This week earthquakes (USGS)', () => {
+  const quake = (id: string, mag: number, at: string, lon: number, lat: number, depth: number, place: string) => ({
+    type: 'Feature', id, geometry: { type: 'Point', coordinates: [lon, lat, depth] },
+    properties: { mag, place, time: Date.parse(at), title: `M ${mag} - ${place}`, alert: null, tsunami: 0 },
+  });
+  const catalogue = (list: ReturnType<typeof quake>[]) => ({ type: 'FeatureCollection', features: list });
+  const usgsFresh = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-22T05:00:00Z' };
+  const withQuakes = (list: ReturnType<typeof quake>[], over: Partial<WeekInput> = {}) => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue(list) }), sources: { ...base.sources, 'usgs-quakes': usgsFresh }, ...over }));
+  };
+  const big = [
+    quake('us1', 6.4, '2026-10-20T03:15:00Z', 140, 36, 35.4, '10 km E of Somewhere, Japan'),
+    quake('us2', 7.1, '2026-10-18T22:01:00Z', -75, -25, 18, 'South Pacific Ocean'),
+    quake('us3', 6.0, '2026-10-21T11:00:00Z', 140, 36, 10, 'Near the coast, Japan'),
+    quake('old', 6.8, '2026-10-01T00:00:00Z', 140, 36, 10, 'Before the week, Japan'),
+    quake('small', 5.7, '2026-10-19T00:00:00Z', 140, 36, 10, 'Small one, Japan'),
+  ];
+  const disaster = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'disaster') as Extract<(typeof w.cards)[number], { kind: 'disaster' }>;
+
+  it('keeps the period’s earthquakes of magnitude 6 or more, largest first, with time, depth and place', () => {
+    const q = disaster(withQuakes(big)).quakes!;
+    expect(q).toMatchObject({ minMag: 6, total: 3 });
+    expect(q.items.map((x) => [x.id, x.mag, x.time, x.depth])).toEqual([['us2', 7.1, '2026-10-18T22:01Z', 18], ['us1', 6.4, '2026-10-20T03:15Z', 35], ['us3', 6, '2026-10-21T11:00Z', 10]]);
+    expect(q.items[1].place).toBe('JPN');
+    expect(q.items[0].place).toBeNull();
+    expect(q.items[0].name).toBe('South Pacific Ocean');
+  });
+
+  it('falls back to magnitude 5.5 when fewer than three reach 6', () => {
+    const q = disaster(withQuakes(big.slice(0, 2).concat(big[4]))).quakes!;
+    expect(q).toMatchObject({ minMag: 5.5, total: 3 });
+    expect(disaster(withQuakes([big[0], big[3]])).quakes).toMatchObject({ minMag: 5.5, total: 1 });
+  });
+
+  it('has no earthquakes part when none happened in the period, the catalogue is absent or has not changed', () => {
+    expect(disaster(withQuakes([big[3]])).quakes).toBeUndefined();
+    expect(disaster(computeWeek(input())).quakes).toBeUndefined();
+    const old = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-02T06:00:00Z' };
+    const base = input();
+    const w = computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue(big) }), sources: { ...base.sources, 'usgs-quakes': old } }));
+    expect(disaster(w).quakes).toBeUndefined();
+  });
+
+  it('adds rows to What changed, each with the USGS event page, and the disaster card names them', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withQuakes(big), null);
+    const rows = m.changes.filter((r) => r.text.startsWith('Earthquake'));
+    expect(rows.map((r) => r.text)).toEqual(['Earthquake M7.1, South Pacific Ocean, depth 18 km', 'Earthquake M6.4, Japan, depth 35 km', 'Earthquake M6.0, Japan, depth 10 km']);
+    expect(rows[0]).toMatchObject({ source: 'USGS Earthquake Hazards Program', date: '18 Oct', datetime: '2026-10-18', anchor: 'wk-disaster' });
+    expect(rows[1].links![0]).toEqual({ text: 'USGS event page', href: 'https://earthquake.usgs.gov/earthquakes/eventpage/us1' });
+    const card = m.cards.find((c) => c.kind === 'disaster')!;
+    expect(card.headline).toMatch(/3 earthquakes of magnitude 6 or more$/);
+    expect(JSON.stringify(card.body)).toContain('M6.4, Japan, depth 35 km');
+  });
+
+  it('draws the card for earthquakes alone when GDACS has nothing new, and names the 5.5 fallback in its note', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const old = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-02T06:00:00Z' };
+    const base = input();
+    const w = computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue([big[4]]) }), sources: { ...base.sources, gdacs: old, 'usgs-quakes': usgsFresh } }));
+    const m = weekPageFor(w, null);
+    expect(m.changes.map((r) => r.text)).toContain('Earthquake M5.7, Japan, depth 10 km');
+    expect(m.quiet.map((x) => x.name)).not.toContain('GDACS disaster alerts');
+    expect(m.cards.find((c) => c.kind === 'disaster')!.headline).toBe('1 earthquake of magnitude 5.5 or more');
+    expect(JSON.stringify(m.cards)).toMatch(/fewer than three reached magnitude 6/);
+  });
+
+  it('gives the summary a count and each earthquake’s magnitude and depth; a week frozen without them gives none', async () => {
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = withQuakes(big);
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('quake'));
+    expect(f.map((x) => [x.id, x.value, x.unit])).toEqual([
+      ['quakes', 3, 'earthquakes'], ['quake-1', 7.1, 'magnitude'], ['quake-1-depth', 18, 'km'], ['quake-2', 6.4, 'magnitude'], ['quake-2-depth', 35, 'km'], ['quake-3', 6, 'magnitude'], ['quake-3-depth', 10, 'km'],
+    ]);
+    const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'disaster' ? { ...c, quakes: undefined } : c)) };
+    expect(weekFacts('2026-43', frozen, () => false).facts.filter((x) => x.id.startsWith('quake'))).toEqual([]);
+    expect(JSON.stringify(f)).not.toMatch(/\b0 earthquakes/);
+  });
+
+  it('shows one row for a quake and its GDACS earthquake alert (within an hour and 100 km), with the level, and no separate GDACS row', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const gd = (id: number, level: string, at: string) => gdacs(id, level, 'EQ', 'PHL', at, at);
+    const raw = memRaw({
+      ...files,
+      'gdacs/events.json': { features: [...files['gdacs/events.json'].features, gd(30, 'Orange', '2026-10-20T03:40:00'), gd(31, 'Red', '2026-10-19T10:00:00')] },
+      // us1 sits where GDACS puts its alerts (120, 15), 25 minutes before alert 30; us2 is the same place a day from alert 31.
+      'usgs-quakes/earthquakes.json': catalogue([quake('us1', 6.4, '2026-10-20T03:15:00Z', 120, 15, 35, 'Luzon, Philippines'), quake('us2', 6.2, '2026-10-18T10:00:00Z', 120, 15, 20, 'Luzon, Philippines'), quake('us3', 6.1, '2026-10-17T10:00:00Z', 60, 15, 20, 'Arabian Sea')]),
+    });
+    const base = input();
+    const w = computeWeek(input({ raw, baseline: null, sources: { ...base.sources, 'usgs-quakes': usgsFresh } }));
+    expect(disaster(w).quakes!.items.map((q) => [q.id, q.gdacs])).toEqual([['us1', { id: 'EQ30', level: 'orange' }], ['us2', undefined], ['us3', undefined]]);
+    const m = weekPageFor(w, null);
+    const texts = m.changes.map((r) => r.text);
+    expect(texts).toContain('Earthquake M6.4, Philippines, depth 35 km (GDACS: orange alert)');
+    expect(texts).toContain('Earthquake M6.2, Philippines, depth 20 km');
+    // The matched alert has no row of its own; the unmatched red one (a day from its quake) keeps its.
+    expect(texts.filter((t) => /alert: earthquake/.test(t))).toEqual(['Red alert: earthquake, Philippines']);
+    const row = m.changes.find((r) => r.text.includes('GDACS: orange'))!;
+    expect(row.source).toBe('USGS Earthquake Hazards Program; GDACS');
+    expect(row.links!.map((l) => l.text)).toEqual(['USGS event page', 'GDACS report', 'Disasters map']);
+    expect(row.links![1].href).toBe('https://www.gdacs.org/report.aspx?eventtype=EQ&eventid=30');
+  });
+
+  it('puts earthquakes of magnitude 6 or more in the Latest feed, with their USGS page, and none from a week without the catalogue', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withQuakes(big), null);
+    const f = m.feed.filter((x) => x.kind === 'quake');
+    // The feed reaches back 30 days on the live page: the 1 October one is in it, the 5.7 is not.
+    expect(f.map((x) => x.text)).toEqual(['Earthquake M6.0, Japan, depth 10 km', 'Earthquake M6.4, Japan, depth 35 km', 'Earthquake M7.1, South Pacific Ocean, depth 18 km', 'Earthquake M6.8, Japan, depth 10 km']);
+    expect(f[0]).toMatchObject({ label: 'Earthquake', source: 'USGS', href: 'https://earthquake.usgs.gov/earthquakes/eventpage/us3', time: '11:00 UTC' });
+    expect(m.feedKinds).toContain('quake');
+    expect(weekPageFor(computeWeek(input()), null).feed.some((x) => x.kind === 'quake')).toBe(false);
+  });
+
+  it('keeps the GDACS alert of a quake past the five rows: only quakes that have a row absorb their alert', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const gd = (id: number, at: string) => gdacs(id, 'Orange', 'EQ', 'PHL', at, at);
+    // Six quakes at (120, 15), 6.9 down to 6.4; the GDACS alert 40 matches the smallest, the sixth, which gets no row of its own.
+    const six = Array.from({ length: 6 }, (_, i) => quake(`s${i}`, 6.9 - i / 10, `2026-10-${17 + i}T04:00:00Z`, 120, 15, 20, 'Luzon, Philippines'));
+    const raw = memRaw({
+      ...files,
+      'gdacs/events.json': { features: [...files['gdacs/events.json'].features, gd(40, '2026-10-22T04:20:00')] },
+      'usgs-quakes/earthquakes.json': catalogue(six),
+    });
+    const base = input();
+    const m = weekPageFor(computeWeek(input({ raw, baseline: null, sources: { ...base.sources, 'usgs-quakes': usgsFresh } })), null, null);
+    const texts = m.changes.map((r) => r.text);
+    expect(texts.filter((t) => t.startsWith('Earthquake M')).length).toBe(5);
+    expect(texts).toContain('And 1 more earthquake');
+    expect(texts).toContain('Orange alert: earthquake, Philippines');
+  });
+
+  it('lists an earthquake once in the Latest feed when GDACS has an alert for it', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const raw = memRaw({
+      ...files,
+      'gdacs/events.json': { features: [...files['gdacs/events.json'].features, gdacs(41, 'Orange', 'EQ', 'PHL', '2026-10-20T03:40:00', '2026-10-20T03:40:00')] },
+      'usgs-quakes/earthquakes.json': catalogue([quake('us1', 6.4, '2026-10-20T03:15:00Z', 120, 15, 35, 'Luzon, Philippines')]),
+    });
+    const base = input();
+    const m = weekPageFor(computeWeek(input({ raw, sources: { ...base.sources, 'usgs-quakes': usgsFresh } })), null, null);
+    const eq = m.feed.filter((f) => /arthquake/.test(f.text));
+    expect(eq.map((f) => f.text)).toEqual(['Earthquake M6.4, Philippines, depth 35 km']);
+  });
+
+  it('keeps a quiet GDACS card’s facts and digest counts to GDACS, with the earthquakes’ facts apart', async () => {
+    const { weekFacts, weekCounts } = await import('../../src/lib/ai/week-facts.ts');
+    const { weekIndexed } = await import('../../src/lib/week.ts');
+    const old = { fetched: '2026-10-22T06:00:00Z', changed: '2026-10-02T06:00:00Z' };
+    const base = input();
+    const w = computeWeek(input({ raw: memRaw({ ...files, 'usgs-quakes/earthquakes.json': catalogue(big) }), sources: { ...base.sources, gdacs: old, 'usgs-quakes': usgsFresh } }));
+    expect(disaster(w)).toMatchObject({ quiet: true });
+    expect(disaster(w).quakes).toBeDefined();
+    const ids = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.map((f) => f.id);
+    expect(ids).not.toContain('alerts');
+    expect(ids).toContain('quakes');
+    expect(weekCounts({ ...w, week: '2026-43' }).some((c) => c.kind === 'disaster')).toBe(false);
+    expect(weekIndexed({ ...w, cards: [disaster(w)] })).toBe(true);
+  });
+
+  it('keeps ten in the file and says how many more the map has', () => {
+    const many = Array.from({ length: 14 }, (_, i) => quake(`m${i}`, 6 + i / 100, `2026-10-${17 + (i % 5)}T0${i % 9}:00:00Z`, 140, 36, 10, 'Somewhere, Japan'));
+    expect(disaster(withQuakes(many)).quakes).toMatchObject({ total: 14, items: expect.any(Array) });
+    expect(disaster(withQuakes(many)).quakes!.items).toHaveLength(10);
+  });
+});
+
+describe('This week shipping card (IMF PortWatch)', () => {
+  const DAY_MS = 864e5;
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+  /** Daily rows for one chokepoint, `n(date)` ships a day. */
+  const rows = (id: string, name: string, from: string, to: string, n: (d: string) => number) => {
+    const out: { attributes: Record<string, unknown> }[] = [];
+    for (let t = Date.parse(`${from}T00:00:00Z`); t <= Date.parse(`${to}T00:00:00Z`); t += DAY_MS) out.push({ attributes: { date: iso(t), portid: id, portname: name, n_total: n(iso(t)), n_tanker: n(iso(t)), n_container: 0, n_dry_bulk: 0, n_general_cargo: 0, n_roro: 0 } });
+    return out;
+  };
+  const LAST = '2026-10-15'; // PortWatch's counts end a week before the fetch of 22 October
+  const meta = { features: [['c1', 'Strait of Hormuz'], ['c2', 'Suez Canal'], ['c3', 'Kerch Strait']].map(([portid, portname], i) => ({ attributes: { portid, portname, lat: 10 + i, lon: 20 + i } })) };
+  const pw = (over: Record<string, (d: string) => number> = {}) => ({
+    'portwatch/chokepoints.json': meta,
+    'portwatch/chokepoints_daily.json': { features: [
+      ...rows('c1', 'Strait of Hormuz', '2022-10-01', LAST, over.c1 ?? ((d) => (d >= '2026-10-09' ? 20 : 100))),
+      ...rows('c2', 'Suez Canal', '2022-10-01', LAST, over.c2 ?? (() => 50)),
+      ...rows('c3', 'Kerch Strait', '2022-10-01', LAST, over.c3 ?? ((d) => (d >= '2026-10-09' ? (d === '2026-10-10' ? 2 : 0) : 10))),
+    ] },
+  });
+  const withPw = (raw = pw(), over: Partial<WeekInput> = {}) => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, ...raw }), sources: { ...base.sources, portwatch: { fetched: '2026-10-22T05:00:00Z', changed: '2026-10-21T05:00:00Z' } }, ...over }));
+  };
+  const ship = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'shipping') as Extract<(typeof w.cards)[number], { kind: 'shipping' }>;
+
+  it('lists the chokepoints at least 10% below their usual level, furthest first, for the days PortWatch’s counts cover', () => {
+    const c = ship(withPw());
+    expect(c).toMatchObject({ from: '2026-10-09', to: LAST, tracked: 3, quiet: false });
+    expect(c.rows.map((r) => [r.slug, r.status, Math.round(r.change * 100), r.total])).toEqual([['kerch-strait', 'disrupted', -97, 2], ['strait-of-hormuz', 'disrupted', -80, 140]]);
+  });
+
+  it('gives one summary row (N of M below usual on PortWatch’s days, the disrupted ones named) and no row per chokepoint when there is no previous frozen week with a shipping card', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    for (const previous of [null, computeWeek(input())] as const) {
+      const m = weekPageFor(withPw(), null, previous);
+      const rows = m.changes.filter((r) => r.kind === 'shipping');
+      expect(rows.map((r) => r.text)).toEqual(['2 of 3 chokepoints below their usual level on 9–15 Oct 2026; 2 disrupted: Kerch Strait and Strait of Hormuz. PortWatch warns that jammed, faked or switched-off ship signals affect this count.']);
+      expect(rows[0]).toMatchObject({ source: 'IMF PortWatch', datetime: LAST, anchor: 'wk-shipping' });
+      expect(rows[0].fresh).toBeUndefined();
+      expect(rows[0].detail).toBe('No shipping card from the previous week to compare with, so no chokepoint is marked new.');
+    }
+  });
+
+  it('names at most three disrupted chokepoints, then "and N more"', () => {
+    expect(WEEK_TEXT.change.shippingSummary(10, 28, '9–15 Oct 2026', ['A', 'B', 'C'], 5)).toBe('10 of 28 chokepoints below their usual level on 9–15 Oct 2026; 5 disrupted: A, B, C and 2 more');
+    expect(WEEK_TEXT.change.shippingSummary(4, 28, '9–15 Oct 2026', [], 0)).toBe('4 of 28 chokepoints below their usual level on 9–15 Oct 2026');
+  });
+
+  it('adds a "New" row for each chokepoint newly below or disrupted since the previous frozen week’s card, and none for those already there', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    // Last week: Suez below (−20%), Hormuz below (−20%); this week Hormuz is disrupted (−80%), Kerch is new, Suez recovered.
+    const lastWeek = withPw(pw({ c1: () => 80, c2: () => 40, c3: () => 10 }), { period: weekRange('2026-42') });
+    const before = ship(lastWeek);
+    const prevCard = { ...before, rows: [{ ...ship(withPw()).rows[1], status: 'below' as const, change: -0.2 }, { ...ship(withPw()).rows[1], slug: 'suez-canal', name: 'Suez Canal', status: 'below' as const, change: -0.2 }] };
+    const previous = { ...lastWeek, cards: [prevCard] };
+    const m = weekPageFor(withPw(), null, previous as never);
+    const rows = m.changes.filter((r) => r.kind === 'shipping');
+    expect(rows.map((r) => [!!r.fresh, r.text.split(':')[0]])).toEqual([[false, '2 of 3 chokepoints below their usual level on 9–15 Oct 2026; 2 disrupted'], [true, 'Kerch Strait'], [true, 'Strait of Hormuz']]);
+    expect(rows[2].text).toMatch(/^Strait of Hormuz: 20 crossings a day on 9–15 Oct 2026, 80% below the 2023–25 median\. PortWatch warns/);
+    expect(rows[1].text).toMatch(/^Kerch Strait: 2 crossings on 9–15 Oct 2026, 97% below/);
+    expect(rows[1].anchor).toBe('wk-shipping');
+    // With a previous week's card to compare with, the summary needs no note about a missing one.
+    expect(rows[0].detail).toBeUndefined();
+    // A previous card with no figures (PortWatch had not changed) is not a baseline: only the summary.
+    const quietPrev = { ...lastWeek, cards: [{ ...prevCard, quiet: true, rows: [] }] };
+    expect(weekPageFor(withPw(), null, quietPrev as never).changes.filter((r) => r.kind === 'shipping')).toHaveLength(1);
+  });
+
+  it('names those days, not the week’s, in the card and the facts', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withPw(), null, null);
+    const card = m.cards.find((c) => c.kind === 'shipping')!;
+    expect(card.headline).toBe('2 of 3 chokepoints with at least 10% fewer crossings than usual');
+    expect(card.period).toBe('9–15 Oct 2026');
+    expect(JSON.stringify(card.body)).toContain('not the week’s days');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const f = weekFacts('2026-43', { ...withPw(), week: '2026-43' }, () => false);
+    expect(f.facts.find((x) => x.id === 'chokepoints-below')).toMatchObject({ value: 2, unit: 'chokepoints', period: LAST });
+    expect(f.facts.find((x) => x.id === 'chokepoint-2-change')).toMatchObject({ value: 80, unit: '% below the usual level' });
+    expect(f.names).toContain('the Strait of Hormuz');
+  });
+
+  it('draws no card and names the source in the No new data line when none is below usual or PortWatch has not changed', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const none = weekPageFor(withPw(pw({ c1: () => 100, c2: () => 50, c3: () => 10 })), null);
+    expect(none.cards.map((c) => c.kind)).not.toContain('shipping');
+    expect(none.quiet.find((q) => q.name === 'IMF PortWatch chokepoints')!.detail).toBe('no chokepoint 10% or more below its usual level, 9–15 Oct 2026');
+    const base = input();
+    const old = weekPageFor(computeWeek(input({ raw: memRaw({ ...files, ...pw() }), sources: { ...base.sources, portwatch: { fetched: '2026-10-22T05:00:00Z', changed: '2026-10-02T05:00:00Z' } } })), null);
+    expect(old.changes.some((r) => r.kind === 'shipping')).toBe(false);
+    expect(old.quiet.find((q) => q.name === 'IMF PortWatch chokepoints')!.detail).toBe('latest counts 9–15 Oct 2026, fetched 22 Oct');
+  });
+
+  it('has no card without PortWatch in the snapshot or when its fetch is over 45 days old; a week frozen without it gives no row or fact', async () => {
+    expect(ship(computeWeek(input()))).toBeUndefined();
+    expect(ship(withPw(pw(), { made: '2026-12-10T06:00:00Z' }))).toBeUndefined();
+    const { summarize } = changesModule;
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = computeWeek(input());
+    expect(w.cards.map((c) => summarize(c).rows.filter((r) => r.kind === 'shipping'))).toEqual(w.cards.map(() => []));
+    expect(weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('chokepoint'))).toBe(false);
+  });
+});
+
+describe('This week sanctions detail: programme and type of the added entries', () => {
+  const sdn = 'Specially Designated Nationals (SDN) - Treasury Department';
+  const el = 'Entity List (EL) - Bureau of Industry and Security';
+  const rec = (id: string, source: string, type: string | undefined, programs: string[], country = 'RU') => ({ id, source, ...(type ? { type } : {}), programs, addresses: [{ country }] });
+  const before = { results: [rec('old', sdn, 'Entity', ['RUSSIA-EO14024'])] };
+  const after = { results: [
+    rec('old', sdn, 'Entity', ['RUSSIA-EO14024']),
+    rec('r1', sdn, 'Individual', ['RUSSIA-EO14024']), rec('r2', sdn, 'Entity', ['RUSSIA-EO14024']), rec('r3', sdn, 'Entity', ['RUSSIA-EO14024']),
+    rec('u1', sdn, 'Vessel', ['UKRAINE-EO13662']), rec('i1', sdn, 'Aircraft', ['IRAN-EO13846'], 'IR'), rec('t1', sdn, 'Individual', ['SDGT'], 'AF'), rec('t2', sdn, 'Individual', ['DPRK4'], 'KP'),
+    rec('e1', el, undefined, [], 'CN'),
+  ] };
+  const week = () => {
+    const base = input();
+    return computeWeek(input({ raw: memRaw({ ...files, 'csl/consolidated.json': after }), baseline: { date: base.baseline!.date, raw: memRaw({ 'csl/consolidated.json': before }) } }));
+  };
+  /** A list as a week frozen before the split was kept has it. */
+  type SanctionsList = Extract<ReturnType<typeof computeWeek>['cards'][number], { kind: 'sanctions' }>['lists'][number];
+  const withoutSplit = (l: SanctionsList): SanctionsList => {
+    const out = { ...l };
+    delete out.programmes;
+    delete out.otherProgrammes;
+    delete out.types;
+    return out;
+  };
+  const us = () => (week().cards.find((c) => c.kind === 'sanctions') as Extract<ReturnType<typeof computeWeek>['cards'][number], { kind: 'sanctions' }>).lists.find((l) => l.list === 'US')!;
+
+  it('groups a programme family together: executive-order and version suffixes dropped, the UK regime named, the EU code as it is', () => {
+    expect(['RUSSIA-EO14024', 'IRAN-EO13846', 'DPRK4', 'CYBER2', 'ILLICIT-DRUGS-EO14059', 'IRAN-HR', 'SDGT'].map((p) => programmeKey('US', p))).toEqual(['RUSSIA', 'IRAN', 'DPRK', 'CYBER', 'NARCOTICS', 'IRAN', 'SDGT']);
+    expect(programmeKey('US', '', true)).toBe('ENTITY-LIST');
+    expect(['The Russia (Sanctions) (EU Exit) Regulations 2019', 'The Iran (Sanctions) (Nuclear) (EU Exit) Regulations 2019', 'The Iran (Sanctions) Regulations 2023', 'The Global Human Rights Sanctions Regulations 2020', 'The Counter-Terrorism (International Sanctions) (EU Exit) Regulations 2019', 'Isil (Da\'esh) and Al-Qaeda (United Nations Sanctions) (EU Exit) Regulations 2019'].map((p) => programmeKey('UK', p)))
+      .toEqual(['Russia', 'Iran', 'Iran', 'Global Human Rights', 'Counter-Terrorism', 'Isil (Da\'esh) and Al-Qaeda']);
+    expect(programmeKey('EU', 'RUSDA')).toBe('RUSDA');
+    // Tags that are one OFAC programme count together, and so do the EU's two codes for the ISIL and Al-Qaida regime.
+    expect(['IFSR', 'IRGC', 'HRIT-IR', 'IRAN-TRA', 'IFCA', 'IRAN-CON-ARMS-EO'].map((p) => programmeKey('US', p))).toEqual(Array(6).fill('IRAN'));
+    expect(['SDNTK', 'SDNT', 'ILLICIT-DRUGS-EO14059'].map((p) => programmeKey('US', p))).toEqual(Array(3).fill('NARCOTICS'));
+    expect(['CAATSA - RUSSIA', 'CAATSA - IRAN'].map((p) => programmeKey('US', p))).toEqual(['CAATSA', 'CAATSA']);
+    expect(programmeKey('EU', 'EUAQ')).toBe('TAQA');
+  });
+
+  it('keeps the top three programmes of the added entries with the rest counted together, and the types', () => {
+    expect(us()).toMatchObject({
+      added: 8, programmes: [{ key: 'RUSSIA', n: 3 }, { key: 'DPRK', n: 1 }, { key: 'ENTITY-LIST', n: 1 }], otherProgrammes: 3,
+      types: { person: 3, entity: 3, vessel: 1, aircraft: 1 },
+    });
+  });
+
+  it('writes the split on the row, with US labels, and keeps the entries-not-strictness caveat on the card', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(week(), null, null);
+    const row = m.changes.find((r) => r.kind === 'sanctions')!;
+    expect(row.text).toBe('US SDN list and Entity List: 8 added');
+    expect(row.detail).toBe('Added: by programme, Russian Harmful Foreign Activities Sanctions: 3, North Korea Sanctions: 1, Entity List (export controls): 1, other: 3; by type, 3 people, 3 entities, 1 ship, 1 aircraft.');
+    const card = m.cards.find((c) => c.kind === 'sanctions')!;
+    expect(JSON.stringify(card.body)).toMatch(/counts? entries, not how strict the measures are|figures count entries, not how strict/);
+    expect(JSON.stringify(card.body)).toContain('United States, entries added: by programme, Russian Harmful Foreign Activities Sanctions: 3');
+  });
+
+  it('names programmes in each source’s own wording, and shows a code it has no name for as "US code XYZ" or "EU code XYZ"', () => {
+    const P = WEEK_TEXT.programme;
+    expect(P('EU', 'HAM')).toBe('Supporters of Hamas and Palestinian Islamic Jihad');
+    expect(P('US', 'SDGT')).toBe('Counter Terrorism Sanctions');
+    expect(P('UK', 'Russia')).toBe('Russia');
+    expect(P('US', 'NS-PLC')).toBe('US code NS-PLC');
+    expect(P('EU', 'XYZ')).toBe('EU code XYZ');
+    expect(WEEK_TEXT.sanctionsSplitNote('United States', 'by type, 1 person')).toMatch(/An entry under several programmes counts under the first one listed\.$/);
+  });
+
+  it('gives the summary a fact for each programme and type; a week frozen without them, none, never a 0', async () => {
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = { ...week(), week: '2026-43' };
+    const f = weekFacts('2026-43', w, () => false).facts.filter((x) => /sanctions-us-(programme|type)/.test(x.id));
+    expect(f.map((x) => [x.id, x.value])).toEqual([['sanctions-us-programme-1', 3], ['sanctions-us-programme-2', 1], ['sanctions-us-programme-3', 1], ['sanctions-us-type-person', 3], ['sanctions-us-type-entity', 3], ['sanctions-us-type-vessel', 1], ['sanctions-us-type-aircraft', 1]]);
+    expect(f[0].statement).toContain('under the programme “Russian Harmful Foreign Activities Sanctions”');
+    const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'sanctions' ? { ...c, lists: c.lists.map(withoutSplit) } : c)) };
+    expect(weekFacts('2026-43', frozen, () => false).facts.some((x) => /programme|type-/.test(x.id))).toBe(false);
+  });
+
+  it('leaves the split off a row when the week lacks it, and a list with nothing added has none', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = week();
+    const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'sanctions' ? { ...c, lists: c.lists.map(withoutSplit) } : c)) };
+    expect(weekPageFor(frozen, null, null).changes.find((r) => r.kind === 'sanctions')!.detail).toBeUndefined();
+  });
+});
+
+describe('This week satellite launches (CelesTrak SATCAT)', () => {
+  const head = 'OBJECT_NAME,OBJECT_ID,NORAD_CAT_ID,OBJECT_TYPE,OPS_STATUS_CODE,OWNER,LAUNCH_DATE,LAUNCH_SITE,DECAY_DATE,PERIOD,INCLINATION,APOGEE,PERIGEE,ORBIT_CENTER,ORBIT_TYPE';
+  const obj = (name: string, id: string, type: string, owner: string, date: string) => `${name},${id},1,${type},+,${owner},${date},AFETR,,95,50,500,500,EA,LEO`;
+  const csv = (rows: string[]) => [head, ...rows].join('\n');
+  const rows = [
+    obj('A1', '2026-201A', 'PAY', 'PRC', '2026-10-17'), obj('A2', '2026-201B', 'PAY', 'PRC', '2026-10-17'), obj('A3', '2026-201C', 'PAY', 'PRC', '2026-10-17'), obj('A4', '2026-201D', 'R/B', 'PRC', '2026-10-17'),
+    obj('B1', '2026-202A', 'PAY', 'CIS', '2026-10-19'), obj('B2', '2026-202B', 'PAY', 'CIS', '2026-10-19'),
+    obj('C1', '2026-203A', 'PAY', 'ESA', '2026-10-21'), obj('D1', '2026-204A', 'PAY', 'TBD', '2026-10-21'),
+    obj('OLD', '2026-150A', 'PAY', 'PRC', '2026-10-01'), // before the period
+  ];
+  /** `before`: the copy kept on the period's first day (none: the date rule). */
+  const withSat = (r = rows, changed = '2026-10-22T05:00:00Z', before?: string[]) => {
+    const base = input();
+    return computeWeek(input({
+      raw: memRaw({ ...files, 'celestrak/satcat.csv': csv(r) }), sources: { ...base.sources, celestrak: { fetched: '2026-10-22T05:00:00Z', changed } },
+      ...(before ? { baseline: { date: base.baseline!.date, raw: memRaw({ 'csl/consolidated.json': csl([]), 'celestrak/satcat.csv': csv(before) }) } } : {}),
+    }));
+  };
+  const space = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'space') as Extract<(typeof w.cards)[number], { kind: 'space' }>;
+
+  it('counts payloads (not rocket bodies) launched in the period, by owner place, with the launches and SATCAT’s newest date', () => {
+    const c = space(withSat());
+    expect(c).toMatchObject({ payloads: 7, launches: 4, asOf: '2026-10-21', basis: 'launched', first: '2026-10-17', last: '2026-10-21', others: 0, quiet: false });
+    expect(c.since).toBeUndefined();
+    expect(c.owners.map((o) => [o.place, o.code, o.n])).toEqual([['CHN', 'PRC', 3], ['RUS', 'CIS', 2], [null, 'ESA', 1], [null, 'TBD', 1]]);
+  });
+
+  it('words one launch of one owner as "1 launch put 6 payloads in orbit, all owned by China"', () => {
+    const W = WEEK_TEXT.change;
+    expect(W.space(6, 1, [{ name: 'China', n: 6 }], 0, null)).toBe('1 launch put 6 payloads in orbit, all owned by China');
+    expect(W.space(1, 1, [{ name: 'China', n: 1 }], 0, null)).toBe('1 launch put 1 payload in orbit, owned by China');
+    expect(W.space(9, 3, [{ name: 'China', n: 5 }, { name: 'Russia', n: 2 }], 2, null)).toBe('3 launches put 9 payloads in orbit: China 5, Russia 2, other 2');
+    expect(W.space(4, 2, [{ name: 'China', n: 4 }], 0, null)).toBe('2 launches put 4 payloads in orbit, all owned by China');
+    // Added to SATCAT in the period (with the first-day copy): the launch dates are the added objects' own.
+    expect(W.space(6, 1, [{ name: 'China', n: 6 }], 0, '9 Dec')).toBe('6 payloads from 1 launch added to SATCAT, launched 9 Dec, all owned by China');
+    expect(W.space(7, 4, [{ name: 'China', n: 3 }, { name: 'Russia', n: 2 }], 2, '28 Sep – 21 Oct')).toBe('7 payloads from 4 launches added to SATCAT, launched 28 Sep – 21 Oct: China 3, Russia 2, other 2');
+  });
+
+  it('names the top five owners and counts the rest together', () => {
+    const many = ['PRC', 'CIS', 'ESA', 'TBD', 'JPN', 'IND', 'ISRO'].map((o, i) => obj(`X${i}`, `2026-3${i}0A`, 'PAY', o, '2026-10-20'));
+    const c = space(withSat(many));
+    expect(c.owners).toHaveLength(5);
+    expect(c.owners.reduce((t, o) => t + o.n, 0) + c.others).toBe(7);
+  });
+
+  it('gives one row and a card with SATCAT’s lag named, and the facts', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = withSat();
+    const m = weekPageFor(w, null, null);
+    const r = m.changes.find((x) => x.kind === 'space')!;
+    expect(r.text).toBe('4 launches put 7 payloads in orbit: China 3, Russia 2, ESA 1, Owner to be determined 1');
+    expect(r).toMatchObject({ source: 'Orbital data from CelesTrak', datetime: '2026-10-21', anchor: 'wk-space' });
+    // No copy from the period's first day: counted by launch date, and the row says so.
+    expect(r.detail).toBe('No copy of SATCAT from the period’s first day was kept, so these are counted by launch date, which can miss objects SATCAT adds late. SATCAT adds objects some days after launch, so the newest launches may be missing.');
+    const card = m.cards.find((x) => x.kind === 'space')!;
+    expect(card.headline).toBe('7 payloads launched in 4 launches');
+    expect(JSON.stringify(card.body)).toContain('No copy of SATCAT from the period’s first day was kept');
+    expect(JSON.stringify(card.body)).toContain('SATCAT lists Russian objects under the owner code “CIS”, and we count them as Russia.');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('space'));
+    expect(f[0].statement).toMatch(/^CelesTrak’s SATCAT lists 7 payloads launched in the week/);
+    expect(f.map((x) => [x.id, x.value])).toEqual([['space-payloads', 7], ['space-launches', 4], ['space-owner-1', 3], ['space-owner-2', 2], ['space-owner-3', 1], ['space-owner-4', 1]]);
+    expect(f[2].places).toEqual(['CHN']);
+  });
+
+  it('counts payloads added to SATCAT since the period’s first day, whatever their launch date, matched by OBJECT_ID', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    // The copy from the first day had A1–A4 (launched 17 Oct, one already listed) and OLD; since then SATCAT added the rest,
+    // and a late addition (LATE) from a launch of 28 September, outside the week.
+    const before = [rows[0], rows[3], rows[8]];
+    const now = [...rows, obj('LATE', '2026-140A', 'PAY', 'PRC', '2026-09-28')];
+    const c = space(withSat(now, undefined, before));
+    expect(c).toMatchObject({ basis: 'added', since: '2026-10-16', first: '2026-09-28', last: '2026-10-21', quiet: false });
+    // New ids: A2, A3, B1, B2, C1, D1 and LATE; A1, A4 and OLD were already there.
+    expect(c.payloads).toBe(7);
+    expect(c.owners.map((o) => [o.place, o.n])).toEqual([['CHN', 3], ['RUS', 2], [null, 1], [null, 1]]);
+    const m = weekPageFor(withSat(now, undefined, before), null, null);
+    const r = m.changes.find((x) => x.kind === 'space')!;
+    expect(r.text).toBe('7 payloads from 5 launches added to SATCAT, launched 28 Sep – 21 Oct: China 3, Russia 2, ESA 1, Owner to be determined 1');
+    expect(r.detail).toBe('SATCAT adds objects some days after launch, so the newest launches may be missing.');
+    const card = m.cards.find((x) => x.kind === 'space')!;
+    expect(card.headline).toBe('7 payloads added to SATCAT, from 5 launches');
+    expect(JSON.stringify(card.body)).toContain('that it did not list on 16 Oct 2026, the period’s first day, whatever their launch date (launched 28 Sep – 21 Oct 2026)');
+    // Nothing new since the first day: no card, named in the No new data line.
+    const same = weekPageFor(withSat(rows, undefined, rows), null, null);
+    expect(same.cards.map((x) => x.kind)).not.toContain('space');
+    expect(same.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no payloads added to its catalogue; newest launch in it 21 Oct');
+  });
+
+  it('draws no card when nothing launched or SATCAT has not changed; a week frozen without it gives no row or fact', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const none = weekPageFor(withSat([rows[8]]), null, null);
+    expect(none.cards.map((c) => c.kind)).not.toContain('space');
+    expect(none.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no payloads launched; newest launch in it 1 Oct');
+    const old = weekPageFor(withSat(rows, '2026-10-02T05:00:00Z'), null, null);
+    expect(old.changes.some((r) => r.kind === 'space')).toBe(false);
+    expect(old.quiet.find((q) => q.name === 'CelesTrak satellite launches')!.detail).toBe('no new data since 2 Oct');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = computeWeek(input());
+    expect(space(w)).toBeUndefined();
+    expect(weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('space'))).toBe(false);
+  });
+});
+
+describe('This week notable AI models (Epoch AI)', () => {
+  const csv = (rows: string[][]) => ['Model,Organization,Publication date,Country (of organization),Domain', ...rows.map((r) => r.map((c) => (/[,;]/.test(c) ? `"${c}"` : c)).join(','))].join('\n');
+  const models = [
+    ['Gemini X', 'Google DeepMind', '2026-10-21', 'United States of America', 'Language'],
+    ['Qwen Y', 'Alibaba', '2026-10-20', 'China', 'Language'],
+    ['Joint Z', 'Lab A, Lab B', '2026-10-18', 'United States of America; United Kingdom', 'Vision'],
+    ['No Country', 'Ricursive Intelligence', '2026-10-17', '', 'Language'],
+    ['Old One', 'Someone', '2026-09-01', 'France', 'Language'],
+  ];
+  /** `before`: the copy kept on the period's first day (none: the date rule). */
+  const withAi = (list = models, changed = '2026-10-22T05:00:00Z', before?: string[][]) => {
+    const base = input();
+    return computeWeek(input({
+      raw: memRaw({ ...files, 'epoch/notable_ai_models.csv': csv(list) }), sources: { ...base.sources, epoch: { fetched: '2026-10-22T05:00:00Z', changed } },
+      ...(before ? { baseline: { date: base.baseline!.date, raw: memRaw({ 'csl/consolidated.json': csl([]), 'epoch/notable_ai_models.csv': csv(before) }) } } : {}),
+    }));
+  };
+  const ai = (w: ReturnType<typeof computeWeek>) => w.cards.find((c) => c.kind === 'ai') as Extract<(typeof w.cards)[number], { kind: 'ai' }>;
+
+  it('keeps the models published in the period, newest first, with organisation and countries, and the newest date in the list', () => {
+    const c = ai(withAi());
+    expect(c).toMatchObject({ total: 4, asOf: '2026-10-21', basis: 'published', first: '2026-10-17', last: '2026-10-21', quiet: false });
+    expect(c.items.map((m) => [m.name, m.org, m.places, m.date])).toEqual([
+      ['Gemini X', 'Google DeepMind', ['USA'], '2026-10-21'], ['Qwen Y', 'Alibaba', ['CHN'], '2026-10-20'], ['Joint Z', 'Lab A, Lab B', ['USA', 'GBR'], '2026-10-18'], ['No Country', 'Ricursive Intelligence', [], '2026-10-17'],
+    ]);
+  });
+
+  it('gives a row for each model (organisation and country, no country when Epoch gives none) with the AI page, and says what more there is', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const m = weekPageFor(withAi(), null, null);
+    expect(m.changes.filter((r) => r.kind === 'ai').map((r) => r.text)).toEqual([
+      'Notable AI model: Gemini X, Google DeepMind, United States', 'Notable AI model: Qwen Y, Alibaba, China',
+      'Notable AI model: Joint Z, Lab A, Lab B, United States and United Kingdom', 'Notable AI model: No Country, Ricursive Intelligence',
+    ]);
+    expect(m.changes.find((r) => r.kind === 'ai')).toMatchObject({ source: 'Epoch AI, “Data on AI models” (CC BY 4.0)', date: '21 Oct', anchor: 'wk-ai' });
+    expect(m.cards.find((c) => c.kind === 'ai')!.headline).toBe('4 notable AI models published');
+    expect(JSON.stringify(m.cards.find((c) => c.kind === 'ai')!.body)).toContain('No copy of the list from the period’s first day was kept');
+    expect(m.changes.find((r) => r.kind === 'ai')!.detail).toBe('No copy of Epoch’s list from the period’s first day was kept, so these are counted by publication date, which can miss models Epoch adds late.');
+    const many = Array.from({ length: 12 }, (_, i) => [`M${i}`, 'Org', `2026-10-${17 + (i % 5)}`, 'China', 'Language']);
+    const big = weekPageFor(withAi(many), null, null);
+    expect(ai(withAi(many)).items).toHaveLength(10);
+    expect(big.changes.filter((r) => r.kind === 'ai')).toHaveLength(6);
+    expect(big.changes.filter((r) => r.kind === 'ai').at(-1)!.text).toBe('And 7 more notable AI models');
+  });
+
+  it('counts the models added to Epoch’s list since the period’s first day (by name and organisation), whatever their publication date', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    // On the first day's copy: Qwen Y, Old One and a same-named model from another organisation; since then Epoch added Gemini X, Joint Z, No Country and a late one published in September.
+    const before = [models[1], models[4], ['Gemini X', 'Another Lab', '2026-10-01', 'China', 'Language']];
+    const now = [...models, ['Late One', 'Somewhere', '2026-09-20', 'France', 'Language'], ['Gemini X', 'Another Lab', '2026-10-01', 'China', 'Language']];
+    const c = ai(withAi(now, undefined, before));
+    expect(c).toMatchObject({ basis: 'added', since: '2026-10-16', first: '2026-09-20', last: '2026-10-21', total: 4 });
+    expect(c.items.map((m) => m.name)).toEqual(['Gemini X', 'Joint Z', 'No Country', 'Late One']);
+    const m = weekPageFor(withAi(now, undefined, before), null, null);
+    expect(m.changes.filter((r) => r.kind === 'ai').map((r) => r.text)).toEqual([
+      'Added to Epoch’s list: Gemini X, Google DeepMind, United States; published 21 Oct',
+      'Added to Epoch’s list: Joint Z, Lab A, Lab B, United States and United Kingdom; published 18 Oct',
+      'Added to Epoch’s list: No Country, Ricursive Intelligence; published 17 Oct',
+      'Added to Epoch’s list: Late One, Somewhere, France; published 20 Sep',
+    ]);
+    const card = m.cards.find((x) => x.kind === 'ai')!;
+    expect(card.headline).toBe('4 notable AI models added to Epoch’s list');
+    expect(JSON.stringify(card.body)).toContain('now that were not on it on 16 Oct 2026, the period’s first day, whatever their publication date (20 Sep – 21 Oct 2026)');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const f = weekFacts('2026-43', { ...withAi(now, undefined, before), week: '2026-43' }, () => false).facts;
+    expect(f.find((x) => x.id === 'ai-models')!.statement).toMatch(/^Epoch AI added 4 notable AI models to its list in the week: models on the list at the end of the week and not on it on 16 October 2026, published between 20 September 2026 and 21 October 2026\.$/);
+    // Nothing added since the first day: no card, and the No new data line says so.
+    const same = weekPageFor(withAi(models, undefined, models), null, null);
+    expect(same.cards.map((x) => x.kind)).not.toContain('ai');
+    expect(same.quiet.find((q) => q.name === 'Epoch AI notable models')!.detail).toBe('no model added to its list in the period; newest in its list 21 Oct');
+  });
+
+  it('gives the summary facts; draws nothing when none were published or Epoch has not changed; a week frozen without the card gives no row or fact', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const w = withAi();
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('ai-'));
+    expect(f.map((x) => x.id)).toEqual(['ai-models', 'ai-model-1', 'ai-model-2', 'ai-model-3', 'ai-model-4']);
+    expect(f[0]).toMatchObject({ value: 4, unit: 'models' });
+    expect(f[1].places).toEqual(['USA']);
+    expect(f[1].statement).toBe('Epoch AI’s list of notable AI models has Gemini X, published on 21 October 2026 by Google DeepMind, an organisation in the United States.');
+    const none = weekPageFor(withAi([models[4]]), null, null);
+    expect(none.cards.map((c) => c.kind)).not.toContain('ai');
+    expect(none.quiet.find((q) => q.name === 'Epoch AI notable models')!.detail).toBe('no model published in the period; newest in its list 1 Sep');
+    const old = weekPageFor(withAi(models, '2026-10-02T05:00:00Z'), null, null);
+    expect(old.changes.some((r) => r.kind === 'ai')).toBe(false);
+    expect(old.quiet.find((q) => q.name === 'Epoch AI notable models')!.detail).toBe('no new data since 2 Oct');
+    const plain = computeWeek(input());
+    expect(ai(plain)).toBeUndefined();
+    expect(weekFacts('2026-43', { ...plain, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('ai-'))).toBe(false);
+  });
+});
+
+describe('This week new data (the slower sources)', () => {
+  const day = (changed: string, to?: string) => ({ fetched: '2026-10-22T05:00:00Z', changed: `${changed}T05:00:00Z`, ...(to ? { dataTo: to } : {}) });
+  const withData = (extra: Record<string, ReturnType<typeof day>>) => computeWeek(input({ sources: { ...input().sources, ...extra } }));
+
+  it('has an item for each slower source whose files changed in the period, with the day they changed and the period they cover; no card', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = withData({ unhcr: day('2026-10-20', '2026'), 'imf-weo': day('2026-10-18', '2031'), treasury: day('2026-10-19', '2026-08'), faostat: day('2026-10-02', '2024'), owid: day('2026-10-22', '2025') });
+    const c = w.cards.find((x) => x.kind === 'datasets') as Extract<(typeof w.cards)[number], { kind: 'datasets' }>;
+    // FAOSTAT changed on 2 October, before the period (16–22 October): not new in it.
+    expect(c.items).toEqual([{ id: 'owid', changed: '2026-10-22', to: '2025' }, { id: 'unhcr', changed: '2026-10-20', to: '2026' }, { id: 'treasury', changed: '2026-10-19', to: '2026-08' }, { id: 'imf-weo', changed: '2026-10-18', to: '2031' }]);
+    const m = weekPageFor(w, null, null);
+    expect(m.cards.map((x) => x.kind)).not.toContain('datasets');
+    const rows = m.changes.filter((r) => r.kind === 'datasets');
+    expect(rows.map((r) => r.text)).toEqual([
+      'New data: Our World in Data CO2 data, data to 2025', 'New data: UNHCR refugee data, data to 2026',
+      'New data: US Treasury holdings of US securities (TIC), data to Aug 2026', 'New data: IMF World Economic Outlook, data to 2031 (includes projections)',
+    ]);
+    // The day the source's files changed, not the day the site fetched them (22 Oct).
+    expect(rows.map((r) => r.date)).toEqual(['22 Oct', '20 Oct', '19 Oct', '18 Oct']);
+    expect(rows[1]).toMatchObject({ source: 'UNHCR', anchor: undefined, go: 'See where it is used' });
+    expect(rows[1].href).toMatch(/^\//);
+  });
+
+  it('has none when no slower source changed in the period, or when the week predates the field; a week frozen without it gives no row or fact', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const { weekFacts } = await import('../../src/lib/ai/week-facts.ts');
+    const none = withData({ unhcr: day('2026-10-01', '2026') });
+    expect(none.cards.map((x) => x.kind)).not.toContain('datasets');
+    expect(weekPageFor(none, null, null).changes.some((r) => r.kind === 'datasets')).toBe(false);
+    const w = withData({ unhcr: day('2026-10-20', '2026') });
+    const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('data-'));
+    expect(f).toHaveLength(1);
+    expect(f[0].statement).toBe('UNHCR refugee data had new data in the week: its files changed on 20 October 2026, and its latest period is 2026.');
+    const frozen = { ...w, cards: w.cards.filter((x) => x.kind !== 'datasets') };
+    expect(weekFacts('2026-43', { ...frozen, week: '2026-43' }, () => false).facts.some((x) => x.id.startsWith('data-'))).toBe(false);
+    expect(hasFigures(w.cards.find((x) => x.kind === 'datasets')!)).toBe(false);
+  });
+
+  it('keeps at most five rows and says how many datasets more', async () => {
+    const { weekPageFor } = await import('../../src/lib/week.ts');
+    const w = withData(Object.fromEntries(['unhcr', 'faostat', 'treasury', 'imf-weo', 'worldbank', 'owid'].map((id, i) => [id, day(`2026-10-${17 + i}`, '2025')])));
+    const rows = weekPageFor(w, null, null).changes.filter((r) => r.kind === 'datasets');
+    expect(rows).toHaveLength(6);
+    expect(rows.at(-1)!.text).toBe('And 1 more dataset with new data');
   });
 });

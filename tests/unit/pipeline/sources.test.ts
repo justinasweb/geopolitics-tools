@@ -6,10 +6,10 @@ import type { FetchResult } from '../../../pipeline/lib/source.ts';
 import celestrak, { COLUMNS as SATCAT_COLUMNS } from '../../../pipeline/sources/celestrak.ts';
 import csl from '../../../pipeline/sources/csl.ts';
 import epoch from '../../../pipeline/sources/epoch.ts';
-import euSanctions, { COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/sources/eu-sanctions.ts';
+import euSanctions, { DEFAULT_URL as EU_URL, unavailable, COLUMNS as EU_COLUMNS, isoDate } from '../../../pipeline/sources/eu-sanctions.ts';
 import gdacs from '../../../pipeline/sources/gdacs.ts';
 import { SOURCES } from '../../../pipeline/sources/index.ts';
-import ioda from '../../../pipeline/sources/ioda.ts';
+import ioda, { LIMIT } from '../../../pipeline/sources/ioda.ts';
 import owid, { COLUMNS as OWID_COLUMNS, releaseOf } from '../../../pipeline/sources/owid.ts';
 import treasury, { newestMonth } from '../../../pipeline/sources/treasury.ts';
 import unhcr, { foldPairs, num } from '../../../pipeline/sources/unhcr.ts';
@@ -253,6 +253,32 @@ describe('eu-sanctions', () => {
     expect(r.dataTo).toBe('2026-10-24');
     expect(isoDate('23/10/2026')).toBe('2026-10-23');
   });
+
+  it('asks for the Commission’s public CSV export, or the address in EU_FSF_URL when one is set', async () => {
+    const header = [...EU_COLUMNS];
+    const csv = toCsv([header, ...Array.from({ length: 2100 }, (_, i) => header.map((h) => (h === 'Entity_LogicalId' ? String(i) : 'x')))], ';');
+    const calls: string[] = [];
+    await euSanctions.fetch(ctxFor(fakeHttp([[/webgate\.ec\.europa\.eu/, () => csv]], calls)));
+    expect(calls).toEqual([EU_URL]);
+    expect(EU_URL).toMatch(/^https:\/\/webgate\.ec\.europa\.eu\/fsd\/fsf\/public\/files\/csvFullSanctionsList_1_1\/content\?token=/);
+    const own: string[] = [];
+    const c = ctxFor(fakeHttp([[/mirror\.example/, () => csv]], own));
+    c.env = { EU_FSF_URL: 'https://mirror.example/fsf.csv?token=abc' };
+    await euSanctions.fetch(c);
+    expect(own).toEqual(['https://mirror.example/fsf.csv?token=abc']);
+  });
+
+  it('says the download is unavailable, with the HTTP code, when the Commission answers 401 or with a login page, and keeps the last good copy', async () => {
+    const outage = (code: number | string) => `EU FSF download unavailable (HTTP ${code} / login or sorry page); last good copy kept, may be an outage on the Commission’s side`;
+    expect(unavailable(401)).toBe(outage(401));
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => new Response('Unauthorized', { status: 401 })]])))).rejects.toThrow(outage(401));
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => new Response('Forbidden', { status: 403 })]])))).rejects.toThrow(outage(403));
+    // A login page answered with 200 where the CSV should be: the same outage, not a format error.
+    const login = '<!DOCTYPE html>\n<html lang="en"><head><meta name="Title" content="EU Login" /></head></html>';
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => login]])))).rejects.toThrow(outage(200));
+    // Other errors (a 5xx, a timeout) keep their own message.
+    await expect(euSanctions.fetch(ctxFor(fakeHttp([[/fsf/, () => new Response('down', { status: 404 })]])))).rejects.not.toThrow(/last good copy kept/);
+  });
 });
 
 describe('epoch', () => {
@@ -275,15 +301,43 @@ describe('epoch', () => {
 });
 
 describe('ioda', () => {
-  it('asks 30 days at a time, merges the windows and leaves request metadata out', async () => {
+  const query = (url: string) => Object.fromEntries(new URL(url).searchParams);
+
+  it('asks under 28 days at a time, 5,000 events a page, merges the windows and leaves request metadata out', async () => {
     const events = Array.from({ length: 80 }, (_, i) => ({ location: `country/${iso(i).slice(0, 2)}`, start: 1_790_000_000 + i, duration: 3600, score: 10 }));
     const calls: string[] = [];
     const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', requestParameters: { until: 1 }, data: events })]], calls)));
-    expect(calls).toHaveLength(13);
+    // A year in 27-day windows: 14 requests (the 30-day windows of before now get HTTP 400), one page each.
+    expect(calls).toHaveLength(14);
+    for (const url of calls) {
+      const q = query(url);
+      expect(Number(q.until) - Number(q.from)).toBeLessThanOrEqual(27 * 86_400);
+      expect(Number(q.until) - Number(q.from)).toBeLessThan(28 * 86_400);
+      expect(q).toMatchObject({ entityType: 'country', format: 'codf', limit: '5000', page: '0' });
+    }
     expect(JSON.parse(body(r, 'outage_events.json'))).toEqual({ type: 'outages.events', data: events });
   });
 
-  it('asks only for the last 30 days when a saved copy has the rest of the year, and the whole year at 00 UTC', async () => {
+  it('reads the next page when a window has a whole page of events, and stops at the first short one', async () => {
+    const mk = (n: number, from: number) => Array.from({ length: n }, (_, i) => ({ location: `country/${iso(from + i).slice(0, 2)}`, start: 1_790_000_000 + from + i, duration: 60 }));
+    const first = mk(LIMIT, 0);
+    const second = mk(40, LIMIT);
+    const calls: string[] = [];
+    const now = new Date('2026-10-24T12:00:00Z');
+    const t = Math.floor(now.getTime() / 1000);
+    // A saved copy with the rest of the year and a run not at 00 UTC: one window, two pages.
+    const old = Array.from({ length: 60 }, (_, i) => ({ location: 'country/AA', start: t - 200 * 86_400 + i, duration: 60 }));
+    const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, (url) => ({ type: 'outages.events', data: query(url).page === '0' ? first : second })]], calls), { 'outage_events.json': JSON.stringify({ type: 'outages.events', data: old }) }, now));
+    expect(calls.map((u) => query(u).page)).toEqual(['0', '1']);
+    expect(JSON.parse(body(r, 'outage_events.json')).data).toHaveLength(60 + LIMIT + 40);
+  });
+
+  it('says what the API answered when a window is refused, instead of "no data array"', async () => {
+    const refused = { type: 'outages.events', error: 'time window must not exceed 28 days without a specific entityCode filter (up to 20 codes)', data: null };
+    await expect(ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => refused]])))).rejects.toThrow(/no "data" array; the format changed \(time window must not exceed 28 days/);
+  });
+
+  it('asks only for the last 27 days when a saved copy has the rest of the year, and the whole year at 00 UTC', async () => {
     const now = new Date('2026-10-24T12:00:00Z');
     const t = Math.floor(now.getTime() / 1000);
     const old = Array.from({ length: 60 }, (_, i) => ({ location: 'country/AA', start: t - 200 * 86_400 + i, duration: 60 }));
@@ -293,10 +347,11 @@ describe('ioda', () => {
     const calls: string[] = [];
     const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', data: [recent] })]], calls), { 'outage_events.json': saved }, now));
     expect(calls).toHaveLength(1);
+    expect(Number(query(calls[0]).from)).toBe(t - 27 * 86_400);
     expect(JSON.parse(body(r, 'outage_events.json')).data).toEqual([...old, recent]);
     const nightly: string[] = [];
     await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', data: [...old, recent] })]], nightly), { 'outage_events.json': saved }, new Date('2026-10-24T00:41:00Z')));
-    expect(nightly).toHaveLength(13);
+    expect(nightly).toHaveLength(14);
   });
 });
 

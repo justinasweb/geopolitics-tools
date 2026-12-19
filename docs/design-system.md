@@ -31,7 +31,7 @@ The Atlas design system (Claude Design, batches 1–7) as Astro components. Phas
 
 Page frame: `Header`, `PhoneMenu`, `Footer`, `Lockup` + `LogoSprite`, `Breadcrumbs`, `PageToc`, `Icon`. Sources and status: `SourceLine`, `StatusTag` (also Sample), `Notice`. Data display:
 `KeyFigure` (in a `.gt-kfrow`), `RankedBars`, `DataTable`, `ChartState`, buttons (`.gt-btn`, `.gt-btn--quiet`).
-This week: `CountRow`, `WeekCard` with `WeekCardBody` (alert list, paired bars, compact tables) and `RefBars`,
+This week: `WeekChanges` (the "What changed" list and the "No new data" line), `CountRow` (not on the page now), `WeekCard` with `WeekCardBody` (alert list, paired bars, compact tables) and `RefBars`,
 `LatestFeed`, `WeekSummary`, `WeekNav`, `WeekGlyph` (styles in `week.css`).
 Filters: `SegmentedControl`, `Dropdown`, `CountrySearch`, `Chips`, `YearSlider`. Maps: `MapLegend`, `MapTooltip`,
 `CountryPanel` + `PanelFacts`; the interactive map view's `MapControls` and `MapStage` (phase 4, see

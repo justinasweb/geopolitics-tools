@@ -49,7 +49,7 @@ const names = await srcPage.evaluate(() => [...document.querySelectorAll('.gt-sr
 const known = [...new Set([...names, 'World Bank', 'IMF', 'UN ', 'UNHCR', 'FAOSTAT', 'USGS', 'SIPRI', 'EIA', 'Comtrade', 'Ember', 'Global Carbon Budget', 'GDACS', 'IODA', 'UCDP', 'Epoch', 'CelesTrak', 'FAS', 'AidData', 'Aqueduct', 'AQUASTAT', 'Global Dam Watch', 'EuRepoC', 'Treasury', 'TIC', 'OFAC', 'Consolidated Screening List', 'CSL', 'member lists', 'EU sanctions', 'UK Sanctions', 'IPC', 'TeleGeography', 'OpenStreetMap', 'Natural Earth', 'UNODA', 'geopolitics.tools'])];
 await srcPage.close();
 
-const FIGURES = '.gt-kf, .gt-cpstat, .gt-lcw, svg.gt-smap, .gt-stage, .gt-pyr, table.gt-table, .gt-bars, .gt-qbars, .gt-counts, .gt-card:not(.gt-card--empty)';
+const FIGURES = '.gt-kf, .gt-cpstat, .gt-lcw, svg.gt-smap, .gt-stage, .gt-pyr, table.gt-table, .gt-bars, .gt-qbars, .gt-counts, .gt-card';
 const missing = [];
 const htmlPages = [...pages].filter(([p, s]) => s === 200 && isPage(p) && !p.startsWith('/dev')).map(([p]) => p);
 for (const path of htmlPages) {

@@ -14,14 +14,22 @@
 import { inSentence, list } from '../../i18n/pages.en.ts';
 import { LIST_NAMES, PRICE_TEXT, WEEK_TEXT as W, day, month } from '../../i18n/week.en.ts';
 import { place } from '../places.ts';
-import { hasFigures, type AlertItem, type Card, type SanctionsCard, type WeekData } from '../week/model.ts';
+import { hasFigures, hasQuakes, type AlertItem, type Card, type QuakesPart, type AiCard, type DatasetsCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
+import { wholePercent } from '../../adapters/portwatch.ts';
+import { yearsText } from '../../i18n/chokepoints.en.ts';
 import type { Fact, FactsFile } from './facts.ts';
 import { withheld } from '../../data/licences.ts';
 
 /** Where each source's data can be checked. */
 export const WEEK_LINKS: Record<string, string> = {
   disaster: 'https://www.gdacs.org/',
+  shipping: 'https://portwatch.imf.org/',
+  space: 'https://celestrak.org/satcat/search.php',
+  ai: 'https://epoch.ai/data/ai-models',
+  'data-unhcr': 'https://www.unhcr.org/refugee-statistics/', 'data-faostat': 'https://www.fao.org/faostat/', 'data-treasury': 'https://ticdata.treasury.gov/', 'data-imf-weo': 'https://www.imf.org/en/Publications/WEO',
+  'data-worldbank': 'https://data.worldbank.org/', 'data-owid': 'https://ourworldindata.org/co2-and-greenhouse-gas-emissions',
+  quakes: 'https://earthquake.usgs.gov/earthquakes/map/',
   conflict: 'https://ucdp.uu.se/downloads/',
   prices: 'https://www.worldbank.org/en/research/commodity-markets',
   outage: 'https://ioda.inetintel.cc.gatech.edu/',
@@ -34,7 +42,7 @@ export const WEEK_LINKS: Record<string, string> = {
 const LIST_PLACE: Record<string, string | undefined> = { US: 'USA', UK: 'GBR' };
 /** Names the summary may use that the checker would otherwise read as a figure or a country ("Thai 5%", "US hard red
  *  winter"): the sources, the lists and the price series. */
-const NAMES = ['GDACS', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
+const NAMES = ['GDACS', 'USGS', 'CelesTrak', 'SATCAT', 'Epoch AI', 'PortWatch', 'IMF PortWatch', 'UCDP', 'IODA', 'IPC', 'Cadre Harmonisé', 'IPC Phase 5', 'Phase 5', 'Pink Sheet', 'SDN', 'Entity List', 'UK Sanctions List', 'Consolidated Screening List', 'Rice, Thai 5%', 'Thai 5%', 'Thai rice with 5% broken grains', 'US hard red winter', 'million British thermal units', 'Specially Designated Nationals', 'consolidated financial sanctions list'];
 /** At most this many alerts and outages are listed one by one; the counts cover them all. */
 export const WEEK_ITEMS = 8;
 
@@ -73,17 +81,109 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
     id: 'week', statement: `This summary covers ISO week ${n} of ${year}, from ${long(from)} to ${long(to)}.`,
     value: n, unit: 'week', source: 'geopolitics.tools, This week', link: `https://geopolitics.tools/this-week/${id}`, date: w.made.slice(0, 10),
   }];
-  for (const c of w.cards) if (hasFigures(c)) facts.push(...cardFacts(c, from, out));
+  for (const c of w.cards) {
+    if (hasFigures(c) || c.kind === 'datasets') facts.push(...cardFacts(c, from, out));
+    // Earthquakes stand apart from GDACS's alerts: a quiet GDACS card says nothing of alerts, and a withheld one still has them.
+    if (c.kind === 'disaster' && hasQuakes(c) && c.quakes) facts.push(...quakeFacts(c.quakes));
+  }
   return {
     id: `week:${id}`, kind: 'week', subject: `week ${n} of ${year} (${long(from)} to ${long(to)})`,
-    countries: [], names: NAMES,
+    countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : []))],
     generated: `scripts/week.ts, from the frozen week ${id} (data/raw/weeks/${id}.json, made ${w.made})`, facts,
   };
+}
+
+/** Slower sources whose files changed in the week: the dataset, the day its file changed and the latest period it covers. A change
+ *  can revise earlier figures as well as add new ones, so a statement says "new data", never what changed in it. */
+function datasetFacts(c: DatasetsCard): Fact[] {
+  return c.items.map((i) => ({
+    id: `data-${i.id}`, source: W.datasetName[i.id] ?? i.id, link: WEEK_LINKS[`data-${i.id}`] ?? 'https://geopolitics.tools/sources', date: i.changed, period: i.to,
+    statement: `${W.datasetName[i.id] ?? i.id} had new data in the week: its files changed on ${long(i.changed)}${i.to ? `, and its latest period is ${/^\d{4}-\d\d$/.test(i.to) ? monthLong(i.to) : i.to}${W.datasetNote[i.id] ? `, which ${W.datasetNote[i.id]}` : ''}` : ''}.`,
+  }));
+}
+
+/** Notable AI models published in the week, from Epoch AI's list: the count and each model's organisation and country. */
+function aiFacts(c: AiCard): Fact[] {
+  const src = { source: 'Epoch AI, Data on AI models', link: WEEK_LINKS.ai, date: c.src.changed.slice(0, 10) };
+  const added = c.basis === 'added' && !!c.since;
+  const out: Fact[] = [{
+    id: 'ai-models', value: c.total, unit: 'models', ...src,
+    statement: added
+      ? `Epoch AI added ${c.total} notable AI ${plural(c.total, 'model', 'models')} to its list in the week: models on the list at the end of the week and not on it on ${long(c.since!)}, published ${c.first === c.last ? `on ${long(c.first)}` : `between ${long(c.first)} and ${long(c.last)}`}.`
+      : `Epoch AI’s list of notable AI models has ${c.total} ${plural(c.total, 'model', 'models')} with a publication date in the week. Epoch adds a model some time after it is published, so the list can gain more for the week later: its newest publication date is ${long(c.asOf)}.`,
+  }];
+  for (const [i, m] of c.items.slice(0, WEEK_ITEMS).entries()) {
+    const places = known(m.places);
+    out.push({ id: `ai-model-${i + 1}`, period: m.date, places, ...src, statement: `Epoch AI’s list of notable AI models has ${m.name}, published on ${long(m.date)}${m.org ? ` by ${m.org}` : ''}${places.length ? `, an organisation in ${list(places.map(nameOf))}` : ''}${added ? ', added to the list in the week' : ''}.` });
+  }
+  return out;
+}
+
+/** Satellites launched in the week, from CelesTrak's SATCAT: the payloads and launches, then the owners named on the card. */
+function spaceFacts(c: SpaceCard): Fact[] {
+  const src = { source: 'CelesTrak SATCAT', link: WEEK_LINKS.space, date: c.src.changed.slice(0, 10) };
+  const added = c.basis === 'added' && !!c.since;
+  const dates = c.first === c.last ? `on ${long(c.first)}` : `between ${long(c.first)} and ${long(c.last)}`;
+  const lag = `SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is ${long(c.asOf)}.`;
+  const out: Fact[] = [
+    { id: 'space-payloads', statement: added
+      ? `CelesTrak’s SATCAT added ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}: objects it listed at the end of the week and did not list on ${long(c.since!)}, launched ${dates}.`
+      : `CelesTrak’s SATCAT lists ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} launched in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}. ${lag}`,
+    value: c.payloads, unit: 'payloads', ...src },
+    { id: 'space-launches', statement: added ? `The payloads CelesTrak’s SATCAT added in the week came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.` : `The payloads launched in the week, listed in CelesTrak’s SATCAT, came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.`, value: c.launches, unit: 'launches', ...src },
+  ];
+  for (const [i, o] of c.owners.entries()) {
+    const places = o.place && known([o.place]).length ? [o.place] : [];
+    out.push({ id: `space-owner-${i + 1}`, statement: `${o.n} of the payloads ${added ? 'CelesTrak’s SATCAT added' : 'launched'} in the week ${plural(o.n, 'is', 'are')} owned by ${o.place ? nameOf(o.place) : W.spaceOwner(o.code)}, as CelesTrak’s SATCAT names the owner.`, value: o.n, unit: 'payloads', places, ...src });
+  }
+  return out;
+}
+
+/** Chokepoints below their usual level in the days PortWatch's counts cover (not the week's): each one's crossings, usual
+ *  level and the change, a fact apiece so a draft can state them. The count says how many of how many. */
+function shippingFacts(c: ShippingCard): Fact[] {
+  const days = W.shippingDays(c.from, c.to);
+  const src = { source: 'IMF PortWatch', link: WEEK_LINKS.shipping, date: c.src.changed.slice(0, 10) };
+  const out: Fact[] = [{
+    id: 'chokepoints-below', statement: `IMF PortWatch counted ${c.rows.length} of its ${c.tracked} chokepoints with at least 10% fewer crossings than usual on ${days}, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.`,
+    value: c.rows.length, unit: 'chokepoints', period: c.to, ...src,
+  }];
+  for (const [i, r] of c.rows.slice(0, WEEK_ITEMS).entries()) {
+    const few = r.avg7 < 1 && r.days === 7;
+    const the = `the ${r.name}`;
+    out.push(
+      { id: `chokepoint-${i + 1}`, statement: `${few ? `${r.total} crossings in the 7 days` : `${r2(r.avg7)} crossings a day`} at ${the} on ${days}.`, value: few ? r.total : r2(r.avg7), unit: few ? 'crossings in 7 days' : 'crossings a day', period: c.to, ...src },
+      { id: `chokepoint-${i + 1}-usual`, statement: `The usual level at ${the}, the median for the same week in ${yearsText(r.years)}, is ${few ? `${r2(r.usual * 7)} crossings in 7 days` : `${r2(r.usual)} crossings a day`}.`, value: few ? r2(r.usual * 7) : r2(r.usual), unit: few ? 'crossings in 7 days' : 'crossings a day', period: c.to, ...src },
+      { id: `chokepoint-${i + 1}-change`, statement: `Crossings at ${the} on ${days} were ${Math.abs(wholePercent(r.change))}% below the usual level.`, value: Math.abs(wholePercent(r.change)), unit: '% below the usual level', unitAliases: ['% below'], period: c.to, ...src },
+    );
+  }
+  return out;
+}
+
+/** The week's earthquakes from the USGS catalogue: the count, then each one's magnitude and its depth. */
+function quakeFacts(q: QuakesPart): Fact[] {
+  const src = { source: 'USGS Earthquake Hazards Program', link: WEEK_LINKS.quakes, date: q.src.changed.slice(0, 10) };
+  const out: Fact[] = [{
+    id: 'quakes', statement: `USGS recorded ${q.total} ${plural(q.total, 'earthquake', 'earthquakes')} of magnitude ${q.minMag} or more in the week.`,
+    value: q.total, unit: 'earthquakes', ...src,
+  }];
+  for (const [i, x] of q.items.slice(0, WEEK_ITEMS).entries()) {
+    const where = x.place ? nameOf(x.place) : x.name;
+    const places = x.place && known([x.place]).length ? [x.place] : [];
+    const day = x.time.slice(0, 10);
+    out.push({ id: `quake-${i + 1}`, statement: `USGS recorded an earthquake of magnitude ${x.mag.toFixed(1)} in ${where} on ${long(day)}.`, value: x.mag, unit: 'magnitude', period: day, places, ...src });
+    if (x.depth !== undefined) out.push({ id: `quake-${i + 1}-depth`, statement: `The magnitude ${x.mag.toFixed(1)} earthquake in ${where} on ${long(day)} was at a depth of ${x.depth} km.`, value: x.depth, unit: 'km', period: day, places, ...src });
+  }
+  return out;
 }
 
 function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => boolean): Fact[] {
   const date = c.src.changed.slice(0, 10);
   switch (c.kind) {
+    case 'shipping': return shippingFacts(c);
+    case 'space': return spaceFacts(c);
+    case 'ai': return aiFacts(c);
+    case 'datasets': return datasetFacts(c);
     case 'disaster': {
       const src = { source: 'GDACS', link: WEEK_LINKS.disaster, date };
       if (isWithheld('gdacs')) {
@@ -205,6 +305,13 @@ function sanctionsFacts(c: SanctionsCard, weekStart: string, date: string): Fact
       push(id, LIST_NAMES.US, l.added, l.removed, src, true);
     } else if (l.list === 'US') push(id, `${LIST_NAMES.sdn} and ${LIST_NAMES.entity}`, l.added, l.removed, src, true);
     else push(id, LIST_NAMES[l.list] ?? `the ${t.name} sanctions lists`, l.added, l.removed, src);
+    // The added entries by programme and by type, where the week has them (frozen before 19 Dec 2026: none).
+    if (l.added && l.programmes) {
+      const name = LIST_NAMES[l.list] ?? `the ${t.name} sanctions lists`;
+      const of = (x: number) => `${entries(x)} added to ${name}`;
+      for (const [i, p] of l.programmes.entries()) out.push({ id: `${id}-programme-${i + 1}`, statement: `${of(p.n)} under the programme “${W.programme(l.list, p.key)}”${when}.`, value: p.n, unit: 'entries', ...src });
+      for (const [k, x] of Object.entries(l.types ?? {})) out.push({ id: `${id}-type-${k}`, statement: `${of(x!)} that were ${W.target(k, x!)}${when}.`, value: x!, unit: 'entries', ...src });
+    }
   }
   if (c.places.length) {
     const places = known(c.places.map((p) => p.place));

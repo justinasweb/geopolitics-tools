@@ -152,7 +152,7 @@ export const TRAIL_TEXT = {
     dependencies: ['Dependencies', 'Who imports what, and from whom'],
     'supply-chains': ['Supply chains', 'Supplier to buyer flows'],
     'blocs-overlap': ['Bloc overlap', 'Countries that sit in more than one bloc'],
-    'this-week': ['This week', 'Disasters, conflict and prices, updated daily'],
+    'this-week': ['This week', 'What changed in the last 7 days'],
   } as Record<string, [string, string]>,
   goods: (n: number) => `Supplier to buyer flows for ${n} ${n === 1 ? 'good' : 'goods'}`,
 };

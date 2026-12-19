@@ -17,10 +17,12 @@ import { creditName, data, isWithheld } from './data.ts';
 import { publishedText } from './ai/texts.ts';
 import { place } from './places.ts';
 import { viewHref, paths } from './routes.ts';
-import { computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
-import { isWeekId, lastClosedWeek, rollingWeek, weekNumber, weekRange } from './week/period.ts';
+import { QUAKE_MIN, computeWeek, alertCount, phase5Count, phase5Partial, hasFigures, hasQuakes, feedOrder, CARD_ORDER, CARD_SOURCES, type AlertItem, type Card, type CardKind, type DisasterCard, type FeedItem, type FoodAnalysis, type OutageCard, type WeekData } from './week/model.ts';
+import { isWeekId, lastClosedWeek, prevWeek, rollingWeek, weekId, weekNumber, weekRange } from './week/period.ts';
 import { WEEK_TEXT as W, PRICE_TEXT, day, month, months, pct, range } from '../i18n/week.en.ts';
 import { monthSpan } from './hunger.ts';
+import { CHOKEPOINT_NOTES } from '../data/chokepoint-notes.ts';
+import { anchorOf, changesOf, foodPlace, MAPS, nameOf, gdacsReport, quakeWhere, usgsEvent, type ChangeRow, type QuietItem } from './week-changes.ts';
 import { HUNGER_TEXT } from '../i18n/hunger.en.ts';
 import { inSentence, possessive } from '../i18n/pages.en.ts';
 import { formatValue } from './format.ts';
@@ -29,7 +31,7 @@ import type { Status } from './tags.ts';
 const weeksDir = () => join(process.env.GT_DATA_DIR ?? join(process.cwd(), 'data/raw'), 'weeks');
 const readJson = <T>(p: string): T | null => (existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : null);
 
-const snapshotSources = () => Object.fromEntries(Object.entries(data().snapshot.sources).map(([k, s]) => [k, { fetched: s.fetched, changed: s.changed }]));
+const snapshotSources = () => Object.fromEntries(Object.entries(data().snapshot.sources).map(([k, s]) => [k, { fetched: s.fetched, changed: s.changed, dataTo: s.dataTo }]));
 
 let liveCache: WeekData | null | undefined;
 /** The live page's period: the last 7 days, to the snapshot's day. Null when no source on the page is in the snapshot. */
@@ -71,7 +73,7 @@ export function archivedWeeks(): Map<string, WeekData> {
 }
 
 /** An archived week holds real cards once one of its cards has figures (quiet cards alone do not count). */
-export const weekIndexed = (w: WeekData) => w.cards.some(hasFigures);
+export const weekIndexed = (w: WeekData) => w.cards.some((c) => hasFigures(c) || hasQuakes(c));
 
 export interface Summary { text: string; approved: string }
 /** The editor's approved summary for a week, if there is one: an approved AI draft whose facts are unchanged. */
@@ -83,26 +85,24 @@ export function weekSummary(id: string): Summary | null {
 
 // ---- What the page shows ---------------------------------------------------------------------------------------
 
-const nameOf = (id: string) => place(id)?.name ?? id;
-/** A food analysis's place, with the area it covers when IPC names one: "Palestine (Gaza Strip only)". */
-const foodPlace = (a: { place: string; area?: string }) => (a.area ? `${nameOf(a.place)} (${HUNGER_TEXT.only(a.area)})` : nameOf(a.place));
 const HOURLY = new Set(['disaster', 'outage']);
 /** "21 Oct" or, for hourly sources, "21 Oct, 06:00 UTC". */
 const updatedText = (kind: string, fetched: string) => W.updated(day(fetched), HOURLY.has(kind) ? fetched.slice(11, 16) : undefined);
 
 /** Each kind's shape glyph and categorical colour (the design's), so a kind never relies on colour alone. */
 export const GLYPHS: Record<string, { cat: number; svg: string }> = {
+  datasets: { cat: 8, svg: '<path d="M1 3h10M1 6h10M1 9h10" fill="none" stroke="currentColor" stroke-width="2"/>' },
+  ai: { cat: 7, svg: '<path d="M1 1h4v4H1zM7 1h4v4H7zM1 7h4v4H1zM7 7h4v4H7z"/>' },
+  space: { cat: 7, svg: '<path d="M6 .8l1.5 3.5 3.7.3-2.8 2.4.9 3.7L6 8.8 2.7 10.7l.9-3.7L.8 4.6l3.7-.3z"/>' },
   shipping: { cat: 1, svg: '<path d="M6 .8 11.2 6 6 11.2.8 6z"/>' },
   disaster: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
+  quake: { cat: 4, svg: '<path d="M6 1.2 11.2 10.6H.8z"/>' },
   conflict: { cat: 3, svg: '<circle cx="6" cy="6" r="5"/>' },
   prices: { cat: 8, svg: '<path d="M1 9.5 4.3 5.6 7 7.8 11 2.6" fill="none" stroke="currentColor" stroke-width="2"/>' },
   food: { cat: 2, svg: '<path d="M6 .8l4.7 2.6v5.2L6 11.2 1.3 8.6V3.4z"/>' },
   outage: { cat: 5, svg: '<rect x="1.4" y="1.4" width="9.2" height="9.2"/>' },
   sanctions: { cat: 6, svg: '<path d="M1 2.2h10M1 6h10M1 9.8h6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>' },
 };
-
-/** Where each card's "Open the … map" goes, when that page is live. */
-const MAPS: Record<string, string> = { disaster: 'disasters', conflict: 'conflict', food: 'food-crises', outage: 'internet', sanctions: 'sanctions' };
 
 export interface AlertRow {
   level: 'red' | 'orange';
@@ -118,7 +118,7 @@ export interface AlertRow {
 export interface PairRow { name: string; a: number; b: number; aw: number; bw: number; value: string; change: string }
 export interface TableRow { head: string; sub?: string; cells: { text: string; num?: boolean; dir?: 'up' | 'down' | 'flat' }[] }
 export type Body =
-  | { type: 'alerts'; rows: AlertRow[]; empty?: string; active: AlertRow[]; activeTitle: string; activeNote: string; activeMore?: string; notes: string[] }
+  | { type: 'alerts'; quakes?: { label: string; items: { text: string; date: string; datetime: string; href: string }[]; more?: string }; rows: AlertRow[]; empty?: string; active: AlertRow[]; activeSummary: string; activeNote: string; activeMore?: string; notes: string[] }
   | { type: 'pair'; label: string; rows: PairRow[]; keyA: string; keyB: string; key: string; notes: string[] }
   | { type: 'ref'; label: string; rows: { name: string; width: number; value: string; note?: string }[]; notes: string[] }
   | { type: 'table'; cols: { text: string; num?: boolean }[]; rows: TableRow[]; notes: string[] }
@@ -130,7 +130,8 @@ export interface CardView {
   label: string;
   headline: string;
   wide: boolean;
-  quiet?: { title: string; text: string };
+  /** The anchor the "What changed" rows link to. */
+  id: string;
   body?: Body;
   source: string;
   period: string;
@@ -161,28 +162,17 @@ const fmt = (v: number) => new Intl.NumberFormat('en', { maximumFractionDigits: 
 export const briefKind = (kind: string) => (CARD_SOURCES[kind as CardKind] ?? []).some(isWithheld);
 /** At most this many events on a brief card. */
 const BRIEF_ITEMS = 7;
-/** GDACS's report on one alert: its id is the event type and number ("TC1001234"). */
-const gdacsReport = (id: string) => {
-  const m = id.match(/^([A-Z]{2})(\d+)$/);
-  return m ? `https://www.gdacs.org/report.aspx?eventtype=${m[1]}&eventid=${m[2]}` : 'https://www.gdacs.org/';
-};
 /** IODA's page for one country. */
 const iodaCountry = (id: string) => {
   const c = place(id)?.iso2;
   return c ? `https://ioda.inetintel.cc.gatech.edu/country/${c}` : 'https://ioda.inetintel.cc.gatech.edu/';
 };
 
-function briefView(c: DisasterCard | OutageCard, base: Pick<CardView, 'kind' | 'label' | 'wide' | 'updated' | 'tags' | 'href' | 'go'>, span: string, period: string): CardView {
+function briefView(c: DisasterCard | OutageCard, base: Pick<CardView, 'kind' | 'id' | 'label' | 'wide' | 'updated' | 'tags' | 'href' | 'go'>, span: string, period: string): CardView {
   const B = W.brief;
   const source = c.kind === 'disaster' ? W.source.disaster : W.source.outage;
   // Its map view is not built while the source is withheld; the family's other views are not this card's map.
   base = { ...base, href: undefined };
-  if (c.quiet) {
-    return {
-      ...base, headline: W.quietTitle[c.kind], source, period: W.lastData(day(c.src.changed, { year: true })),
-      quiet: { title: W.noNewData(day(c.src.changed)), text: B.quiet[c.kind](day(c.src.changed, { long: true })) },
-    };
-  }
   const items = c.kind === 'disaster'
     ? c.alerts.map((a) => ({ text: B.disaster(a.type, a.places.map(nameOf)), date: day(a.from), datetime: a.from.slice(0, 10), href: gdacsReport(a.id) }))
     : c.rows.map((r) => ({ text: B.outage(nameOf(r.place)), date: day(r.start), datetime: r.start.slice(0, 10), href: iodaCountry(r.place) }));
@@ -201,36 +191,74 @@ function cardView(c: Card, w: WeekData): CardView {
   const span = w.week ? W.span.week : W.span.live;
   const periodText = range(p.from, p.to);
   const base = {
-    kind: c.kind, label: W.kind[c.kind], wide: c.kind === 'sanctions', updated: updatedText(c.kind, c.src.fetched), tags: [] as Status[],
+    kind: c.kind, id: anchorOf(c.kind), label: W.kind[c.kind], wide: c.kind === 'sanctions', updated: updatedText(c.kind, c.src.fetched), tags: [] as Status[],
     href: MAPS[c.kind] ? viewHref(MAPS[c.kind]) : undefined, go: W.go[c.kind],
   };
-  const quiet = (m = '') => ({
-    ...base, headline: W.quietTitle[c.kind], source: '', period: W.lastData(day(c.src.changed, { year: true })),
-    quiet: { title: W.noNewData(day(c.src.changed)), text: W.quiet[c.kind](day(c.src.changed, { long: true }), m) },
-  });
   if ((c.kind === 'disaster' || c.kind === 'outage') && briefKind(c.kind)) return briefView(c, base, span, periodText);
   switch (c.kind) {
+    case 'datasets': throw new Error('New data is a row in What changed, with no card');
+    case 'ai': {
+      return {
+        ...base, headline: W.aiHead(c.total, c.basis === 'added'), source: W.source.ai, period: periodText,
+        body: {
+          type: 'table', cols: [{ text: W.aiCols.model }, { text: W.aiCols.org }, { text: W.aiCols.country }, { text: W.aiCols.date, num: true }],
+          rows: c.items.map((m) => ({ head: m.name, cells: [{ text: m.org }, { text: m.places.map(nameOf).join(', ') }, { text: day(m.date), num: true }] })),
+          notes: [...(c.total > c.items.length ? [W.aiMore(c.total - c.items.length)] : []), W.aiNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }), c.basis === 'added' && c.since ? { since: day(c.since, { year: true }), dates: range(c.first, c.last, { year: true }) } : null)],
+        },
+      };
+    }
+    case 'space': {
+      return {
+        ...base, headline: W.spaceHead(c.payloads, c.launches, c.basis === 'added'), source: W.source.space, period: periodText,
+        body: {
+          type: 'table', cols: [{ text: W.spaceCols.owner }, { text: W.spaceCols.payloads, num: true }],
+          rows: [...c.owners.map((o) => ({ head: o.place ? nameOf(o.place) : W.spaceOwner(o.code), cells: [{ text: String(o.n), num: true }] })), ...(c.others ? [{ head: W.spaceOther, cells: [{ text: String(c.others), num: true }] }] : [])],
+          notes: [W.spaceNote(day(c.asOf, { year: true }), day(c.src.fetched, { year: true }), c.basis === 'added' && c.since ? { since: day(c.since, { year: true }), dates: range(c.first, c.last, { year: true }) } : null)],
+        },
+      };
+    }
+    case 'shipping': {
+      const days = W.shippingDays(c.from, c.to);
+      const few = (r: (typeof c.rows)[number]) => r.avg7 < 1 && r.days === 7;
+      return {
+        ...base, headline: W.shippingHead(c.rows.length, c.tracked), source: W.source.shipping, period: days,
+        body: {
+          type: 'table', cols: [{ text: W.shippingCols.name }, { text: W.shippingCols.change, num: true }, { text: W.shippingCols.now, num: true }, { text: W.shippingCols.usual, num: true }],
+          rows: c.rows.map((r) => ({
+            head: r.name, ...noteSub(r.slug),
+            cells: [{ text: W.shippingChange(r.change), num: true }, { text: W.shippingCrossings(r.avg7, r.total, few(r)), num: true }, { text: W.shippingUsual(r.usual, few(r)), num: true }],
+          })),
+          notes: [W.shippingNote(days, day(c.src.fetched, { year: true }))],
+        },
+      };
+    }
     case 'disaster': {
-      if (c.quiet) return { ...quiet(), source: W.source.disaster };
       const red = c.alerts.filter((a) => a.level === 'red').length;
       const shown = c.alerts.slice(0, 7);
       const active = c.active ?? [];
       const activeShown = active.slice(0, 5);
+      const qk = c.quakes;
+      const qHead = qk ? W.quakesHead(qk.total, qk.minMag) : '';
       return {
-        ...base, headline: W.alertsHead(c.alerts.length, red), source: W.source.disaster, period: periodText,
+        ...base, headline: !qk ? W.alertsHead(c.alerts.length, red) : c.alerts.length ? `${W.alertsHead(c.alerts.length, red)}; ${qHead}` : qHead[0].toUpperCase() + qHead.slice(1),
+        source: qk ? `${W.source.disaster}; ${W.quakesSource}` : W.source.disaster, period: periodText,
         body: {
           type: 'alerts',
+          ...(qk ? { quakes: {
+            label: W.quakesLabel(qk.minMag),
+            items: qk.items.map((q) => ({ text: W.quakeItem(q.mag, quakeWhere(q), q.depth, q.gdacs && W.level(q.gdacs.level).toLowerCase()), date: `${day(q.time)}, ${q.time.slice(11, 16)} UTC`, datetime: q.time.slice(0, 10), href: usgsEvent(q.id) })),
+            ...(qk.total > qk.items.length ? { more: W.quakesMore(qk.total - qk.items.length) } : {}),
+          } } : {}),
           rows: shown.map((a) => alertRow(a, day(a.from), span)),
           active: activeShown.map((a) => alertRow(a, W.sinceDay(day(a.from)), span)),
-          activeTitle: W.activeTitle, activeNote: W.activeNote(span),
+          activeSummary: W.activeSummary(active.filter((a) => a.level === 'red').length, active.filter((a) => a.level === 'orange').length, span), activeNote: W.activeNote(span),
           ...(c.alerts.length ? {} : { empty: W.alertsNone(span) }),
-          notes: [c.alerts.length > shown.length ? W.alertsMore(c.alerts.length - shown.length) : '', c.compared === false ? (w.week ? W.alertsRuleNewPast(span) : W.alertsRuleNew(span)) : W.alertsRule(span)].filter(Boolean),
+          notes: [qk ? W.quakesRule(span, qk.minMag, qk.minMag < QUAKE_MIN, day(qk.src.fetched, { year: true })) : '', c.alerts.length > shown.length ? W.alertsMore(c.alerts.length - shown.length) : '', c.compared === false ? (w.week ? W.alertsRuleNewPast(span) : W.alertsRuleNew(span)) : W.alertsRule(span)].filter(Boolean),
           ...(active.length > activeShown.length ? { activeMore: W.activeMore(active.length - activeShown.length) } : {}),
         },
       };
     }
     case 'conflict': {
-      if (c.quiet) return { ...quiet(month(c.month, true)), source: W.source.conflict(c.preliminary) };
       const top = Math.max(1, ...c.rows.flatMap((r) => [r.a, r.b]));
       const [ma, mb] = [month(c.prev, true).split(' ')[0], month(c.month, true).split(' ')[0]];
       const ups = c.rows.slice(1).filter((r) => r.b > r.a).slice(0, 2).map((r) => nameOf(r.place));
@@ -250,7 +278,6 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'prices': {
-      if (c.quiet) return { ...quiet(month(c.month, true)), source: W.source.prices };
       const moves = c.rows.filter((r) => r.month !== null).map((r) => ({ name: PRICE_TEXT[r.code].name, c: r.month! }));
       const up = moves.filter((m) => m.c > 0.005).sort((a, b) => b.c - a.c)[0] ?? null;
       const down = moves.filter((m) => m.c < -0.005).sort((a, b) => a.c - b.c)[0] ?? null;
@@ -267,7 +294,6 @@ function cardView(c: Card, w: WeekData): CardView {
     }
     case 'food': {
       const inForce = W.inForce(day(c.day, { year: true }));
-      if (c.quiet) return { ...quiet(W.countries(c.phase5)), source: creditName('ipc') };
       const top = Math.max(1, ...c.rows.map((r) => r.people));
       const added = c.added ?? [];
       return {
@@ -287,7 +313,6 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'outage': {
-      if (c.quiet) return { ...quiet(), source: W.source.outage };
       return {
         ...base, headline: W.outagesHead(c.rows.length), source: W.source.outage, period: periodText,
         body: c.rows.length ? {
@@ -298,20 +323,25 @@ function cardView(c: Card, w: WeekData): CardView {
       };
     }
     case 'sanctions': {
-      if (c.quiet) return { ...quiet(), source: W.source.sanctions };
-      if (!c.since) return { ...base, headline: W.quietTitle.sanctions, source: W.source.sanctions, period: periodText, quiet: { title: w.week ? W.noBaselinePast : W.noBaseline, text: (w.week ? W.noBaselineTextPast : W.noBaselineText)(day(p.from, { long: true })) } };
+      // A list that did not move is named in the headline ("EU lists unchanged") and left out of the table.
       return {
         ...base, headline: W.sanctionsHead(c.lists.map((l) => ({ name: W.list(l.list).short, added: l.added, removed: l.removed }))), source: W.source.sanctions,
         period: periodText,
         body: {
           type: 'table', cols: [{ text: W.sanctionsCols.list }, { text: W.sanctionsCols.added, num: true }, { text: W.sanctionsCols.removed, num: true }],
-          rows: c.lists.map((l) => ({ head: W.list(l.list).name, sub: W.list(l.list).sub, cells: [{ text: String(l.added), num: true }, { text: String(l.removed), num: true }] })),
-          notes: [c.places.length ? W.sanctionsPlaces(c.places.map((x) => `${nameOf(x.place)} (${x.n})`)) : '', W.sanctionsEntry].filter(Boolean),
+          rows: c.lists.filter((l) => l.added || l.removed).map((l) => ({ head: W.list(l.list).name, sub: W.list(l.list).sub, cells: [{ text: String(l.added), num: true }, { text: String(l.removed), num: true }] })),
+          notes: [...c.lists.filter((l) => l.added && l.programmes).map((l) => W.sanctionsSplitNote(W.list(l.list).name, W.sanctionsSplit(l.list, l.programmes!, l.otherProgrammes ?? 0, l.types ?? {}))), c.places.length ? W.sanctionsPlaces(c.places.map((x) => `${nameOf(x.place)} (${x.n})`)) : '', W.sanctionsEntry].filter(Boolean),
         },
       };
     }
   }
 }
+
+/** A chokepoint's source warning under its name, where PortWatch gives one. */
+const noteSub = (slug: string) => {
+  const note = CHOKEPOINT_NOTES.find((n) => n.slug === slug);
+  return note ? { sub: note.short } : {};
+};
 
 /** A new analysis in a sentence: "Haiti (IPC, Sep 2026 – Feb 2027)". */
 /** A new analysis in the card's list: "Sudan (IPC projection for Oct 2026 – Jan 2027)"; weeks frozen before 25 Nov 2026
@@ -327,6 +357,7 @@ function feedView(f: FeedItem): FeedView {
   switch (f.kind) {
     case 'disaster': return { ...common, text: W.feedItem.disaster(f.level, f.type, f.places.map(nameOf)), href: viewHref('disasters') };
     case 'outage': return { ...common, text: W.feedItem.outage(nameOf(f.place), W.hours(f.hours)), href: viewHref('internet') };
+    case 'quake': return { ...common, text: W.feedItem.quake(f.mag, f.place ? nameOf(f.place) : f.name, f.depth), href: usgsEvent(f.id) };
     case 'conflict': return { ...common, text: W.feedItem.conflict(month(f.month, true)), href: viewHref('conflict') };
     case 'prices': return { ...common, text: W.feedItem.prices(month(f.month, true)) };
     case 'food': return { ...common, text: f.period ? W.feedItem.foodKind(HUNGER_TEXT.label(f.system, f.period, monthSpan(f.from, f.to)), foodPlace(f)) : W.feedItem.food(f.system, foodPlace(f), monthSpan(f.from, f.to)), href: viewHref('food-crises') };
@@ -342,7 +373,11 @@ export interface WeekPageModel {
   description: string;
   shareText: string;
   rangeText: string;
+  /** Figures for the homepage strip and the share card; the page itself shows `changes`. */
   counts: { num: string; label: string; source: string }[];
+  /** One row per real change, in the list's order, and the "No new data" line's items. */
+  changes: ChangeRow[];
+  quiet: QuietItem[];
   cards: CardView[];
   feed: FeedView[];
   feedKinds: string[];
@@ -362,9 +397,15 @@ export function weekPage(id?: string): WeekPageModel | null {
   return w ? weekPageFor(w, id ?? null) : null;
 }
 
+/** The frozen week just before this one: the week before an archived week, or the one before the week the live page's
+ *  last day falls in. Null when it was not frozen (a missing week is never stood in for by an older one). */
+function previousWeek(w: WeekData, weekOf: string | null): WeekData | null {
+  return archivedWeeks().get(prevWeek(weekOf ?? weekId(w.period.to))) ?? null;
+}
+
 /** The page for one period's figures: the last 7 days (id null) or an archived ISO week. Every range on it (title,
  *  counts, cards) comes from that period. */
-export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
+export function weekPageFor(w: WeekData, weekOf: string | null, previous: WeekData | null | undefined = previousWeek(w, weekOf)): WeekPageModel {
   const p = w.period;
   const longRange = range(p.from, p.to, { long: true });
   const path = paths.week(weekOf ?? undefined);
@@ -374,6 +415,8 @@ export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
     ...(n === null ? [] : [{ num: String(n), label: W.counts.disaster(n), source: `GDACS · ${range(p.from, p.to)}` }]),
     ...(p5 === null ? [] : [{ num: String(p5), label: W.counts.food(p5), source: `IPC · ${W.inForce(day(p.to, { year: true }))}${phase5Partial(w) ? `; ${W.foodPartCount(phase5Partial(w), p5)}` : ''}` }]),
   ];
+  // The list is in the reader's order (disasters, food, conflict, outages, sanctions, prices); the cards keep CARD_ORDER.
+  const { rows: changes, quiet, byCard: summaries } = changesOf(w, previous);
   const archive = [...archivedWeeks().keys()];
   // An archived week links to the one before it; the live page to the last few closed weeks.
   const prevId = weekOf ? archive.find((k) => k < weekOf) : undefined;
@@ -397,10 +440,10 @@ export function weekPageFor(w: WeekData, weekOf: string | null): WeekPageModel {
     description: weekOf ? W.archiveDescription(weekNumber(weekOf), range(p.from, p.to)) : W.description(range(p.from, p.to)),
     shareText: weekOf ? W.shareArchive(weekNumber(weekOf), range(p.from, p.to)) : W.shareText(range(p.from, p.to)),
     rangeText: longRange,
-    counts,
-    cards: CARD_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).map((c) => cardView(c, w)),
+    counts, changes, quiet,
+    cards: CARD_ORDER.flatMap((k) => w.cards.filter((c) => c.kind === k)).filter((c) => summaries.get(c)!.rows.length).map((c) => cardView(c, w)),
     feed,
-    feedKinds: [...new Set(feed.map((f) => f.kind))].sort((a, b) => CARD_ORDER.indexOf(a as never) - CARD_ORDER.indexOf(b as never)),
+    feedKinds: [...new Set(feed.map((f) => f.kind))].sort((a, b) => feedOrder(a) - feedOrder(b)),
     nav: {
       prev: prevId ? { href: paths.week(prevId), label: W.week(weekNumber(prevId)), range: range(weekRange(prevId).from, weekRange(prevId).to, { year: false }) } : undefined,
       recent: weekOf ? [] : archive.slice(0, RECENT_WEEKS).map((k) => ({ href: paths.week(k), label: W.weekLink(weekNumber(k), range(weekRange(k).from, weekRange(k).to, { year: false })) })),

@@ -46,8 +46,9 @@ export const HOME_TEXT = {
 
   week: 'This week',
   weekUpdated: 'updated daily',
-  weekMore: 'See this week',
-  weekLabel: 'This week in numbers',
+  /** "See all 9 changes"; with one change or none, a link to the page. */
+  weekMore: (n: number) => (n > 1 ? `See all ${n} changes` : n === 1 ? 'See the change' : 'See this week'),
+  weekLabel: 'What changed this week',
 
   topics: 'Explore by topic',
   /** One plain sentence per hub, in the menu's order. */

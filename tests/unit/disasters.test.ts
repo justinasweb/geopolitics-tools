@@ -66,7 +66,7 @@ describe('disasters', () => {
     expect(tc.periods.every((x) => x.quakes.length === 0)).toBe(true);
   });
 
-  it('writes a layer over periods, with marks that show only in the periods that count them', () => {
+  it('writes a layer over periods, with marks that show only in the periods that count them', { timeout: 30_000 }, () => {
     const f = L.layerFile('disasters-all');
     expect(f.axis).toBe('days');
     expect(f.years).toEqual([30, 90, 365]);

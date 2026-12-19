@@ -179,9 +179,21 @@ drops by itself once Ember's own other-fossil share for Costa Rica 2024 is above
   it, and is dated on the day IPC's data changed: IPC's API gives no publication date. The first copies are kept from
   the first data run after merge, so the first week names none.
 
-### This week's shipping card (raised 22 Nov 2026)
+### This week's shipping card (raised 22 Nov 2026; built 19 Dec 2026)
 
-The This week shipping card and its "chokepoints below normal" count were off while PortWatch was imported by hand once a month (D22). Since the IMF's permission of 28 Nov 2026, PortWatch is fetched daily, so that reason is gone, but the card was never built: it needs its headline and rows (which chokepoints are below usual in the week, from the status on the chokepoint pages), its place in the week summary's facts and the digest, and the frozen weeks' copy. PortWatch's counts end some days before each fetch, so the card would name the days it covers, not the week's.
+Built: the shipping card and its rows in "What changed" list the chokepoints at least 10% below their usual level (the chokepoint pages' own status, "disrupted" from 30%), for the 7 days PortWatch's counts last cover. Those counts end some days before each fetch (30 Nov – 6 Dec in the 11 Dec snapshot), so the card and rows name those days, not the week's. The card is kept in frozen weeks (a card of kind shipping: days, chokepoints compared, one row per chokepoint with its crossings, usual level and change); weeks frozen before 19 Dec 2026 have none. The summary facts have the count and, for the eight furthest below, the crossings, usual level and change. Methodology has a paragraph for Justinas to read.
+
+Still open: a chokepoint that stays below usual for months shows on every week's card, because the card reports status, not a new event; a "newly below" rule would need last week's copy. The "chokepoints below normal" count for the homepage strip and the digest is not built. A chokepoint whose last data day differs from the latest is left out.
+
+### Sanctions programme names on This week (raised 19 Dec 2026)
+
+The added-entries split uses each source's programme groups: the US list's first programme with its executive-order and version suffix dropped, the UK's regime (from its regulation's title), the EU's programme code. `PROGRAMMES` in `src/i18n/week.en.ts` names them in the sources' own wording, checked on 19 Dec 2026: OFAC's programme titles (Sanctions Programs list and tag page) for the US tags, and the titles OpenSanctions gives the EU programmes (without the shared "EU Restrictive measures against / in view of" lead; HAM is "Supporters of Hamas and Palestinian Islamic Jihad"). Tags OFAC files under one programme count together (the Iran tags; Counter Narcotics Trafficking; PAARSS; CAATSA; Sudan and Darfur), and so do the EU's EUAQ and TAQA. A code with no name shows as "US code XYZ" or "EU code XYZ": today only US NS-PLC (a Palestinian Legislative Council list tag, not an OFAC programme). The bare US family RUSSIA is named by OFAC's title for EO 14024, "Russian Harmful Foreign Activities Sanctions"; the few entries under EO 14065 (which OFAC labels "Ukraine/Russia") count with it. FTO counts under Counter Terrorism, as OFAC's tag page links it. An entry with several programmes counts under the first one listed. Re-check the codes when a source adds a programme.
+
+### EU sanctions list: the FSF download is down (raised 19 Dec 2026, corrected the same day)
+
+Since 17 Dec 2026 the Commission's FSF public CSV (`webgate.ec.europa.eu/fsd/fsf/public/files/csvFullSanctionsList_1_1/content?token=…`) has answered the fetcher with HTTP 401, and a browser with a redirect to a login or "sorry" page. It is an outage on the Commission's side, not a policy change: OpenSanctions sees the same on the same token address (opensanctions/opensanctions#6652). The token address and the `EU_FSF_URL` override stay as they are. The fetcher fails with "EU FSF download unavailable (HTTP <code> / login or sorry page); last good copy kept, may be an outage on the Commission's side", and the EU counts on This week and the sanctions maps stay as of the last good copy.
+
+Decision: if it still fails on 2 Jan 2027, escalate by emailing DG FISMA (the FSF's owner) for the status of the download and, if the address has changed, the new one.
 
 ### SIPRI reuse terms: ask for written permission? (raised 9 Dec 2026)
 

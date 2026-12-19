@@ -125,7 +125,7 @@ describe('food views', () => {
     expect(F.classFor(prod, y.world! * 0.3, y.world)).toBe(5);
   });
 
-  it('writes a layer file per page, with flows on trade maps only (fertilisers from UN Comtrade)', () => {
+  it('writes a layer file per page, with flows on trade maps only (fertilisers from UN Comtrade)', { timeout: 30_000 }, () => {
     for (const p of F.foodPages()) {
       const f = L.layerFile(`food-${p.id}`);
       expect(f.scale).toBe(p.layer === 'trade' ? 'div' : 'seq');

@@ -6,7 +6,7 @@
 //                                              twice, the week has no summary and its page shows the cards only.
 //   npm run week:digest [-- --week 2026-45]    on the digest's day: send the owner the post for the Telegram channel
 //                                              (a link to the week's archive page and its approved summary, or the
-//                                              three counts) with a Post button. Nothing reaches the channel until
+//                                              page's "What changed" rows) with a Post button. Nothing reaches the channel until
 //                                              the owner taps Post, and nothing at all while SITE_HOLDING is true.
 //
 // Both read the frozen week from data/raw/weeks/<id>.json (pipeline/pull.ts brings it from R2). Without --week they
@@ -17,18 +17,20 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { promisify } from 'node:util';
 import { dirname, join } from 'node:path';
 import { TELEGRAM_TEXT as T } from '../src/i18n/telegram.en.ts';
-import { range } from '../src/i18n/week.en.ts';
+import { WEEK_TEXT as W, range } from '../src/i18n/week.en.ts';
 import { SECTION_SLUGS } from '../src/i18n/slugs.en.ts';
 import { anthropicClient, draftText, NoKeyError, type DraftClient } from '../src/lib/ai/draft.ts';
 import { factsPath, validateFacts, type FactsFile } from '../src/lib/ai/facts.ts';
 import { readText, saveDraft } from '../src/lib/ai/store.ts';
 import { publishedText } from '../src/lib/ai/texts.ts';
-import { weekCounts, weekFacts } from '../src/lib/ai/week-facts.ts';
+import { weekFacts } from '../src/lib/ai/week-facts.ts';
 import { place } from '../src/lib/places.ts';
+import { withheld } from '../src/data/licences.ts';
+import { changesOf, type Env } from '../src/lib/week-changes.ts';
 import { siteName } from '../src/lib/site.ts';
 import { digestKeyboard, WEEK } from '../src/lib/review.ts';
 import type { WeekData } from '../src/lib/week/model.ts';
-import { lastClosedWeek, weekNumber, weekRange } from '../src/lib/week/period.ts';
+import { lastClosedWeek, prevWeek, weekNumber, weekRange } from '../src/lib/week/period.ts';
 import { sendReview } from './review.ts';
 import { bot, escapeHtml, type Bot } from './telegram.ts';
 
@@ -88,13 +90,27 @@ function writeFacts(f: FactsFile) {
 
 /** The digest post: the week, its approved summary (with the AI note) or its counts, and the link. Plain text, so
  *  what the owner sees is exactly what the channel gets. */
-export function digestPost(id: string, w: WeekData, summaryText: string | null, host = siteName): string {
+/** What the digest's rows read: the pure licence check and credit names, no links. The digest never loads the data snapshot
+ *  (the week workflow and CI may have none), so unlike the page it does not leave withheld sources out of a sample build. */
+const DIGEST_ENV: Env = { isWithheld: withheld, credit: (id) => W.datasetSource[id] ?? id, links: false };
+
+/**
+ * The post for the channel: the approved summary, or, when the week has none, the page's "What changed" rows (the same
+ * wording and order, `changesOf`, with each row's source in brackets): up to T.digestRows of them, then "And N more
+ * changes", or, with no rows at all, the "No new data" line. A withheld source's rows are as the page gives them (IODA:
+ * names, no counts). `previous`: the previous frozen week, for the shipping rows.
+ */
+export function digestPost(id: string, w: WeekData, summaryText: string | null, host = siteName, previous: WeekData | null = null): string {
   const { from, to } = weekRange(id);
   const lines = [T.digestTitle(weekNumber(id), range(from, to, { long: true })), ''];
   if (summaryText) lines.push(summaryText, '', T.digestAi);
   else {
-    const counts = weekCounts(w);
-    if (counts.length) lines.push(T.digestCountsLead, ...counts.map((c) => `• ${T.digestCounts[c.kind](c.n, c.lists)}`));
+    const { rows, quiet } = changesOf(w, previous, DIGEST_ENV);
+    if (rows.length) {
+      lines.push(T.digestChangesLead, ...rows.slice(0, T.digestRows).map((r) => `• ${r.text} (${r.source})`));
+      if (rows.length > T.digestRows) lines.push(T.digestMore(rows.length - T.digestRows));
+    } else if (quiet.length) lines.push(`${W.noNewLabel} ${quiet.map((q) => `${q.name} (${q.detail})`).join(', ')}.`);
+    else lines.push(W.noChanges(W.span.week));
   }
   lines.push('', T.digestLink(weekUrl(id, host)));
   return lines.join('\n');
@@ -126,7 +142,7 @@ export async function digest(id: string, b: Bot, o: { holding: boolean; check?: 
     await b.send(T.digestUnchecked(url, why, d.state === 'ok' ? d.detail : null));
   }
   const s = publishedText(`week:${id}`);
-  const post = digestPost(id, w, s && s.ai ? s.text : null);
+  const post = digestPost(id, w, s && s.ai ? s.text : null, siteName, loadWeek(prevWeek(id)));
   await b.send(escapeHtml(T.digestIntro(weekNumber(id))), { parse_mode: 'HTML' });
   const sent = await b.send(post, { reply_markup: digestKeyboard(id, T.buttons), link_preview_options: { is_disabled: false, url } });
   return sent ? 'sent' : 'not sent';

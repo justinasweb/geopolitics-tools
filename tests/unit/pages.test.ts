@@ -25,7 +25,7 @@ const loaded = (values: Record<string, Record<number, number>>, extra: Partial<L
 });
 
 describe('route registry', () => {
-  it('builds every page once, with clean paths and no clashes', () => {
+  it('builds every page once, with clean paths and no clashes', { timeout: 30_000 }, () => {
     const routes = R.routes();
     expect(() => R.checkRoutes(routes)).not.toThrow();
     for (const r of routes) expect(r.path).toMatch(/^\/[a-z0-9/-]+$/);

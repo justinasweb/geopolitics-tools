@@ -321,24 +321,34 @@ the data run), words in `src/i18n/week.en.ts`. Built from data only.
 - **Period.** `/this-week` covers the last 7 days to the snapshot's day ("Last 7 days: 27 October – 2 November
   2026"). Each closed ISO week, Monday to Sunday (UTC), is frozen by the data run at `/this-week/{yyyy}-{ww}` ("Week
   44: 26 October – 1 November 2026"; see data-pipeline.md, "This week's archive") and read as frozen. On each page the
-  title, the counts and the cards name the same range; conflict and prices also give the month their figures are for.
-- **Counts.** New orange and red GDACS alerts: those that began in the week, or began earlier and rose to orange or
+  title, the changes list and the cards name the same range; conflict and prices also give the month their figures are for.
+- **What changed** (`WeekChanges`, rows from `src/lib/week-changes.ts`). Under the intro and the week in brief: one row per
+  real change, in the order disasters, food, conflict, outages, sanctions, prices (the cards keep `CARD_ORDER`). A row has the
+  kind (glyph and word), one line, the source and date, and a "Details" link to its card (`#wk-{kind}`). One row per new
+  orange or red alert (up to five, then "And N more alerts"), one for new IPC/CH analyses, one for a new UCDP month, one for
+  outages that began, one per sanctions list that moved ("UK Sanctions List: 6 added, 2 removed", zero parts left out; a second line splits the added entries by programme, top three then "other", and by type: people, entities, ships, aircraft; kept in the frozen week as `programmes`, `otherProgrammes` and `types` on each list, absent in weeks frozen before 19 Dec 2026), one
+  for a new Pink Sheet month with its biggest move on the month, one for satellites added to SATCAT in the period (payloads in the latest copy and not in the copy kept on the period's first day, by OBJECT_ID, whatever their launch date; top five owners by place; with no first-day copy, by launch date, and the row says so; kept in the frozen week as a `space` card with `basis`, absent before 19 Dec 2026), one per notable AI model added to Epoch AI's list in the period (in the latest list and not in the copy from the period's first day, by name and organisation, whatever the publication date; with no first-day copy, by publication date; organisation and country as Epoch gives them, up to five rows then "And N more"; kept in the frozen week as an `ai` card with `basis`, absent before 19 Dec 2026), one per slower source whose files changed in the period ("New data: IMF World Economic Outlook, data to 2031"; UNHCR, FAOSTAT, US Treasury TIC, IMF WEO, World Bank indicators, OWID CO2; the day the files changed, not the fetch day; links to the page that uses it; kept in the frozen week as a `datasets` card that is never drawn, absent before 19 Dec 2026), and one per USGS earthquake of the period (M6+, or M5.5+ when fewer than three reach 6; up to five rows, then "And N more earthquakes"). A GDACS earthquake alert within 1 hour and 100 km of a listed quake is that quake's row ("GDACS: orange alert"), with no row of its own. Shipping is one summary row ("10 of 28 chokepoints below their usual level on 30 Nov – 6 Dec 2026; 2 disrupted: …", at most three named, the Hormuz warning beside it) plus a "New" row for each chokepoint newly below or disrupted since the previous frozen week's shipping card (the week just before; no such card with figures, or that week not frozen: the summary only). The quakes are kept in the frozen week as `card.quakes` (absent in weeks frozen before 19 Dec 2026); the Latest feed has the M6+ ones. With no rows: "No source reported a new event or release in
+  these 7 days." A frozen week missing a field (food `added`, conflict `total`) skips that row, never shows 0. The page
+  model's `counts` stay for the homepage strip and the share card; the page itself does not draw them.
+- **Alerts counted.** New orange and red GDACS alerts: those that began in the week, or began earlier and rose to orange or
   red in it (their level in GDACS's copy from the period's first day was lower). Orange and red alerts of every kind
   that began earlier and are still active (lasting into the period, or listed as current by GDACS: a drought's end
-  date is its last update, often weeks back) are listed under "Still active" with their start dates and not counted. A named tropical cyclone that GDACS keeps as
+  date is its last update, often weeks back) are listed under a closed "{N} orange alerts still active, began before this week" disclosure with their start dates and not counted. A named tropical cyclone that GDACS keeps as
   two events with dates that meet is merged into one; other kinds are never merged. Countries with people in
   catastrophic hunger (IPC Phase 5): the latest analysis of each country valid on the period's last day (its months
-  cover that day), kept on a quiet card since the analyses stay in force. The PortWatch count is left out while it is
-  hidden; the row works with one to three counts.
-- **Cards**, in this order, each only when its source is in the snapshot: disasters (GDACS, up to seven alerts, level
+  cover that day), still counted for the homepage strip when no new analysis came. The PortWatch count is left out while it is
+  hidden.
+- **Cards**, in this order, each only when its source is in the snapshot and it has a change row: disasters (GDACS, up to seven alerts, level
   as a word and a solid or outline triangle, the first three countries and "+ 11 more" as a disclosure), conflict (UCDP events by country, latest month against the one before,
   Preliminary when the month comes from a Candidate release), prices (six Pink Sheet series, month and year changes),
   food crises (people in Phase 5 by country, bars without a reference line; new analyses are those missing from the
   IPC copy kept on the period's first day, dated on the day IPC's data changed, named once for its latest period, in the card and the feed), internet outages (IODA, began in the period, no cause) and sanctions (entries added and removed per list against
   the lists on the period's first day). Shipping waits on PortWatch. "Famine" is never said: Phase 5 counts people, and IPC classifies areas separately. Every card gives its
   source, period and when the site last fetched it, and links to its map where there is one.
-- **No new data.** When a source's data last changed before the period began, its card shows "No new data since
-  {date}" and no figures, its box right under the headline.
+- **No new data.** A source with no change row (its data last changed before the period began, or nothing began in it:
+  no alerts, outages, analyses or list entries) has no card. One line under the list names it, each name linking to its
+  map or source: "No new data: UCDP conflict (latest release 23 Nov, covers October 2026), IODA outages (no outages
+  began)". The sanctions table leaves out a list with nothing added or removed; its headline names it as unchanged.
 - **Latest feed.** Orange and red alerts, outages, and the conflict and price releases (dated when the site's copy
   changed), newest first over 30 days (an archived week: its own days), filtered by kind; ten shown, then "Show older
   items" (`src/scripts/week.ts`). Without scripts every item shows.
