@@ -1,0 +1,1099 @@
+{
+  "id": "week:2026-51",
+  "kind": "week",
+  "subject": "week 51 of 2026 (14 December 2026 to 20 December 2026)",
+  "countries": [],
+  "names": [
+    "GDACS",
+    "USGS",
+    "CelesTrak",
+    "SATCAT",
+    "Epoch AI",
+    "PortWatch",
+    "IMF PortWatch",
+    "UCDP",
+    "IODA",
+    "IPC",
+    "Cadre Harmonisé",
+    "IPC Phase 5",
+    "Phase 5",
+    "Pink Sheet",
+    "SDN",
+    "Entity List",
+    "UK Sanctions List",
+    "Consolidated Screening List",
+    "Rice, Thai 5%",
+    "Thai 5%",
+    "Thai rice with 5% broken grains",
+    "US hard red winter",
+    "million British thermal units",
+    "Specially Designated Nationals",
+    "consolidated financial sanctions list",
+    "the Strait of Hormuz",
+    "the Kerch Strait",
+    "the Bosporus Strait",
+    "the Bab el-Mandeb Strait",
+    "the Korea Strait",
+    "the Taiwan Strait",
+    "the Oresund Strait",
+    "the Ombai Strait",
+    "Strait of Hormuz",
+    "Kerch Strait",
+    "Bosporus Strait",
+    "Bab el-Mandeb Strait",
+    "Korea Strait",
+    "Taiwan Strait",
+    "Oresund Strait",
+    "Ombai Strait"
+  ],
+  "generated": "scripts/week.ts, from the frozen week 2026-51 (data/raw/weeks/2026-51.json, made 2026-12-21T00:41:31.820Z)",
+  "facts": [
+    {
+      "id": "week",
+      "statement": "This summary covers ISO week 51 of 2026, from 14 December 2026 to 20 December 2026.",
+      "value": 51,
+      "unit": "week",
+      "source": "geopolitics.tools, This week",
+      "link": "https://geopolitics.tools/this-week/2026-51",
+      "date": "2026-12-21"
+    },
+    {
+      "id": "data-treasury",
+      "source": "US Treasury holdings of US securities (TIC)",
+      "link": "https://ticdata.treasury.gov/",
+      "date": "2026-12-19",
+      "period": "2026-10",
+      "statement": "US Treasury holdings of US securities (TIC) had new data in the week: its files changed on 19 December 2026, and its latest period is October 2026."
+    },
+    {
+      "id": "data-worldbank",
+      "source": "World Bank indicators",
+      "link": "https://data.worldbank.org/",
+      "date": "2026-12-19",
+      "period": "2025",
+      "statement": "World Bank indicators had new data in the week: its files changed on 19 December 2026, and its latest period is 2025."
+    },
+    {
+      "id": "chokepoints-below",
+      "statement": "IMF PortWatch counted 8 of its 28 chokepoints with at least 10% fewer crossings than usual on 7–13 Dec 2026, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.",
+      "value": 8,
+      "unit": "chokepoints",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-1",
+      "statement": "3.71 crossings a day at the Strait of Hormuz on 7–13 Dec 2026.",
+      "value": 3.71,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-1-usual",
+      "statement": "The usual level at the Strait of Hormuz, the median for the same week in 2023–25, is 71.86 crossings a day.",
+      "value": 71.86,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-1-change",
+      "statement": "Crossings at the Strait of Hormuz on 7–13 Dec 2026 were 95% below the usual level.",
+      "value": 95,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-2",
+      "statement": "3 crossings in the 7 days at the Kerch Strait on 7–13 Dec 2026.",
+      "value": 3,
+      "unit": "crossings in 7 days",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-2-usual",
+      "statement": "The usual level at the Kerch Strait, the median for the same week in 2023–25, is 29 crossings in 7 days.",
+      "value": 29,
+      "unit": "crossings in 7 days",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-2-change",
+      "statement": "Crossings at the Kerch Strait on 7–13 Dec 2026 were 90% below the usual level.",
+      "value": 90,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-3",
+      "statement": "49.57 crossings a day at the Bosporus Strait on 7–13 Dec 2026.",
+      "value": 49.57,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-3-usual",
+      "statement": "The usual level at the Bosporus Strait, the median for the same week in 2023–25, is 94.86 crossings a day.",
+      "value": 94.86,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-3-change",
+      "statement": "Crossings at the Bosporus Strait on 7–13 Dec 2026 were 48% below the usual level.",
+      "value": 48,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-4",
+      "statement": "26.29 crossings a day at the Bab el-Mandeb Strait on 7–13 Dec 2026.",
+      "value": 26.29,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-4-usual",
+      "statement": "The usual level at the Bab el-Mandeb Strait, the median for the same week in 2023–25, is 34.29 crossings a day.",
+      "value": 34.29,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-4-change",
+      "statement": "Crossings at the Bab el-Mandeb Strait on 7–13 Dec 2026 were 23% below the usual level.",
+      "value": 23,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-5",
+      "statement": "192 crossings a day at the Korea Strait on 7–13 Dec 2026.",
+      "value": 192,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-5-usual",
+      "statement": "The usual level at the Korea Strait, the median for the same week in 2023–25, is 226.86 crossings a day.",
+      "value": 226.86,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-5-change",
+      "statement": "Crossings at the Korea Strait on 7–13 Dec 2026 were 15% below the usual level.",
+      "value": 15,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-6",
+      "statement": "207.57 crossings a day at the Taiwan Strait on 7–13 Dec 2026.",
+      "value": 207.57,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-6-usual",
+      "statement": "The usual level at the Taiwan Strait, the median for the same week in 2023–25, is 241 crossings a day.",
+      "value": 241,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-6-change",
+      "statement": "Crossings at the Taiwan Strait on 7–13 Dec 2026 were 14% below the usual level.",
+      "value": 14,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-7",
+      "statement": "41.29 crossings a day at the Oresund Strait on 7–13 Dec 2026.",
+      "value": 41.29,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-7-usual",
+      "statement": "The usual level at the Oresund Strait, the median for the same week in 2023–25, is 47.14 crossings a day.",
+      "value": 47.14,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-7-change",
+      "statement": "Crossings at the Oresund Strait on 7–13 Dec 2026 were 12% below the usual level.",
+      "value": 12,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-8",
+      "statement": "8.43 crossings a day at the Ombai Strait on 7–13 Dec 2026.",
+      "value": 8.43,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-8-usual",
+      "statement": "The usual level at the Ombai Strait, the median for the same week in 2023–25, is 9.43 crossings a day.",
+      "value": 9.43,
+      "unit": "crossings a day",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoint-8-change",
+      "statement": "Crossings at the Ombai Strait on 7–13 Dec 2026 were 11% below the usual level.",
+      "value": 11,
+      "unit": "% below the usual level",
+      "unitAliases": [
+        "% below"
+      ],
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "alerts",
+      "statement": "GDACS issued 2 new orange or red disaster alerts in the week: alerts that began, or rose to orange or red, in the week.",
+      "value": 2,
+      "unit": "alerts",
+      "source": "GDACS",
+      "link": "https://www.gdacs.org/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "alerts-red",
+      "statement": "None of the week's new GDACS alerts were red, the highest of GDACS's levels.",
+      "value": 0,
+      "unit": "red alerts",
+      "unitAliases": [
+        "red"
+      ],
+      "source": "GDACS",
+      "link": "https://www.gdacs.org/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "alert-1",
+      "period": "2026-12-19",
+      "places": [
+        "TUR"
+      ],
+      "source": "GDACS",
+      "link": "https://www.gdacs.org/",
+      "date": "2026-12-20",
+      "statement": "GDACS issued an orange alert for an earthquake in Türkiye, from 19 December 2026."
+    },
+    {
+      "id": "alert-2",
+      "period": "2026-03-21",
+      "places": [
+        "BRN",
+        "IDN",
+        "KHM",
+        "LAO",
+        "MYS",
+        "PNG",
+        "PHL",
+        "SGP",
+        "VNM"
+      ],
+      "source": "GDACS",
+      "link": "https://www.gdacs.org/",
+      "date": "2026-12-20",
+      "statement": "GDACS raised its alert for a drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, the Philippines, Singapore and Vietnam to orange in the week; GDACS has tracked this drought since 21 March 2026."
+    },
+    {
+      "id": "quakes",
+      "statement": "USGS recorded 11 earthquakes of magnitude 5.5 or more in the week.",
+      "value": 11,
+      "unit": "earthquakes",
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-1",
+      "statement": "USGS recorded an earthquake of magnitude 7.1 in Japan on 18 December 2026.",
+      "value": 7.1,
+      "unit": "magnitude",
+      "period": "2026-12-18",
+      "places": [
+        "JPN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-1-depth",
+      "statement": "The magnitude 7.1 earthquake in Japan on 18 December 2026 was at a depth of 80 km.",
+      "value": 80,
+      "unit": "km",
+      "period": "2026-12-18",
+      "places": [
+        "JPN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-2",
+      "statement": "USGS recorded an earthquake of magnitude 5.9 in Indonesia on 18 December 2026.",
+      "value": 5.9,
+      "unit": "magnitude",
+      "period": "2026-12-18",
+      "places": [
+        "IDN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-2-depth",
+      "statement": "The magnitude 5.9 earthquake in Indonesia on 18 December 2026 was at a depth of 104 km.",
+      "value": 104,
+      "unit": "km",
+      "period": "2026-12-18",
+      "places": [
+        "IDN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-3",
+      "statement": "USGS recorded an earthquake of magnitude 5.8 in South Sandwich Islands region on 20 December 2026.",
+      "value": 5.8,
+      "unit": "magnitude",
+      "period": "2026-12-20",
+      "places": [],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-3-depth",
+      "statement": "The magnitude 5.8 earthquake in South Sandwich Islands region on 20 December 2026 was at a depth of 10 km.",
+      "value": 10,
+      "unit": "km",
+      "period": "2026-12-20",
+      "places": [],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-4",
+      "statement": "USGS recorded an earthquake of magnitude 5.8 in Türkiye on 19 December 2026.",
+      "value": 5.8,
+      "unit": "magnitude",
+      "period": "2026-12-19",
+      "places": [
+        "TUR"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-4-depth",
+      "statement": "The magnitude 5.8 earthquake in Türkiye on 19 December 2026 was at a depth of 10 km.",
+      "value": 10,
+      "unit": "km",
+      "period": "2026-12-19",
+      "places": [
+        "TUR"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-5",
+      "statement": "USGS recorded an earthquake of magnitude 5.7 in Indonesia on 19 December 2026.",
+      "value": 5.7,
+      "unit": "magnitude",
+      "period": "2026-12-19",
+      "places": [
+        "IDN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-5-depth",
+      "statement": "The magnitude 5.7 earthquake in Indonesia on 19 December 2026 was at a depth of 10 km.",
+      "value": 10,
+      "unit": "km",
+      "period": "2026-12-19",
+      "places": [
+        "IDN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-6",
+      "statement": "USGS recorded an earthquake of magnitude 5.7 in the United States on 16 December 2026.",
+      "value": 5.7,
+      "unit": "magnitude",
+      "period": "2026-12-16",
+      "places": [
+        "USA"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-6-depth",
+      "statement": "The magnitude 5.7 earthquake in the United States on 16 December 2026 was at a depth of 146 km.",
+      "value": 146,
+      "unit": "km",
+      "period": "2026-12-16",
+      "places": [
+        "USA"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-7",
+      "statement": "USGS recorded an earthquake of magnitude 5.7 in Japan on 16 December 2026.",
+      "value": 5.7,
+      "unit": "magnitude",
+      "period": "2026-12-16",
+      "places": [
+        "JPN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-7-depth",
+      "statement": "The magnitude 5.7 earthquake in Japan on 16 December 2026 was at a depth of 567 km.",
+      "value": 567,
+      "unit": "km",
+      "period": "2026-12-16",
+      "places": [
+        "JPN"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-8",
+      "statement": "USGS recorded an earthquake of magnitude 5.7 in Russia on 14 December 2026.",
+      "value": 5.7,
+      "unit": "magnitude",
+      "period": "2026-12-14",
+      "places": [
+        "RUS"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quake-8-depth",
+      "statement": "The magnitude 5.7 earthquake in Russia on 14 December 2026 was at a depth of 10 km.",
+      "value": 10,
+      "unit": "km",
+      "period": "2026-12-14",
+      "places": [
+        "RUS"
+      ],
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "food-phase5",
+      "statement": "1 country has people in catastrophic hunger (IPC Phase 5) in the IPC and Cadre Harmonisé analyses in force on 20 December 2026.",
+      "value": 1,
+      "unit": "countries",
+      "period": "2026-12-20",
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-12-14"
+    },
+    {
+      "id": "food-sdn",
+      "statement": "The IPC analysis of Sudan for October 2026 to January 2027 counts 71424 people in Phase 5 (catastrophe).",
+      "value": 71424,
+      "unit": "people",
+      "period": "2026-10–2027-01",
+      "places": [
+        "SDN"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-12-14"
+    },
+    {
+      "id": "food-sdn-analysed",
+      "statement": "The IPC analysis of Sudan for October 2026 to January 2027 covered 8289617 people, part of the country.",
+      "value": 8289617,
+      "unit": "people",
+      "period": "2026-10–2027-01",
+      "places": [
+        "SDN"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-12-14"
+    },
+    {
+      "id": "food-new-1",
+      "statement": "A new IPC analysis of Pakistan was published in the week, for January 2027 to June 2027.",
+      "period": "2027-01–2027-06",
+      "places": [
+        "PAK"
+      ],
+      "source": "IPC",
+      "link": "https://www.ipcinfo.org/",
+      "date": "2026-12-14"
+    },
+    {
+      "id": "outage-1",
+      "statement": "IODA recorded an internet outage in Venezuela that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "VEN"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-2",
+      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "DEU"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-3",
+      "statement": "IODA recorded an internet outage in Syria that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "SYR"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-4",
+      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "DEU"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-5",
+      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "DEU"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-6",
+      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "DEU"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-7",
+      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "DEU"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "outage-8",
+      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "period": "2026-12-20",
+      "places": [
+        "DEU"
+      ],
+      "source": "IODA, Georgia Tech",
+      "link": "https://ioda.inetintel.cc.gatech.edu/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "space-payloads",
+      "statement": "CelesTrak’s SATCAT lists 31 payloads launched in the week, from 5 launches. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is 18 December 2026.",
+      "value": 31,
+      "unit": "payloads",
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "space-launches",
+      "statement": "The payloads launched in the week, listed in CelesTrak’s SATCAT, came from 5 launches.",
+      "value": 5,
+      "unit": "launches",
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "space-owner-1",
+      "statement": "18 of the payloads launched in the week are owned by the United States, as CelesTrak’s SATCAT names the owner.",
+      "value": 18,
+      "unit": "payloads",
+      "places": [
+        "USA"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "space-owner-2",
+      "statement": "13 of the payloads launched in the week are owned by China, as CelesTrak’s SATCAT names the owner.",
+      "value": 13,
+      "unit": "payloads",
+      "places": [
+        "CHN"
+      ],
+      "source": "CelesTrak SATCAT",
+      "link": "https://celestrak.org/satcat/search.php",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "ai-models",
+      "value": 2,
+      "unit": "models",
+      "source": "Epoch AI, Data on AI models",
+      "link": "https://epoch.ai/data/ai-models",
+      "date": "2026-12-19",
+      "statement": "Epoch AI’s list of notable AI models has 2 models with a publication date in the week. Epoch adds a model some time after it is published, so the list can gain more for the week later: its newest publication date is 17 December 2026."
+    },
+    {
+      "id": "ai-model-1",
+      "period": "2026-12-17",
+      "places": [
+        "FRA",
+        "USA"
+      ],
+      "source": "Epoch AI, Data on AI models",
+      "link": "https://epoch.ai/data/ai-models",
+      "date": "2026-12-19",
+      "statement": "Epoch AI’s list of notable AI models has Mistral 5 Flash Preview, published on 17 December 2026 by Mistral AI,Nvidia, an organisation in France and the United States."
+    },
+    {
+      "id": "ai-model-2",
+      "period": "2026-12-17",
+      "places": [
+        "FRA",
+        "USA"
+      ],
+      "source": "Epoch AI, Data on AI models",
+      "link": "https://epoch.ai/data/ai-models",
+      "date": "2026-12-19",
+      "statement": "Epoch AI’s list of notable AI models has Mistral 5 Nano Preview, published on 17 December 2026 by Mistral AI,Nvidia, an organisation in France and the United States."
+    },
+    {
+      "id": "sanctions-us-sdn-added",
+      "statement": "65 entries were added to the US Specially Designated Nationals (SDN) sanctions list.",
+      "value": 65,
+      "unit": "entries",
+      "source": "United States: SDN list",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-sdn-removed",
+      "statement": "65 entries were removed from the US Specially Designated Nationals (SDN) sanctions list.",
+      "value": 65,
+      "unit": "entries",
+      "source": "United States: SDN list",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-entity-added",
+      "statement": "56 entries were added to the US Entity List for export controls.",
+      "value": 56,
+      "unit": "entries",
+      "source": "United States: Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-entity-removed",
+      "statement": "8 entries were removed from the US Entity List for export controls.",
+      "value": 8,
+      "unit": "entries",
+      "source": "United States: Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-added",
+      "statement": "121 entries were added in total to the US SDN list and the US Entity List.",
+      "value": 121,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-removed",
+      "statement": "73 entries were removed in total from the US SDN list and the US Entity List.",
+      "value": 73,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-programme-1",
+      "statement": "56 entries were added to the US SDN list and the US Entity List under the programme “Entity List (export controls)”.",
+      "value": 56,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-programme-2",
+      "statement": "24 entries were added to the US SDN list and the US Entity List under the programme “Counter Narcotics Trafficking Sanctions”.",
+      "value": 24,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-programme-3",
+      "statement": "17 entries were added to the US SDN list and the US Entity List under the programme “Iran Sanctions”.",
+      "value": 17,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-type-entity",
+      "statement": "91 entries were added to the US SDN list and the US Entity List that were entities.",
+      "value": 91,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-type-person",
+      "statement": "28 entries were added to the US SDN list and the US Entity List that were people.",
+      "value": 28,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-type-aircraft",
+      "statement": "1 entry was added to the US SDN list and the US Entity List that were aircraft.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-us-type-vessel",
+      "statement": "1 entry was added to the US SDN list and the US Entity List that were ship.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United States: SDN list and Entity List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19",
+      "places": [
+        "USA"
+      ]
+    },
+    {
+      "id": "sanctions-eu-none",
+      "statement": "No entries were added to or removed from the EU’s consolidated financial sanctions list.",
+      "value": 0,
+      "unit": "entries",
+      "source": "European Union: Consolidated financial sanctions list",
+      "link": "https://webgate.ec.europa.eu/fsd/fsf",
+      "date": "2026-12-19",
+      "places": []
+    },
+    {
+      "id": "sanctions-uk-added",
+      "statement": "6 entries were added to the UK Sanctions List.",
+      "value": 6,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-removed",
+      "statement": "2 entries were removed from the UK Sanctions List.",
+      "value": 2,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-programme-1",
+      "statement": "4 entries were added to the UK Sanctions List under the programme “South Sudan”.",
+      "value": 4,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-programme-2",
+      "statement": "1 entry was added to the UK Sanctions List under the programme “Cyber”.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-programme-3",
+      "statement": "1 entry was added to the UK Sanctions List under the programme “Russia”.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-type-entity",
+      "statement": "1 entry was added to the UK Sanctions List that were entity.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-type-vessel",
+      "statement": "1 entry was added to the UK Sanctions List that were ship.",
+      "value": 1,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-uk-type-person",
+      "statement": "4 entries were added to the UK Sanctions List that were people.",
+      "value": 4,
+      "unit": "entries",
+      "source": "United Kingdom: UK Sanctions List",
+      "link": "https://www.gov.uk/government/publications/the-uk-sanctions-list",
+      "date": "2026-12-19",
+      "places": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "sanctions-places",
+      "statement": "The countries named most often in the new entries, by address or nationality, are the Bahamas, Singapore and Malaysia. An entry can be a person, company, ship or aircraft; the figures count entries, not how strict the measures are.",
+      "places": [
+        "BHS",
+        "SGP",
+        "MYS"
+      ],
+      "source": "US Consolidated Screening List; EU FSF; UK Sanctions List",
+      "link": "https://www.trade.gov/consolidated-screening-list",
+      "date": "2026-12-19"
+    }
+  ]
+}
