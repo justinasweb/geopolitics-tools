@@ -20,7 +20,8 @@ import { TELEGRAM_TEXT as T } from '../src/i18n/telegram.en.ts';
 import { WEEK_TEXT as W, range } from '../src/i18n/week.en.ts';
 import { SECTION_SLUGS } from '../src/i18n/slugs.en.ts';
 import { anthropicClient, draftText, NoKeyError, type DraftClient } from '../src/lib/ai/draft.ts';
-import { factsPath, validateFacts, type FactsFile } from '../src/lib/ai/facts.ts';
+import { strayNumbers } from '../src/lib/ai/check.ts';
+import { duplicateFacts, factsPath, validateFacts, type FactsFile } from '../src/lib/ai/facts.ts';
 import { readText, saveDraft } from '../src/lib/ai/store.ts';
 import { publishedText } from '../src/lib/ai/texts.ts';
 import { weekFacts } from '../src/lib/ai/week-facts.ts';
@@ -49,7 +50,7 @@ export function loadWeek(id: string, dir = weeksDir()): WeekData | null {
 /** The week's archive page on the site. */
 export const weekUrl = (id: string, host = siteName) => `https://${host}/${SECTION_SLUGS['this-week']}/${id}`;
 
-export interface SummaryResult { outcome: 'not frozen' | 'exists' | 'no figures' | 'no key' | 'drafted' | 'dropped' | 'refused'; detail?: string }
+export interface SummaryResult { outcome: 'not frozen' | 'exists' | 'no figures' | 'no key' | 'drafted' | 'dropped' | 'refused' | 'invalid facts'; detail?: string }
 
 /** Writes the week's facts, drafts its summary and sends it for review. Never redrafts a week that has a text. */
 export async function summary(id: string, client: () => DraftClient, b: Bot, on = today()): Promise<SummaryResult> {
@@ -62,6 +63,12 @@ export async function summary(id: string, client: () => DraftClient, b: Bot, on 
   const errors = validateFacts(facts, (p) => Boolean(place(p)));
   if (errors.length) throw new Error(`${textId}: the generated facts have errors: ${errors.join('; ')}`);
   if (facts.facts.length < 2) return { outcome: 'no figures' };
+  // The checks the repo's tests run on every facts file: a file that fails them would fail npm test on the commit that adds it.
+  const bad = factsProblems(facts);
+  if (bad.length) {
+    await b.send(T.summaryFactsInvalid(weekNumber(id), bad.slice(0, 5).join('\n')));
+    return { outcome: 'invalid facts', detail: bad.join('\n') };
+  }
   writeFacts(facts);
   let c: DraftClient;
   try {
@@ -80,6 +87,15 @@ export async function summary(id: string, client: () => DraftClient, b: Bot, on 
   saveDraft(textId, { text: r.text, model: r.model, facts, on });
   await sendReview(textId, b);
   return { outcome: 'drafted' };
+}
+
+/** What the tests find wrong with a facts file: validation errors, numbers that are no fact's value, repeated facts. */
+export function factsProblems(f: FactsFile): string[] {
+  return [
+    ...validateFacts(f, (p) => Boolean(place(p))),
+    ...f.facts.flatMap((x) => strayNumbers(x, f.names).map((q) => `${x.id}: "${q}" is not the fact's value`)),
+    ...duplicateFacts(f).map(([a, c]) => `${a.id} and ${c.id} say the same`),
+  ];
 }
 
 function writeFacts(f: FactsFile) {
@@ -192,6 +208,8 @@ export async function productionDeployed(id: string, api: (path: string) => Prom
       const prod = jobs.find((j) => j.name === 'production');
       if (prod?.conclusion === 'success') return { state: 'ok', detail: r.html_url };
       if (prod?.conclusion === 'failure') failed ??= r.html_url;
+      // The run finished and never reached production because an earlier job failed: the page was not deployed.
+      else if (prod?.conclusion === 'skipped' && jobs.some((j) => j.conclusion === 'failure')) failed ??= r.html_url;
     }
     return failed ? { state: 'failed', detail: failed } : { state: 'unknown', detail: `no finished production deploy includes ${sha.slice(0, 7)}` };
   } catch (e) {
@@ -210,7 +228,7 @@ async function main() {
     say(`week ${id}: ${r.outcome}${r.detail ? `\n${r.detail}` : ''}`);
     output('commit', String(['drafted', 'dropped', 'no key'].includes(r.outcome)));
     // Production rebuilds only on a deploy: start one so the week's archive page is live before the digest links to it.
-    output('deploy', String(r.outcome !== 'not frozen' && r.outcome !== 'exists'));
+    output('deploy', String(r.outcome !== 'not frozen' && r.outcome !== 'exists' && r.outcome !== 'invalid facts'));
     return;
   }
   if (cmd === 'digest') {

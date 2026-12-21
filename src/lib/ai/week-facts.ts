@@ -17,7 +17,6 @@ import { place } from '../places.ts';
 import { hasFigures, hasQuakes, type AlertItem, type Card, type QuakesPart, type AiCard, type DatasetsCard, type ShippingCard, type SpaceCard, type SanctionsCard, type WeekData } from '../week/model.ts';
 import { addDays, weekNumber, weekRange } from '../week/period.ts';
 import { wholePercent } from '../../adapters/portwatch.ts';
-import { yearsText } from '../../i18n/chokepoints.en.ts';
 import type { Fact, FactsFile } from './facts.ts';
 import { withheld } from '../../data/licences.ts';
 
@@ -88,7 +87,7 @@ export function weekFacts(id: string, w: WeekData, out: (source: string) => bool
   }
   return {
     id: `week:${id}`, kind: 'week', subject: `week ${n} of ${year} (${long(from)} to ${long(to)})`,
-    countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : []))],
+    countries: [], names: [...NAMES, ...w.cards.flatMap((c) => (c.kind === 'shipping' ? c.rows.map((r) => `the ${r.name}`).concat(c.rows.map((r) => r.name)) : c.kind === 'ai' ? c.items.map((m) => m.name) : []))],
     generated: `scripts/week.ts, from the frozen week ${id} (data/raw/weeks/${id}.json, made ${w.made})`, facts,
   };
 }
@@ -127,8 +126,8 @@ function spaceFacts(c: SpaceCard): Fact[] {
   const lag = `SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is ${long(c.asOf)}.`;
   const out: Fact[] = [
     { id: 'space-payloads', statement: added
-      ? `CelesTrak’s SATCAT added ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}: objects it listed at the end of the week and did not list on ${long(c.since!)}, launched ${dates}.`
-      : `CelesTrak’s SATCAT lists ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} launched in the week, from ${c.launches} ${plural(c.launches, 'launch', 'launches')}. ${lag}`,
+      ? `CelesTrak’s SATCAT added ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} in the week: objects it listed at the end of the week and did not list on ${long(c.since!)}, launched ${dates}.`
+      : `CelesTrak’s SATCAT lists ${c.payloads} ${plural(c.payloads, 'payload', 'payloads')} launched in the week. ${lag}`,
     value: c.payloads, unit: 'payloads', ...src },
     { id: 'space-launches', statement: added ? `The payloads CelesTrak’s SATCAT added in the week came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.` : `The payloads launched in the week, listed in CelesTrak’s SATCAT, came from ${c.launches} ${plural(c.launches, 'launch', 'launches')}.`, value: c.launches, unit: 'launches', ...src },
   ];
@@ -144,16 +143,20 @@ function spaceFacts(c: SpaceCard): Fact[] {
 function shippingFacts(c: ShippingCard): Fact[] {
   const days = W.shippingDays(c.from, c.to);
   const src = { source: 'IMF PortWatch', link: WEEK_LINKS.shipping, date: c.src.changed.slice(0, 10) };
-  const out: Fact[] = [{
-    id: 'chokepoints-below', statement: `IMF PortWatch counted ${c.rows.length} of its ${c.tracked} chokepoints with at least 10% fewer crossings than usual on ${days}, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.`,
-    value: c.rows.length, unit: 'chokepoints', period: c.to, ...src,
-  }];
+  const out: Fact[] = [
+    {
+      id: 'chokepoints-below', statement: `IMF PortWatch counted ${c.rows.length} ${plural(c.rows.length, 'chokepoint', 'chokepoints')} with fewer crossings than usual on ${days}, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.`,
+      value: c.rows.length, unit: 'chokepoints', period: c.to, ...src,
+    },
+    { id: 'chokepoints-tracked', statement: `IMF PortWatch tracks ${c.tracked} chokepoints.`, value: c.tracked, unit: 'chokepoints', period: c.to, ...src },
+    { id: 'chokepoints-threshold', statement: 'A chokepoint counts as below its usual level when its crossings are at least 10% lower.', value: 10, unit: '%', period: c.to, ...src },
+  ];
   for (const [i, r] of c.rows.slice(0, WEEK_ITEMS).entries()) {
     const few = r.avg7 < 1 && r.days === 7;
     const the = `the ${r.name}`;
     out.push(
-      { id: `chokepoint-${i + 1}`, statement: `${few ? `${r.total} crossings in the 7 days` : `${r2(r.avg7)} crossings a day`} at ${the} on ${days}.`, value: few ? r.total : r2(r.avg7), unit: few ? 'crossings in 7 days' : 'crossings a day', period: c.to, ...src },
-      { id: `chokepoint-${i + 1}-usual`, statement: `The usual level at ${the}, the median for the same week in ${yearsText(r.years)}, is ${few ? `${r2(r.usual * 7)} crossings in 7 days` : `${r2(r.usual)} crossings a day`}.`, value: few ? r2(r.usual * 7) : r2(r.usual), unit: few ? 'crossings in 7 days' : 'crossings a day', period: c.to, ...src },
+      { id: `chokepoint-${i + 1}`, statement: `${few ? `${r.total} crossings in all` : `${r2(r.avg7)} crossings a day`} at ${the} on ${days}.`, value: few ? r.total : r2(r.avg7), unit: few ? 'crossings in all' : 'crossings a day', period: c.to, ...src },
+      { id: `chokepoint-${i + 1}-usual`, statement: `The usual level at ${the}, the median for the same week in the years before, is ${few ? `${r2(r.usual * 7)} crossings in all` : `${r2(r.usual)} crossings a day`}.`, value: few ? r2(r.usual * 7) : r2(r.usual), unit: few ? 'crossings in all' : 'crossings a day', period: c.to, ...src },
       { id: `chokepoint-${i + 1}-change`, statement: `Crossings at ${the} on ${days} were ${Math.abs(wholePercent(r.change))}% below the usual level.`, value: Math.abs(wholePercent(r.change)), unit: '% below the usual level', unitAliases: ['% below'], period: c.to, ...src },
     );
   }
@@ -164,15 +167,17 @@ function shippingFacts(c: ShippingCard): Fact[] {
 function quakeFacts(q: QuakesPart): Fact[] {
   const src = { source: 'USGS Earthquake Hazards Program', link: WEEK_LINKS.quakes, date: q.src.changed.slice(0, 10) };
   const out: Fact[] = [{
-    id: 'quakes', statement: `USGS recorded ${q.total} ${plural(q.total, 'earthquake', 'earthquakes')} of magnitude ${q.minMag} or more in the week.`,
+    id: 'quakes', statement: `USGS recorded ${q.total} ${plural(q.total, 'earthquake', 'earthquakes')} that reached its list's minimum magnitude in the week.`,
     value: q.total, unit: 'earthquakes', ...src,
+  }, {
+    id: 'quakes-threshold', statement: `USGS's list covers earthquakes of magnitude ${q.minMag} or more.`, value: q.minMag, unit: 'magnitude', ...src,
   }];
   for (const [i, x] of q.items.slice(0, WEEK_ITEMS).entries()) {
     const where = x.place ? nameOf(x.place) : x.name;
     const places = x.place && known([x.place]).length ? [x.place] : [];
     const day = x.time.slice(0, 10);
     out.push({ id: `quake-${i + 1}`, statement: `USGS recorded an earthquake of magnitude ${x.mag.toFixed(1)} in ${where} on ${long(day)}.`, value: x.mag, unit: 'magnitude', period: day, places, ...src });
-    if (x.depth !== undefined) out.push({ id: `quake-${i + 1}-depth`, statement: `The magnitude ${x.mag.toFixed(1)} earthquake in ${where} on ${long(day)} was at a depth of ${x.depth} km.`, value: x.depth, unit: 'km', period: day, places, ...src });
+    if (x.depth !== undefined) out.push({ id: `quake-${i + 1}-depth`, statement: `The earthquake in ${where} on ${long(day)} was at a depth of ${x.depth} km.`, value: x.depth, unit: 'km', period: day, places, ...src });
   }
   return out;
 }
@@ -236,18 +241,33 @@ function cardFacts(c: Card, weekStart: string, isWithheld: (source: string) => b
     }
     case 'outage': {
       const src = { source: 'IODA, Georgia Tech', link: WEEK_LINKS.outage, date };
+      // One fact per country and start day (and, with lengths, per length): several outages that began together in a
+      // country would otherwise be identical statements.
+      const groups = new Map<string, { r: (typeof c.rows)[number]; n: number }>();
+      for (const r of c.rows) {
+        const key = `${r.place}|${r.start.slice(0, 10)}${isWithheld('ioda') ? '' : `|${r1(r.hours)}`}`;
+        const g = groups.get(key);
+        if (g) g.n++;
+        else groups.set(key, { r, n: 1 });
+      }
+      const merged = [...groups.values()].slice(0, WEEK_ITEMS);
       if (isWithheld('ioda')) {
-        return c.rows.slice(0, WEEK_ITEMS).map((r, i): Fact => ({
-          id: `outage-${i + 1}`, statement: `IODA recorded an internet outage in ${nameOf(r.place)} that began on ${long(r.start)}.`,
-          period: r.start.slice(0, 10), places: [r.place], ...src,
+        return merged.map(({ r, n }, i): Fact => ({
+          id: `outage-${i + 1}`,
+          statement: n === 1 ? `IODA recorded an internet outage in ${nameOf(r.place)} that began on ${long(r.start)}.` : `IODA recorded ${count(n)} internet outages in ${nameOf(r.place)} that began on ${long(r.start)}.`,
+          ...(n === 1 ? {} : { value: n, unit: 'outages' }), period: r.start.slice(0, 10), places: [r.place], ...src,
         }));
       }
       return [
         { id: 'outages', statement: `IODA recorded ${count(c.rows.length)} national-scale internet ${plural(c.rows.length, 'outage', 'outages')} that began in the week. IODA reports when an outage began and how long it lasted, not why.`, value: c.rows.length, unit: 'outages', ...src },
-        ...c.rows.slice(0, WEEK_ITEMS).map((r, i): Fact => ({
-          id: `outage-${i + 1}`, statement: `An internet outage in ${nameOf(r.place)} began on ${long(r.start)} and lasted ${r1(r.hours)} hours.`,
-          value: r1(r.hours), unit: 'hours', period: r.start.slice(0, 10), places: [r.place], ...src,
-        })),
+        ...merged.flatMap(({ r, n }, i): Fact[] => [
+          {
+            id: `outage-${i + 1}`,
+            statement: n === 1 ? `An internet outage in ${nameOf(r.place)} began on ${long(r.start)} and lasted ${r1(r.hours)} hours.` : `Internet outages in ${nameOf(r.place)} began on ${long(r.start)} and each lasted ${r1(r.hours)} hours.`,
+            value: r1(r.hours), unit: 'hours', period: r.start.slice(0, 10), places: [r.place], ...src,
+          },
+          ...(n === 1 ? [] : [{ id: `outage-${i + 1}-count`, statement: `${n} of the internet outages IODA recorded began in ${nameOf(r.place)} on ${long(r.start)}.`, value: n, unit: 'outages', period: r.start.slice(0, 10), places: [r.place], ...src }]),
+        ]),
       ];
     }
     case 'food': {

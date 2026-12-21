@@ -44,7 +44,9 @@
     "Korea Strait",
     "Taiwan Strait",
     "Oresund Strait",
-    "Ombai Strait"
+    "Ombai Strait",
+    "Mistral 5 Flash Preview",
+    "Mistral 5 Nano Preview"
   ],
   "generated": "scripts/week.ts, from the frozen week 2026-51 (data/raw/weeks/2026-51.json, made 2026-12-21T00:41:31.820Z)",
   "facts": [
@@ -75,9 +77,29 @@
     },
     {
       "id": "chokepoints-below",
-      "statement": "IMF PortWatch counted 8 of its 28 chokepoints with at least 10% fewer crossings than usual on 7–13 Dec 2026, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.",
+      "statement": "IMF PortWatch counted 8 chokepoints with fewer crossings than usual on 7–13 Dec 2026, the last days its counts cover: they end some days before the site fetches them, so they are not the week's days.",
       "value": 8,
       "unit": "chokepoints",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoints-tracked",
+      "statement": "IMF PortWatch tracks 28 chokepoints.",
+      "value": 28,
+      "unit": "chokepoints",
+      "period": "2026-12-13",
+      "source": "IMF PortWatch",
+      "link": "https://portwatch.imf.org/",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "chokepoints-threshold",
+      "statement": "A chokepoint counts as below its usual level when its crossings are at least 10% lower.",
+      "value": 10,
+      "unit": "%",
       "period": "2026-12-13",
       "source": "IMF PortWatch",
       "link": "https://portwatch.imf.org/",
@@ -95,7 +117,7 @@
     },
     {
       "id": "chokepoint-1-usual",
-      "statement": "The usual level at the Strait of Hormuz, the median for the same week in 2023–25, is 71.86 crossings a day.",
+      "statement": "The usual level at the Strait of Hormuz, the median for the same week in the years before, is 71.86 crossings a day.",
       "value": 71.86,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -118,9 +140,9 @@
     },
     {
       "id": "chokepoint-2",
-      "statement": "3 crossings in the 7 days at the Kerch Strait on 7–13 Dec 2026.",
+      "statement": "3 crossings in all at the Kerch Strait on 7–13 Dec 2026.",
       "value": 3,
-      "unit": "crossings in 7 days",
+      "unit": "crossings in all",
       "period": "2026-12-13",
       "source": "IMF PortWatch",
       "link": "https://portwatch.imf.org/",
@@ -128,9 +150,9 @@
     },
     {
       "id": "chokepoint-2-usual",
-      "statement": "The usual level at the Kerch Strait, the median for the same week in 2023–25, is 29 crossings in 7 days.",
+      "statement": "The usual level at the Kerch Strait, the median for the same week in the years before, is 29 crossings in all.",
       "value": 29,
-      "unit": "crossings in 7 days",
+      "unit": "crossings in all",
       "period": "2026-12-13",
       "source": "IMF PortWatch",
       "link": "https://portwatch.imf.org/",
@@ -161,7 +183,7 @@
     },
     {
       "id": "chokepoint-3-usual",
-      "statement": "The usual level at the Bosporus Strait, the median for the same week in 2023–25, is 94.86 crossings a day.",
+      "statement": "The usual level at the Bosporus Strait, the median for the same week in the years before, is 94.86 crossings a day.",
       "value": 94.86,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -194,7 +216,7 @@
     },
     {
       "id": "chokepoint-4-usual",
-      "statement": "The usual level at the Bab el-Mandeb Strait, the median for the same week in 2023–25, is 34.29 crossings a day.",
+      "statement": "The usual level at the Bab el-Mandeb Strait, the median for the same week in the years before, is 34.29 crossings a day.",
       "value": 34.29,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -227,7 +249,7 @@
     },
     {
       "id": "chokepoint-5-usual",
-      "statement": "The usual level at the Korea Strait, the median for the same week in 2023–25, is 226.86 crossings a day.",
+      "statement": "The usual level at the Korea Strait, the median for the same week in the years before, is 226.86 crossings a day.",
       "value": 226.86,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -260,7 +282,7 @@
     },
     {
       "id": "chokepoint-6-usual",
-      "statement": "The usual level at the Taiwan Strait, the median for the same week in 2023–25, is 241 crossings a day.",
+      "statement": "The usual level at the Taiwan Strait, the median for the same week in the years before, is 241 crossings a day.",
       "value": 241,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -293,7 +315,7 @@
     },
     {
       "id": "chokepoint-7-usual",
-      "statement": "The usual level at the Oresund Strait, the median for the same week in 2023–25, is 47.14 crossings a day.",
+      "statement": "The usual level at the Oresund Strait, the median for the same week in the years before, is 47.14 crossings a day.",
       "value": 47.14,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -326,7 +348,7 @@
     },
     {
       "id": "chokepoint-8-usual",
-      "statement": "The usual level at the Ombai Strait, the median for the same week in 2023–25, is 9.43 crossings a day.",
+      "statement": "The usual level at the Ombai Strait, the median for the same week in the years before, is 9.43 crossings a day.",
       "value": 9.43,
       "unit": "crossings a day",
       "period": "2026-12-13",
@@ -400,9 +422,18 @@
     },
     {
       "id": "quakes",
-      "statement": "USGS recorded 11 earthquakes of magnitude 5.5 or more in the week.",
+      "statement": "USGS recorded 11 earthquakes that reached its list's minimum magnitude in the week.",
       "value": 11,
       "unit": "earthquakes",
+      "source": "USGS Earthquake Hazards Program",
+      "link": "https://earthquake.usgs.gov/earthquakes/map/",
+      "date": "2026-12-20"
+    },
+    {
+      "id": "quakes-threshold",
+      "statement": "USGS's list covers earthquakes of magnitude 5.5 or more.",
+      "value": 5.5,
+      "unit": "magnitude",
       "source": "USGS Earthquake Hazards Program",
       "link": "https://earthquake.usgs.gov/earthquakes/map/",
       "date": "2026-12-20"
@@ -422,7 +453,7 @@
     },
     {
       "id": "quake-1-depth",
-      "statement": "The magnitude 7.1 earthquake in Japan on 18 December 2026 was at a depth of 80 km.",
+      "statement": "The earthquake in Japan on 18 December 2026 was at a depth of 80 km.",
       "value": 80,
       "unit": "km",
       "period": "2026-12-18",
@@ -448,7 +479,7 @@
     },
     {
       "id": "quake-2-depth",
-      "statement": "The magnitude 5.9 earthquake in Indonesia on 18 December 2026 was at a depth of 104 km.",
+      "statement": "The earthquake in Indonesia on 18 December 2026 was at a depth of 104 km.",
       "value": 104,
       "unit": "km",
       "period": "2026-12-18",
@@ -472,7 +503,7 @@
     },
     {
       "id": "quake-3-depth",
-      "statement": "The magnitude 5.8 earthquake in South Sandwich Islands region on 20 December 2026 was at a depth of 10 km.",
+      "statement": "The earthquake in South Sandwich Islands region on 20 December 2026 was at a depth of 10 km.",
       "value": 10,
       "unit": "km",
       "period": "2026-12-20",
@@ -496,7 +527,7 @@
     },
     {
       "id": "quake-4-depth",
-      "statement": "The magnitude 5.8 earthquake in Türkiye on 19 December 2026 was at a depth of 10 km.",
+      "statement": "The earthquake in Türkiye on 19 December 2026 was at a depth of 10 km.",
       "value": 10,
       "unit": "km",
       "period": "2026-12-19",
@@ -522,7 +553,7 @@
     },
     {
       "id": "quake-5-depth",
-      "statement": "The magnitude 5.7 earthquake in Indonesia on 19 December 2026 was at a depth of 10 km.",
+      "statement": "The earthquake in Indonesia on 19 December 2026 was at a depth of 10 km.",
       "value": 10,
       "unit": "km",
       "period": "2026-12-19",
@@ -548,7 +579,7 @@
     },
     {
       "id": "quake-6-depth",
-      "statement": "The magnitude 5.7 earthquake in the United States on 16 December 2026 was at a depth of 146 km.",
+      "statement": "The earthquake in the United States on 16 December 2026 was at a depth of 146 km.",
       "value": 146,
       "unit": "km",
       "period": "2026-12-16",
@@ -574,7 +605,7 @@
     },
     {
       "id": "quake-7-depth",
-      "statement": "The magnitude 5.7 earthquake in Japan on 16 December 2026 was at a depth of 567 km.",
+      "statement": "The earthquake in Japan on 16 December 2026 was at a depth of 567 km.",
       "value": 567,
       "unit": "km",
       "period": "2026-12-16",
@@ -600,7 +631,7 @@
     },
     {
       "id": "quake-8-depth",
-      "statement": "The magnitude 5.7 earthquake in Russia on 14 December 2026 was at a depth of 10 km.",
+      "statement": "The earthquake in Russia on 14 December 2026 was at a depth of 10 km.",
       "value": 10,
       "unit": "km",
       "period": "2026-12-14",
@@ -660,7 +691,9 @@
     },
     {
       "id": "outage-1",
-      "statement": "IODA recorded an internet outage in Venezuela that began on 20 December 2026.",
+      "statement": "IODA recorded 2 internet outages in Venezuela that began on 20 December 2026.",
+      "value": 2,
+      "unit": "outages",
       "period": "2026-12-20",
       "places": [
         "VEN"
@@ -671,7 +704,9 @@
     },
     {
       "id": "outage-2",
-      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
+      "statement": "IODA recorded 9 internet outages in Germany that began on 20 December 2026.",
+      "value": 9,
+      "unit": "outages",
       "period": "2026-12-20",
       "places": [
         "DEU"
@@ -693,8 +728,10 @@
     },
     {
       "id": "outage-4",
-      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
-      "period": "2026-12-20",
+      "statement": "IODA recorded 12 internet outages in Germany that began on 19 December 2026.",
+      "value": 12,
+      "unit": "outages",
+      "period": "2026-12-19",
       "places": [
         "DEU"
       ],
@@ -704,10 +741,12 @@
     },
     {
       "id": "outage-5",
-      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
-      "period": "2026-12-20",
+      "statement": "IODA recorded 3 internet outages in Venezuela that began on 19 December 2026.",
+      "value": 3,
+      "unit": "outages",
+      "period": "2026-12-19",
       "places": [
-        "DEU"
+        "VEN"
       ],
       "source": "IODA, Georgia Tech",
       "link": "https://ioda.inetintel.cc.gatech.edu/",
@@ -715,10 +754,10 @@
     },
     {
       "id": "outage-6",
-      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
-      "period": "2026-12-20",
+      "statement": "IODA recorded an internet outage in Zimbabwe that began on 19 December 2026.",
+      "period": "2026-12-19",
       "places": [
-        "DEU"
+        "ZWE"
       ],
       "source": "IODA, Georgia Tech",
       "link": "https://ioda.inetintel.cc.gatech.edu/",
@@ -726,10 +765,10 @@
     },
     {
       "id": "outage-7",
-      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
-      "period": "2026-12-20",
+      "statement": "IODA recorded an internet outage in Malta that began on 19 December 2026.",
+      "period": "2026-12-19",
       "places": [
-        "DEU"
+        "MLT"
       ],
       "source": "IODA, Georgia Tech",
       "link": "https://ioda.inetintel.cc.gatech.edu/",
@@ -737,10 +776,10 @@
     },
     {
       "id": "outage-8",
-      "statement": "IODA recorded an internet outage in Germany that began on 20 December 2026.",
-      "period": "2026-12-20",
+      "statement": "IODA recorded an internet outage in Sierra Leone that began on 19 December 2026.",
+      "period": "2026-12-19",
       "places": [
-        "DEU"
+        "SLE"
       ],
       "source": "IODA, Georgia Tech",
       "link": "https://ioda.inetintel.cc.gatech.edu/",
@@ -748,7 +787,7 @@
     },
     {
       "id": "space-payloads",
-      "statement": "CelesTrak’s SATCAT lists 31 payloads launched in the week, from 5 launches. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is 18 December 2026.",
+      "statement": "CelesTrak’s SATCAT lists 31 payloads launched in the week. SATCAT adds objects some days after launch, so the newest launches may be missing: its newest launch date is 18 December 2026.",
       "value": 31,
       "unit": "payloads",
       "source": "CelesTrak SATCAT",
