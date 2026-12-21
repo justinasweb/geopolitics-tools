@@ -159,7 +159,8 @@ const contentWords = (s: string) => new Set(s.toLowerCase().normalize('NFKD').re
 /** Pairs of facts in one file that state the same thing: about the same places in the same year, with the same
  *  figure or none, in mostly the same words. Events (no figure) count when half their content words are shared;
  *  figures, whose statements are often one template with a different measure ("China's place on GDP", "…on
- *  population"), only when four in five are. A drafted text would otherwise say it twice. */
+ *  population"), only when four in five are. A drafted text would otherwise say it twice. Statements that differ by
+ *  one word each are variations of a template, not repeats. */
 export function duplicateFacts(f: FactsFile): [Fact, Fact][] {
   const out: [Fact, Fact][] = [];
   const key = (x: Fact) => [...(x.places ?? [])].sort().join(',');
@@ -171,6 +172,9 @@ export function duplicateFacts(f: FactsFile): [Fact, Fact][] {
       if ((a.value ?? null) !== (b.value ?? null) || (a.unit ?? '') !== (b.unit ?? '')) continue;
       const [wa, wb] = [contentWords(a.statement), contentWords(b.statement)];
       const shared = [...wa].filter((w) => wb.has(w)).length;
+      // One word swapped for another ("added"/"removed", "aircraft"/"vessel", one model's name for another's) is a
+      // template with a different subject, not the same thing said twice.
+      if (wa.size - shared === 1 && wb.size - shared === 1) continue;
       const figure = a.value !== undefined && a.value !== null;
       if (shared / new Set([...wa, ...wb]).size >= (figure ? 0.8 : 0.5)) out.push([a, b]);
     }

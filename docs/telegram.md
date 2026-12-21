@@ -55,6 +55,10 @@ Long pages (About, Methodology, Privacy) and hub intros are still approved in th
 1. Reads the frozen week (`data/raw/weeks/<id>.json`, the same file the archive page's cards are built from).
 2. Writes its facts (`src/lib/ai/week-facts.ts`): each card's figures as facts with their source, link and the day the
    source's data last changed. Quiet cards (no new data in the week) give no facts.
+   Before anything is written it runs the checks the repo's tests run on every facts file (`validateFacts`, `strayNumbers`,
+   `duplicateFacts`). If they fail, the owner gets a Telegram alert naming the facts, nothing is committed and no deploy
+   starts, so a bad facts file cannot break the deploy's tests. The page still shows the cards; fix the generator and
+   run the workflow again.
 3. Drafts with the prompt's "Task: week" section, checks every number, date and country, and holds the draft to 100
    to 150 words. A draft that fails is sent back once; failing twice drops it, and the bot says so.
 4. Saves the draft, commits it with its facts, and sends it for review.
@@ -84,7 +88,8 @@ Without a summary the post lists the page's "What changed" rows (`changesOf` in 
 script checks the archive page with a GET (User-Agent `geopolitics-tools-digest`). A 404 or 410 means it is not live:
 the owner is told and nothing is sent. When the check itself fails (Cloudflare answers GitHub Actions with a 403
 challenge, `cf-mitigated`; or no answer, or a server error), it checks the production deploy instead through `gh api`:
-ci.yml's runs on main that include the commit adding the week's facts. A failed deploy sends nothing; a successful
+ci.yml's runs on main that include the commit adding the week's facts. A run that finished with its production job
+skipped because an earlier job failed (the tests, say) counts as a failed deploy, like a failed production job. A failed deploy sends nothing; a successful
 one, or one it cannot find, sends the digest with a note that the page was not checked (the owner reviews it before
 tapping Post). From 23 Nov 2026, after week 47's digest stopped on such a 403.
 

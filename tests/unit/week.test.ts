@@ -484,7 +484,7 @@ describe('This week earthquakes (USGS)', () => {
     const w = withQuakes(big);
     const f = weekFacts('2026-43', { ...w, week: '2026-43' }, () => false).facts.filter((x) => x.id.startsWith('quake'));
     expect(f.map((x) => [x.id, x.value, x.unit])).toEqual([
-      ['quakes', 3, 'earthquakes'], ['quake-1', 7.1, 'magnitude'], ['quake-1-depth', 18, 'km'], ['quake-2', 6.4, 'magnitude'], ['quake-2-depth', 35, 'km'], ['quake-3', 6, 'magnitude'], ['quake-3-depth', 10, 'km'],
+      ['quakes', 3, 'earthquakes'], ['quakes-threshold', 6, 'magnitude'], ['quake-1', 7.1, 'magnitude'], ['quake-1-depth', 18, 'km'], ['quake-2', 6.4, 'magnitude'], ['quake-2-depth', 35, 'km'], ['quake-3', 6, 'magnitude'], ['quake-3-depth', 10, 'km'],
     ]);
     const frozen = { ...w, cards: w.cards.map((c) => (c.kind === 'disaster' ? { ...c, quakes: undefined } : c)) };
     expect(weekFacts('2026-43', frozen, () => false).facts.filter((x) => x.id.startsWith('quake'))).toEqual([]);

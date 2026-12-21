@@ -12,7 +12,7 @@ import { place } from '../../src/lib/places.ts';
 import { parseCallback } from '../../src/lib/review.ts';
 import type { WeekData } from '../../src/lib/week/model.ts';
 import { reviewMessage } from '../../scripts/review.ts';
-import { checkPage, DIGEST_AGENT, digest, digestPost, productionDeployed, summary, weekUrl } from '../../scripts/week.ts';
+import { checkPage, DIGEST_AGENT, digest, digestPost, factsProblems, productionDeployed, summary, weekUrl } from '../../scripts/week.ts';
 import type { Bot } from '../../scripts/telegram.ts';
 
 // This week's summary (src/lib/ai/week-facts.ts, scripts/week.ts) and the review steps behind the Telegram buttons
@@ -99,6 +99,44 @@ describe('the week’s facts', () => {
     expect(wordCount('One two, three — four.')).toBe(4);
     expect(lengthProblems('Too short.', 'week')[0]).toMatch(/2 words; it must have 100 to 150/);
     expect(lengthProblems('Too short.', 'river')).toEqual([]);
+  });
+
+  it('give several same-day outages in one country a fact of their own, withheld or not', () => {
+    const rows = [
+      { place: 'DEU', start: '2026-11-04T06:00:00Z', hours: 2 }, { place: 'DEU', start: '2026-11-04T09:00:00Z', hours: 2 },
+      { place: 'DEU', start: '2026-11-04T10:00:00Z', hours: 2 }, { place: 'DEU', start: '2026-11-05T10:00:00Z', hours: 2 },
+      { place: 'DEU', start: '2026-11-05T11:00:00Z', hours: 4 }, { place: 'IRQ', start: '2026-11-04T06:00:00Z', hours: 2 },
+    ];
+    const week = { ...WEEK, cards: WEEK.cards.map((c) => (c.kind === 'outage' ? { ...c, rows } : c)) };
+    for (const withheld of [true, false]) {
+      const f = weekFacts('2026-45', week, (s) => withheld && s === 'ioda');
+      expect(duplicateFacts(f), String(withheld)).toEqual([]);
+      for (const x of f.facts) expect(strayNumbers(x, f.names), x.id).toEqual([]);
+      expect(factsProblems(f), String(withheld)).toEqual([]);
+    }
+    const w = weekFacts('2026-45', week, (s) => s === 'ioda').facts.filter((x) => x.id.startsWith('outage'));
+    expect(w.map((x) => [x.places, x.period, x.value])).toEqual([[['DEU'], '2026-11-04', 3], [['DEU'], '2026-11-05', 2], [['IRQ'], '2026-11-04', undefined]]);
+    const n = weekFacts('2026-45', week, () => false).facts;
+    expect(n.find((x) => x.id === 'outage-1-count')).toMatchObject({ value: 3, places: ['DEU'] });
+    expect(n.filter((x) => /outage-\d+$/.test(x.id)).map((x) => x.value)).toEqual([2, 2, 4, 2]);
+  });
+
+  it('finds what the repo tests would fail on in a facts file', () => {
+    const f = weekFacts('2026-45', WEEK, LICENSED);
+    const bad = { ...f, facts: [...f.facts, { ...f.facts.find((x) => x.places?.length)!, id: 'copy' }, { ...f.facts[2], id: 'stray', statement: `${f.facts[2].statement} 28 of them.` }] };
+    const found = factsProblems(bad).join('\n');
+    expect(found).toMatch(/copy/);
+    expect(found).toMatch(/stray: "28"/);
+  });
+
+  it('give the chokepoint count, tracked total and threshold facts of their own', () => {
+    const week = { ...WEEK, cards: [{ kind: 'shipping', src: src('2026-11-08T20:00:00Z'), quiet: false, from: '2026-10-26', to: '2026-11-01', tracked: 28, rows: [] } as unknown as WeekData['cards'][number], ...WEEK.cards] };
+    const f = weekFacts('2026-45', week, LICENSED);
+    const ids = f.facts.map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['chokepoints-below', 'chokepoints-tracked', 'chokepoints-threshold']));
+    expect(f.facts.find((x) => x.id === 'chokepoints-tracked')).toMatchObject({ value: 28 });
+    expect(f.facts.find((x) => x.id === 'chokepoints-threshold')).toMatchObject({ value: 10, unit: '%' });
+    expect(factsProblems(f)).toEqual([]);
   });
 
   it('give a withheld source’s events by kind, place and date only: no counts, levels or lengths', () => {
@@ -375,6 +413,12 @@ describe('the summary and digest runs', () => {
       const id = Number(path.match(/runs\/(\d+)\/jobs/)![1]);
       return { jobs: [{ name: 'check', conclusion: 'success' }, { name: 'production', conclusion: jobs[id] ?? null }] };
     };
+    // A run after the commit whose production job was skipped because an earlier job failed is a failed deploy.
+    const skipApi = async (path: string) => (path.includes('/jobs') ? { jobs: [{ name: 'test', conclusion: 'failure' }, { name: 'production', conclusion: 'skipped' }] } : api({})(path));
+    expect(await productionDeployed('2026-47', skipApi, 'o/r')).toEqual({ state: 'failed', detail: 'run2' });
+    // Skipped with nothing failed (a run that was never meant to deploy) says nothing.
+    const quiet = async (path: string) => (path.includes('/jobs') ? { jobs: [{ name: 'test', conclusion: 'success' }, { name: 'production', conclusion: 'skipped' }] } : api({})(path));
+    expect((await productionDeployed('2026-47', quiet, 'o/r')).state).toBe('unknown');
     // The dispatched deploy after the week's commit succeeded.
     expect(await productionDeployed('2026-47', api({ 2: 'success', 1: 'failure' }), 'o/r')).toEqual({ state: 'ok', detail: 'run2' });
     // Every deploy that includes it failed.

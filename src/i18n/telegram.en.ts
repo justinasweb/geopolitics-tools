@@ -43,6 +43,7 @@ export const TELEGRAM_TEXT = {
   editFailed: (label: string, reason: string) => `✏️ Your correction for ${label} was not accepted. Nothing changed; tap Edit again to send another.\n${reason}`,
   what: { approve: 'Approve', skip: 'Skip', edit: 'Edit' } as Record<string, string>,
   summaryDropped: (week: number, problems: string) => `This week’s summary for week ${week} failed the number and fact check twice and was dropped; the page shows the cards only.\n${problems}`,
+  summaryFactsInvalid: (week: number, problems: string) => `Week ${week}'s facts file failed the repo's checks, so it was not committed and there is no summary draft; the page shows the cards only. Fix the generator in src/lib/ai/week-facts.ts.\n${problems}`,
   summaryNoKey: (week: number) => `No ANTHROPIC_API_KEY is set, so week ${week} has no summary; its page shows the cards only.`,
 
   // The weekly digest.

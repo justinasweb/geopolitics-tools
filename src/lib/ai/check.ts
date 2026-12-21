@@ -216,6 +216,11 @@ export function readDates(text: string): DateRef[] {
   const add = (d: DateRef) => { if (!out.some((o) => d.start < o.end && d.end > o.start)) out.push(d); };
   const pad = (n: string) => n.padStart(2, '0');
   for (const m of text.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) add({ start: m.index!, end: m.index! + m[0].length, text: m[0], day: m[0], year: Number(m[1]) });
+  // A range of days across two months ("26 Oct – 1 Nov 2026"): both ends are dates, not figures.
+  for (const m of text.matchAll(new RegExp(`\\b(\\d{1,2})\\s+(${MON})\\.?\\s?[–-]\\s?(\\d{1,2})\\s+(${MON})\\b(?:\\.?,?\\s+(\\d{4})\\b)?`, 'gi'))) {
+    const y = m[5] ? Number(m[5]) : undefined;
+    add({ start: m.index!, end: m.index! + m[0].length, text: m[0], days: [`${y ?? ''}-${monthNo(m[2])}-${pad(m[1])}`, `${y ?? ''}-${monthNo(m[4])}-${pad(m[3])}`], ...(y ? { year: y } : {}) });
+  }
   // A range of days in one month, with or without its year ("2–8 November 2026", "the week of 2–8 November").
   for (const m of text.matchAll(new RegExp(`\\b(\\d{1,2})\\s?[–-]\\s?(\\d{1,2})\\s+(${MON})\\b(?:\\.?,?\\s+(\\d{4})\\b)?`, 'gi'))) {
     const y = m[4] ? Number(m[4]) : undefined;
