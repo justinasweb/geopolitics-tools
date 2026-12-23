@@ -172,7 +172,9 @@ describe('the world beyond the common year, and the source line', () => {
 describe('known source errors', () => {
   it('lists Lesotho on the electricity measures, with the note beside its figures', async () => {
     const { knownError, KNOWN_SOURCE_ERRORS } = await import('../../src/data/known-errors.ts');
-    expect(knownError('windsolar', 'LSO')?.note).toBe('Ember’s figure leaves out hydropower; under check');
+    expect(knownError('windsolar', 'LSO')?.note).toBe(
+      'Ember’s figure leaves out hydropower: LHDA reports 383 GWh from the Muela station alone in January–September 2024 (sales ledger, January 2026); under check',
+    );
     expect(knownError('lowcarbon', 'LSO')).toBeDefined();
     expect(knownError('windsolar', 'DEU')).toBeUndefined();
     expect(knownError('gdp', 'LSO')).toBeUndefined();
