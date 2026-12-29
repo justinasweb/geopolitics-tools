@@ -2,13 +2,13 @@
 title: "Privacy"
 lede: "The site sets no cookies, has no accounts and does not track you across sites."
 description: "What geopolitics.tools records when you visit: cookieless page counts and the host’s server logs, and who to contact."
-updated: "2026-11-05"
+updated: "2026-12-29"
 approved: true
 author: "ai"
 model: "manual (Claude chat)"
-factsHash: "sha256:dd0450eec20a935059d70ca6671707c0"
-drafted: "2026-11-10"
-approvedOn: "2026-11-10"
+factsHash: "sha256:92bee005c5bb6e6cffddb903bc1d0858"
+drafted: "2026-12-29"
+approvedOn: "2026-12-29"
 approvedVia: "pr"
 ---
 
@@ -19,6 +19,8 @@ geopolitics.tools has no accounts, no comments, no ads and sets no cookies. It d
 ## Page counts
 
 We count visits with Fathom Analytics, which sets no cookies and does not store your IP address. To count visitors without knowing who they are, it turns each visit into a code that changes every day. It records which pages are read, which site sent the visitor, and the country, browser and device type, and we see only totals.
+
+On the home page we also count clicks on groups of links, such as the tools or the rankings. Fathom counts them in the same cookie-free way as page views. We don’t record which link in the group was clicked.
 
 ## Server logs
 
