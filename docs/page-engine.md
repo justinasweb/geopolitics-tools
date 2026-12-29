@@ -457,6 +457,18 @@ Any two countries side by side (spec, D21), without a page per pair.
 - **Pickers.** `ComparePicker`: two boxes on `/compare`, on `/countries` ("Pick any two countries", then the
   ready-made pairs) and under each static pair; one box ("Compare with…") on every country page.
 
+## Related row
+
+One to three plain links under the opening answer and source line of /conflict, /blocs and each grouping page, /oil/trade and
+every indicator page (`RelatedRow`, a `nav` named "Related"; one link per line on a phone, 44 px tall, in a wrapping row
+from 760 px). The mapping is `src/data/related-links.ts` (page key → target keys, the matching map page first; groupings by
+`blocRelated`), the words are `src/i18n/related.en.ts` (one label per target, 45 characters at most, each checked against
+that page's title and opening sentence). `src/lib/related.ts` fails the build on a target that is not a live page, has no
+label or makes a row of more than three; `tests/unit/related.test.ts` checks the same and that every live indicator page has
+a row. A page with a row keeps only its country links in the list at the bottom (the other oil and gas pages keep theirs).
+A sample-data build (`GT_DATA=sample`, never production) drops a target whose source the sample files lack instead of failing.
+Add a page by adding its entry; add a target by giving it a label.
+
 ## Not done in this phase
 
 - Redeploying on every data run: production rebuilds at most once a day when the snapshot changed (This week included; see data-pipeline.md).

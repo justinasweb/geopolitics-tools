@@ -121,8 +121,6 @@ export const BLOCS_TEXT = {
   weightLabel: 'Its share of the grouping',
   weightCaption: 'Of the members’ combined total',
   /** The link to the grouping's membership history: named for what it shows, for readers and search engines. */
-  historyLink: (bloc: string) => `${bloc} membership year by year`,
-  historyNote: 'Who joined and left, and when',
   // The tables.
   summary: 'Summary',
   members: 'Members',
@@ -146,7 +144,6 @@ export const BLOCS_TEXT = {
   related: 'Related',
   others: 'Other groupings',
   countryPage: 'Country page',
-  allLink: 'All groupings on one map',
   sameView: 'Another grouping',
   notes: 'Notes',
   source: 'Membership: the groupings’ own member lists',
