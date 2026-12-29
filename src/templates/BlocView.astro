@@ -7,6 +7,9 @@
 import Page from '../layouts/Page.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import SourceLine from '../components/SourceLine.astro';
+import RelatedRow from '../components/RelatedRow.astro';
+import { relatedFor, relatedForBloc } from '../lib/related';
+import { RELATED_TEXT } from '../i18n/related.en';
 import StatusTag from '../components/StatusTag.astro';
 import Notice from '../components/Notice.astro';
 import ShareRow from '../components/ShareRow.astro';
@@ -51,6 +54,9 @@ const label = (s: BlocShare) => (s.id.startsWith('mineral:') ? cap(mineralName(s
 
 // A grouping's page.
 const pop = p?.shares.find((s) => s.id === 'population');
+const gdp = p?.shares.find((s) => s.id === 'gdp');
+// The lede names the shares of the world's people and GDP only when the grouping has both (blocLede).
+const ledeShares = !all && !!pop && !!gdp;
 // The year of the population and GDP figures behind the all-groupings table's shares.
 const shareYears = all ? [...new Set(['population', 'gdp'].map((x) => shareOn(x, [...memberships.values()][0] ?? [])?.year).filter(Boolean))].join(', ') : '';
 const counts = all ? membershipCounts() : [];
@@ -65,9 +71,10 @@ const summary = all ? [B.allSummary(BLOC_ORDER.length), B.scope] : [
 const picker = ['all', ...BLOC_ORDER].filter((b) => live(key(b))).map((b) => ({ label: b === 'all' ? B.all : BLOC_TEXT[b] ?? b, href: live(key(b))!.path, current: b === id }));
 const notes = all ? [] : Object.entries(MEMBER_NOTES[id] ?? {}).map(([x, text]) => ({ id: x, text }));
 const noteNo = (x: string) => notes.findIndex((n) => n.id === x) + 1;
+// The row under the answer holds the history, overlap and spending links; the bottom list keeps the country pages (and, on the
+// page of every grouping, the groupings).
+const row = all ? relatedFor(key('all')) : relatedForBloc(id);
 const related = [
-  ...(all || !live(`view:alliance-history:${id}`) ? [] : [{ href: live(`view:alliance-history:${id}`)!.path, name: B.historyLink(name), note: B.historyNote }]),
-  ...(all ? [] : [{ href: route(key('all'))!.path, name: B.allTitle, note: B.allLink }]),
   ...(all ? [] : p!.byPopulation.slice(0, 3)).filter((x) => countryHref(x)).map((x) => ({ href: countryHref(x)!, name: nameOf(x), note: B.countryPage })),
   ...(all ? blocPages().slice(0, 4).filter((b) => live(key(b.id))).map((b) => ({ href: live(key(b.id))!.path, name: BLOC_TEXT[b.id] ?? b.id, note: B.sameView })) : []),
 ];
@@ -82,9 +89,14 @@ const shareBars = (ss: BlocShare[]) => ss.map((s) => ({ label: label(s), text: s
     <Breadcrumbs items={crumbs} />
     <h1 class="gt-title gt-mvhead__t">{name} <span class="gt-mvhead__sub">{all ? B.allSub : B.sub(id, p!.members.length)}</span></h1>
     <p class="gt-lede gt-mvhead__a">{answer}</p>
-    <SourceLine source={B.source} parts={[B.checked(checked)]} />
-    {/* The lede's population and GDP shares are World Bank figures: their own source and year beside them. */}
-    {!all && pop && <SourceLine source={sourceName('worldbank')} parts={[[...new Set([pop.year, p?.shares.find((s) => s.id === 'gdp')?.year].filter(Boolean))].join(', ')]} />}
+    {/* The lede's population and GDP shares are World Bank figures: when it says them, a block of two sources, each with what it covers. */}
+    {ledeShares
+      ? <SourceLine lines={[
+          { covers: B.membershipCovers, source: B.membershipSource, parts: [B.asOf(checked)] },
+          { covers: B.sharesCovers, source: sourceName('worldbank'), parts: [[...new Set([pop!.year, gdp!.year])].join(', ')] },
+        ]} />
+      : <SourceLine source={B.source} parts={[B.checked(checked)]} />}
+    <RelatedRow links={row} layout="wide" />
   </div>
 
   <MapControls pickerLabel={B.pickerLabel} picker={picker} pickerSelect years={[Number(BLOCS_CHECKED.slice(0, 4))]} year={Number(BLOCS_CHECKED.slice(0, 4))} />
@@ -99,6 +111,8 @@ const shareBars = (ss: BlocShare[]) => ss.map((s) => ({ label: label(s), text: s
       </div>
       <div class="gt-panel__body">
         {all ? (
+          <>
+          <RelatedRow links={row} layout="narrow" />
           <div class="gt-pgroup">
             <span class="gt-label">{B.allTable}</span>
             <ol class="gt-bars gt-bars--tight" aria-label={B.allTable}>
@@ -109,6 +123,7 @@ const shareBars = (ss: BlocShare[]) => ss.map((s) => ({ label: label(s), text: s
               })}
             </ol>
           </div>
+          </>
         ) : (
           <>
             <div class="gt-pkf">
@@ -116,6 +131,7 @@ const shareBars = (ss: BlocShare[]) => ss.map((s) => ({ label: label(s), text: s
               <span class="gt-pkf__num">{p!.members.length}</span>
               {B.countMore(id) && <span class="gt-pkf__meta">{B.countMore(id)}</span>}
             </div>
+            <RelatedRow links={row} layout="narrow" />
             {B.mapNote(id, p!.members.length) && <p class="gt-caption">{B.mapNote(id, p!.members.length)}</p>}
             {[{ label: B.sharesLabel, caption: B.sharesCaption(id), items: shareBars(p!.shares) }, { label: B.mineralsLabel, caption: B.mineralsCaption, items: shareBars(p!.minerals) }].map((g) => g.items.length > 0 && (
               <div class="gt-pblock">
@@ -243,7 +259,7 @@ const shareBars = (ss: BlocShare[]) => ss.map((s) => ({ label: label(s), text: s
       )}
     </div>
     <aside class="gt-mvbelow__side">
-      <h2 class="gt-label">{B.related}</h2>
+      <h2 class="gt-label">{all ? RELATED_TEXT.groupings : RELATED_TEXT.countries}</h2>
       <ul class="gt-related">{related.map((r) => <li><a href={r.href}><span>{r.name}</span><small>{r.note}</small></a></li>)}</ul>
       {others.length > 0 && <>
         <h2 class="gt-label">{B.others}</h2>

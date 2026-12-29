@@ -12,6 +12,9 @@ import MapStage from '../components/MapStage.astro';
 import MapControls from '../components/MapControls.astro';
 import MarkIcon from '../components/MarkIcon.astro';
 import Icon from '../components/Icon.astro';
+import RelatedRow from '../components/RelatedRow.astro';
+import { relatedFor } from '../lib/related';
+import { RELATED_TEXT } from '../i18n/related.en';
 import '../styles/atlas/mapview.css';
 import '../styles/atlas/bars.css';
 import '../styles/atlas/keyfigure.css';
@@ -24,7 +27,7 @@ import { conflictPage, ledeFor, releases, VIOLENCE, windowOf, type ConflictMonth
 import { refreshed } from '../lib/data';
 import { formatValue } from '../lib/format';
 import { place } from '../lib/places';
-import { countryHref, indicatorHref, live, route } from '../lib/routes';
+import { countryHref, route } from '../lib/routes';
 import { layerPath } from '../lib/map/layers';
 import { CONFLICT_KEY, conflictCrumbs, conflictLd } from '../lib/jsonld';
 import { byYear } from '../lib/map/by-year';
@@ -70,11 +73,8 @@ const rows = m.rows.map((r) => {
   return { r, q, ch: q && q.deaths ? r.deaths / q.deaths - 1 : null };
 });
 const pct = (ch: number) => `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(Math.abs(ch * 100))}%`;
-const related = [
-  ...(indicatorHref('conflictdeaths') ? [{ href: indicatorHref('conflictdeaths')!, name: C.indicator, note: '' }] : []),
-  ...m.rows.slice(0, 3).filter((r) => countryHref(r.id)).map((r) => ({ href: countryHref(r.id)!, name: nameOf(r.id), note: C.countryPage })),
-  ...(live('view:refugees:refout') ? [{ href: live('view:refugees:refout')!.path, name: C.refugees, note: '' }] : []),
-];
+const related = relatedFor('view:conflict:events');
+const countries = m.rows.slice(0, 3).filter((r) => countryHref(r.id)).map((r) => ({ href: countryHref(r.id)!, name: nameOf(r.id), note: C.countryPage }));
 const mapLabel = (n: number) => {
   const x = p.byMonth[n];
   return `${C.legend(windowOf(x).label)}. ${x.rows.slice(0, 3).map((r) => `${nameOf(r.id)} ${count(r.deaths)}`).join(', ')}.`;
@@ -93,6 +93,7 @@ const recent = [...p.months].reverse();
     <h1 class="gt-title gt-mvhead__t">{C.title} <span class="gt-mvhead__sub">{C.sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(months, (n) => ledeFor(p.byMonth[n]))}>{answer}</p>
     <SourceLine source={src} parts={[`${monthText(p.months[0].n)} – ${label(m)}`]} updated={updated} updatedLabel={fetched} />
+    <RelatedRow links={related} layout="wide" />
   </div>
 
   <MapControls pickerLabel="" picker={[]} years={p.months.map((x) => x.n)} year={p.month} yearStatus={status}
@@ -108,11 +109,10 @@ const recent = [...p.months].reverse();
       <div class="gt-panel__body">
         {/* The outlined bloc's line first, under the heading that names it on a phone (src/scripts/map/view.ts). */}
         <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
+        {/* Each month is two blocks (the figure, then its lists) with the Related row between them, for a phone (RelatedRow). */}
         {p.months.map((x) => {
           const b = p.byMonth[x.n - 1];
           const ch = b && sum(b) ? sum(x) / sum(b) - 1 : null;
-          const max = x.rows[0]?.deaths ?? 0;
-          const kmax = x.conflicts[0]?.deaths ?? 0;
           return (
             <div class="gt-pyear" data-year={x.n} hidden={x.n !== p.month}>
               <div class="gt-pkf">
@@ -124,6 +124,15 @@ const recent = [...p.months].reverse();
                 <span class="gt-pkf__meta">{VIOLENCE.map((k) => <span class="gt-dlevel"><MarkIcon symbol={symbols[k]} />{C.kindShort[k]} {count(x.deaths[k])}</span>)}</span>
                 {x.months12 > 1 && <span class="gt-caption">{C.key12(windowOf(x).label)}: {count(x.deaths12)}{x.preliminary ? ` · ${C.preliminary}` : ''}</span>}
               </div>
+            </div>
+          );
+        })}
+        <RelatedRow links={related} layout="narrow" />
+        {p.months.map((x) => {
+          const max = x.rows[0]?.deaths ?? 0;
+          const kmax = x.conflicts[0]?.deaths ?? 0;
+          return (
+            <div class="gt-pyear" data-year={x.n} hidden={x.n !== p.month}>
               {x.rows.length > 0 && (
                 <div class="gt-pgroup">
                   <span class="gt-label">{C.most(windowOf(x).label)}</span>
@@ -235,8 +244,8 @@ const recent = [...p.months].reverse();
       </dl>
     </div>
     <aside class="gt-mvbelow__side">
-      <h2 class="gt-label">{C.related}</h2>
-      <ul class="gt-related">{related.map((r) => <li><a href={r.href}><span>{r.name}</span>{r.note && <small>{r.note}</small>}</a></li>)}</ul>
+      <h2 class="gt-label">{RELATED_TEXT.countries}</h2>
+      <ul class="gt-related">{countries.map((r) => <li><a href={r.href}><span>{r.name}</span><small>{r.note}</small></a></li>)}</ul>
       <div class="gt-mvbelow__share"><ShareRow url={url} text={answer} /></div>
     </aside>
   </section>

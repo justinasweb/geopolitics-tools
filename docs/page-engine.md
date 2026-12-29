@@ -199,15 +199,24 @@ part links only to live pages; a part with nothing to show is left out.
 - **Tool row.** Atlas, Explorer, Dependencies, Supply chains, Bloc overlap, This week, in that order (`TRAIL`); a tool
   that is not live is left out. Bloc overlap is drawn as two circles here (`ToolIcon circles`); hubs keep the matrix.
   Supply chains counts its live flows of goods (refugees are not a good).
-- **Worked questions.** Rare earths (USGS, the view's latest year, with its Estimate tag), US Treasury holders (TIC
-  Table 5's latest month; links to the money section of the largest holder's country page and states its holding and month, since there
-  is no Treasuries map) and Hungary's gas (the Dependencies tool's row: the main supplier's share of imports from
-  UN Comtrade, and net imports against use from EIA, each with its own year, never multiplied together). Each card
-  is left out when its data is missing.
+- **Worked questions.** Rare earths (USGS, the view's latest year, with its Estimate tag), the largest net oil exporters
+  (`oilCard`: the three largest of /oil/trade's latest year in its unit, m b/d, from the same page data; EIA as that
+  page names it, the year and the Preliminary tag it gives EIA's latest year; links to /oil/trade) and Hungary's gas
+  (the Dependencies tool's row: the main supplier's share of imports from UN Comtrade, and net imports against use from
+  EIA, each with its own year, never multiplied together). Each card is left out when its data is missing. (The US
+  Treasury holders card was replaced by the oil one on 29 Dec 2026.)
 - **This week strip.** The current week's dates, counts and sources, as /this-week shows them, between the hero and
   the topics; hidden when /this-week is not live or the week has no count.
 - **Topics.** One card per live hub, in menu order, with its live views. **Questions to start from:** the first six
-  live of eight prepared questions (`QUESTIONS`).
+  live of eight prepared questions (`QUESTIONS`); the Chinese lending one writes its period from the view's last year
+  ("Chinese loans and grants · 2000–2021"). The Try links under the search box end with satellites (`TRY` in
+  `src/lib/search.ts`).
+- **Click counts.** One Fathom event for each group of links, not each link: tool, question card, question list, try
+  link, topic, country (the finder, the three cards and the next-six links) and ranking (`HOME_EVENTS` in
+  `src/lib/events.ts`; the groups are the elements with `data-gt-event`). `src/scripts/events.ts` sends the group's name
+  with `fathom.trackEvent` on a click, a middle click or a picked country, and nothing else: no cookie, no storage, no
+  link or page. It never stops or delays a link and does nothing where Fathom is blocked (`window.fathom` missing).
+  The week strip, Compare, All countries, the trust strip and the search box are not counted.
 - **Countries and rankings.** The three largest economies by GDP in the common year as country page cards, each with
   the first sentence of its page's template summary (with the Estimate tag when that is USGS's estimated year; the
   plain line when there is none), then the next six as links, under one line naming the rule, year and source
@@ -456,6 +465,37 @@ Any two countries side by side (spec, D21), without a page per pair.
   (CIE ΔE ≥ 40) under protanopia, deuteranopia and tritanopia as well as normal vision, in both themes.
 - **Pickers.** `ComparePicker`: two boxes on `/compare`, on `/countries` ("Pick any two countries", then the
   ready-made pairs) and under each static pair; one box ("Compare with…") on every country page.
+
+## Related row
+
+One to three plain links under the opening answer and source line of /conflict, /blocs and each grouping page, /oil/trade and
+every indicator page (`RelatedRow`, a `nav` named "Related"; one link per line on a phone, 44 px tall, in a wrapping row
+from 760 px). The mapping is `src/data/related-links.ts` (page key → target keys, the matching map page first; groupings by
+`blocRelated`), the words are `src/i18n/related.en.ts` (one label per target, 45 characters at most except where the test
+names it, each checked against that page's title and opening sentence). `src/lib/related.ts` fails the build on a target
+that is not a live page, has no label or makes a row of more than three; `tests/unit/related.test.ts` checks the same, that
+every target and every live indicator page has a label and a row, and `tests/unit/related-render.test.ts` renders the row.
+A page with a row keeps only its country links in the list at the bottom (the other oil and gas pages keep theirs).
+A sample-data build (`GT_DATA=sample`, never production) drops a target whose source the sample files lack instead of
+failing, and prints `[related] sample data: skipped the link from … to …` for each.
+Add a page by adding its entry; add a target by giving it a label.
+
+**On a phone (below 760 px).** The row's place depends on the page:
+- Map and grouping pages (/conflict, /blocs, /blocs/*, /oil/trade): the header's row is `gt-relrow--wide` and shows from
+  760 px; a second copy, `gt-relrow--narrow`, sits in the world panel right after the main figure and its comparison line
+  (`gt-pkf`; on /blocs, which has no figure, at the top of the panel). Each view's panel is two blocks per year with the
+  row between them (`.gt-pyear` is toggled for both by `src/scripts/map/view.ts`). CSS shows one copy with `display:none`
+  on the other, not `order`, so the reading and tab order is the visual order and a screen reader meets the row once.
+- Indicator pages keep the row under the source line and show the first two links (`phoneMax`, `.gt-relrow__more`).
+- The breakpoint is the page container's width (`@container page`), as the rest of the map views' phone layout.
+
+## Source lines
+
+`SourceLine` writes one source as `Source: name · parts · date`. A header with more than one source passes `lines` (each
+with `covers`, `source`, `parts`…) and gets one block: the label "Sources", then a line for each, "Covers: name · date",
+8px apart with no gap between a source's own wrapped lines, and the block has 13px (a lone source line's paragraph margin) above and below, as far from the opening sentence and from what follows (`.gt-sources`), each keeping its status tag and citation button. Only the grouping pages
+(/blocs/*) do this: membership, and Population and GDP from the World Bank, the second only when the opening sentence says
+those shares. The line's markup is `SourceParts`.
 
 ## Not done in this phase
 

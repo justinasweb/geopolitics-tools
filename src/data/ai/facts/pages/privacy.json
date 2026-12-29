@@ -7,10 +7,12 @@
   ],
   "names": [
     "claude-sonnet-5-5",
+    "CC BY 4.0",
     "Public domain (US government work)",
+    "IMF permission by email: non-commercial reuse, with credit",
+    "Permission by email (derived figures, with credit)",
     "Commission default for raw data: CC0 1.0 (content: CC BY 4.0)",
     "Open Government Licence v3.0",
-    "CC BY 4.0",
     "CC BY 4.0 (the page links its data to the World Bank’s CC BY terms)",
     "CC BY 4.0, passing on its providers’ terms",
     "CC BY 4.0, with UNHCR’s supplemental terms",
@@ -23,7 +25,8 @@
     "UN terms: reproduction needs written permission",
     "UN Comtrade terms: a free, not-for-profit visualisation may show its figures; no bulk redistribution",
     "Public domain (US government work); EIA asks to be credited",
-    "CC BY-NC-SA 3.0 IGO"
+    "CC BY-NC-SA 3.0 IGO",
+    "PeeringDB acceptable use policy"
   ],
   "generated": "src/lib/ai/page-facts.ts",
   "facts": [
@@ -43,11 +46,18 @@
       "note": "The ordinary visit record has no raw IP or user-agent field; records of traffic Fathom flags as bots do keep an IP address."
     },
     {
+      "id": "fathom-events",
+      "statement": "The home page also counts clicks on groups of links, such as the tools or the rankings, as Fathom events, in the same cookie-free way as page views; which link in a group was clicked is not recorded.",
+      "source": "geopolitics.tools code (src/scripts/events.ts)",
+      "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/scripts/events.ts",
+      "date": "2026-12-29"
+    },
+    {
       "id": "fathom-domain",
       "statement": "Fathom counts visits on geopolitics.tools only, never on previews.",
       "source": "geopolitics.tools code (src/lib/site.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/site.ts",
-      "date": "2026-11-10"
+      "date": "2026-12-29"
     },
     {
       "id": "cloudflare",
@@ -64,21 +74,21 @@
       "unit": "days",
       "source": "geopolitics.tools code (src/i18n/correction.en.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/i18n/correction.en.ts",
-      "date": "2026-11-10"
+      "date": "2026-12-29"
     },
     {
       "id": "share-links",
       "statement": "The share buttons are plain links to X and Telegram; nothing loads from those sites until a reader clicks.",
       "source": "geopolitics.tools code (src/components/ShareRow.astro)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/components/ShareRow.astro",
-      "date": "2026-11-10"
+      "date": "2026-12-29"
     },
     {
       "id": "no-third-party",
       "statement": "The site sets no cookies and loads no third-party scripts besides Fathom.",
       "source": "geopolitics.tools code (docs/deploy.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/docs/deploy.md",
-      "date": "2026-11-10"
+      "date": "2026-12-29"
     },
     {
       "id": "controller",
@@ -88,14 +98,14 @@
       ],
       "source": "geopolitics.tools code (src/content/pages/privacy.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/content/pages/privacy.md",
-      "date": "2026-11-10"
+      "date": "2026-12-29"
     },
     {
       "id": "privacy-contact",
       "statement": "Privacy questions go to data@geopolitics.tools.",
       "source": "geopolitics.tools code (src/content/pages/privacy.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/content/pages/privacy.md",
-      "date": "2026-11-10"
+      "date": "2026-12-29"
     },
     {
       "id": "vdai",

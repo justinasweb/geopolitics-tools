@@ -6,6 +6,9 @@
 import Page from '../layouts/Page.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import SourceLine from '../components/SourceLine.astro';
+import RelatedRow from '../components/RelatedRow.astro';
+import { relatedFor } from '../lib/related';
+import { RELATED_TEXT } from '../i18n/related.en';
 import Notice from '../components/Notice.astro';
 import ShareRow from '../components/ShareRow.astro';
 import MapStage from '../components/MapStage.astro';
@@ -80,12 +83,15 @@ const marks = flowSets.map((s, i) => ({ symbol: (p.fuel === 'gas' && i === 1 ? '
 const indicatorId = { oil: { production: 'oilprod', consumption: 'oiluse' }, gas: { production: 'gasprod', consumption: 'gasuse' } }[p.fuel][p.layer as 'production' | 'consumption'];
 const top = trade ? [y.rows[0], y.rows.at(-1)!] : y.rows.slice(0, 3);
 const otherFuel = energyPages().find((o) => o.fuel !== p.fuel && o.layer === p.layer);
-const related = [
+// A page with a Related row (src/data/related-links.ts) keeps only its country links at the bottom.
+const row = relatedFor(`view:${p.fuel}:${p.layer}`);
+const curated = [
   ...fuelPages(p.fuel).filter((o) => o.id !== p.id && live(energyKey(o))).map((o) => ({ href: live(energyKey(o))!.path, name: E.layer[o.layer].title(T.pick), note: E.sameFuel })),
   ...(otherFuel && live(energyKey(otherFuel)) ? [{ href: live(energyKey(otherFuel))!.path, name: E.layer[p.layer].title(otherFuel.text.pick), note: E.otherFuel }] : []),
   ...(indicatorId && indicatorHref(indicatorId) ? [{ href: indicatorHref(indicatorId)!, name: INDICATOR_TEXT[indicatorId]?.label ?? title, note: E.indicatorPage }] : []),
-  ...top.filter((r) => countryHref(r.id)).map((r) => ({ href: countryHref(r.id)!, name: nameOf(r.id), note: E.countryPage })),
 ];
+const countries = top.filter((r) => countryHref(r.id)).map((r) => ({ href: countryHref(r.id)!, name: nameOf(r.id), note: E.countryPage }));
+const related = row.length ? countries : [...curated, ...countries];
 // The headline, the map's label, the summary and their source lines follow the year control; the table stays on the default year.
 const mapLabel = (yr: number) => {
   const Y = p.byYear[yr];
@@ -113,6 +119,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
     <h1 class="gt-title gt-mvhead__t">{title} <span class="gt-mvhead__sub">{sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(p.years, (yr) => lede(p, yr))} hidden={!answer}>{answer}</p>
     <SourceLine source={source} years={sourceYears} year={p.year} updated={updated} updatedLabel={E.fetched} />
+    <RelatedRow links={row} layout="wide" />
   </div>
 
   <MapControls pickerLabel={E.fuelLabel} picker={picker} picker2={picker2} years={p.years} year={p.year} />
@@ -127,24 +134,31 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
         <div class="gt-panel__title"><span class="gt-kicker">{title} · <span data-year-text>{p.year}</span></span><h2 class="gt-h3">{MAP_TEXT.world}</h2></div>
       </div>
       <div class="gt-panel__body">
+        {/* Each year is two blocks (the figure, then its lists) with the Related row between them, for a phone (RelatedRow). */}
         {p.years.map((yr) => {
           const Y = p.byYear[yr];
           const ch = worldChange(p, yr);
+          return Y.world !== null && (
+            <div class="gt-pyear" data-year={yr} hidden={yr !== p.year}>
+              <div class="gt-pkf">
+                <span class="gt-pkf__label">{L.worldLabel}</span>
+                <span class="gt-pkf__num">{a(Y.world)}</span>
+                {ch !== null && (
+                  <span class="gt-pkf__meta"><span class="gt-kf__change"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{Math.abs(ch) < 0.005 ? E.sameAs(yr - 1) : E.change2(formatShare(Math.abs(ch)), ch > 0, yr - 1, a(p.byYear[yr - 1].world!))}</span></span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        <RelatedRow links={row} layout="narrow" />
+        {p.years.map((yr) => {
+          const Y = p.byYear[yr];
           const max = Math.max(...Y.rows.map((r) => Math.abs(r.value)));
           const groups = trade
             ? [{ label: E.netExporters, items: bars(Y.rows.filter((r) => r.value > 0).slice(0, 5), max) }, { label: E.netImporters, items: bars([...Y.rows].reverse().filter((r) => r.value < 0).slice(0, 5), max) }]
             : [{ label: E.highest, items: bars(Y.rows.slice(0, 8), max) }];
           return (
             <div class="gt-pyear" data-year={yr} hidden={yr !== p.year}>
-              {Y.world !== null && (
-                <div class="gt-pkf">
-                  <span class="gt-pkf__label">{L.worldLabel}</span>
-                  <span class="gt-pkf__num">{a(Y.world)}</span>
-                  {ch !== null && (
-                    <span class="gt-pkf__meta"><span class="gt-kf__change"><Icon name={Math.abs(ch) < 0.005 ? 'flat' : ch > 0 ? 'up' : 'down'} />{Math.abs(ch) < 0.005 ? E.sameAs(yr - 1) : E.change2(formatShare(Math.abs(ch)), ch > 0, yr - 1, a(p.byYear[yr - 1].world!))}</span></span>
-                  )}
-                </div>
-              )}
               {groups.map((g) => g.items.length > 0 && (
                 <div class="gt-pgroup">
                   <span class="gt-label">{g.label}</span>
@@ -293,7 +307,7 @@ const monthName = (d: string) => formatDate(`${d}-15`).replace(/^\d+ /, '');
       )}
     </div>
     <aside class="gt-mvbelow__side">
-      <h2 class="gt-label">{E.related}</h2>
+      <h2 class="gt-label">{row.length ? RELATED_TEXT.countries : E.related}</h2>
       <ul class="gt-related">{related.map((r) => <li><a href={r.href}><span>{r.name}</span><small>{r.note}</small></a></li>)}</ul>
       <div class="gt-mvbelow__share"><ShareRow url={url} text={answer ?? title} /></div>
     </aside>

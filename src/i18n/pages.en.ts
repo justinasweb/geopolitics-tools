@@ -432,7 +432,6 @@ export const INDICATOR_PAGE = {
   median: 'Median',
   caveats: 'Caveats',
   related: 'Related',
-  relatedIndicator: 'Indicator',
   download: 'Download',
   downloadCsv: 'Download CSV, all years',
   downloadNote: (licence: string, credit: string) => `Licence: ${licence}. Credit: ${credit}. Columns: country, ISO3, year, value, status, source, retrieved.`,
@@ -708,12 +707,6 @@ export const DEFINITION: Record<string, string> = {
   ictshare: 'ICT service exports as a share of all the country’s service exports, from its balance of payments.',
   sanctions: 'Entries on the US Specially Designated Nationals list (from the US Consolidated Screening List, without its Entity List), the EU financial sanctions list and the UK Sanctions List, each placed in the country of its first address, else its nationality. A target on two lists counts once for each.',
   chinaloans: 'Loans and grants committed by Chinese government and state-owned lenders, in constant 2021 US dollars.',
-};
-
-/** Related measures for an indicator page, besides those in its group. */
-export const RELATED: Record<string, string[]> = {
-  milpct: ['milusd', 'armsimp', 'armsexp'], milusd: ['milpct', 'armsexp'], gdp: ['gdppc', 'growth', 'population'],
-  co2: ['co2pc', 'co2cum', 'co2trade'], co2pc: ['co2', 'co2cum'], refin: ['refinpc', 'refout', 'idps'], population: ['popun', 'tfr', 'median'],
 };
 
 export const LONGREAD_TEXT = {

@@ -104,7 +104,8 @@ to cover it.
 Fathom (cookieless, site `DNBPMMDA`, set in `src/lib/site.ts`) is tagged on every page and on the holding page,
 with `data-included-domains="geopolitics.tools"`: Fathom counts visits only there, never on workers.dev, Previews
 or localhost. Until launch that domain serves only the holding page, so only it is counted; at launch every page
-is, with no change.
+is, with no change. The homepage also sends seven Fathom events, one for each group of links (page-engine.md, Homepage);
+they are plain names ("home: tool"), with no cookie or personal data.
 
 ## R2 buckets
 

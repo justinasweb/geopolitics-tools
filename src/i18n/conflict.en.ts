@@ -88,8 +88,6 @@ export const CONFLICT_TEXT = {
   annualRow: (year: number | string) => `Deaths in organised violence, ${year}`,
   byMonthLink: 'By month on the conflict map',
   countryPage: 'Country page',
-  indicator: 'Deaths by country and year',
-  refugees: 'Refugees and displaced people',
   blocLine: (bloc: string, v: string, phrase: string) => `${todaysMembers(bloc, { start: true })}: ${v} deaths ${phrase}.`,
   blocNone: (bloc: string, phrase: string) => `No deaths recorded in ${todaysMembers(bloc)} ${phrase}.`,
   noneIn: (phrase: string) => `No deaths recorded ${phrase}`,

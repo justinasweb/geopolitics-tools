@@ -22,6 +22,7 @@ import { countryOptions, places, questionCards, questions, toolRow, topics, trus
 import { tryLinks } from '../lib/search';
 import { hashRedirectScript, live, paths } from '../lib/routes';
 import { homeLd } from '../lib/jsonld';
+import { HOME_EVENTS as EV } from '../lib/events';
 
 const tools = toolRow();
 const cards = questionCards();
@@ -42,7 +43,7 @@ const method = live('page:methodology')?.path;
     </div>
     <div class="gt-bigsearch">
       <SiteSearch id="home-q" variant="big" placeholder={T.search} />
-      {tries.length > 0 && <p class="gt-bigsearch__try"><span>{T.try}</span>{tries.map((t) => <a href={t.href}>{t.label}</a>)}</p>}
+      {tries.length > 0 && <p class="gt-bigsearch__try" data-gt-event={EV.tryLink}><span>{T.try}</span>{tries.map((t) => <a href={t.href}>{t.label}</a>)}</p>}
     </div>
 
     {tools.length > 0 && (
@@ -51,7 +52,7 @@ const method = live('page:methodology')?.path;
           <h2 class="gt-label" id="home-tools">{TRAIL_TEXT.label}</h2>
           {method && <a class="gt-trail__all" href={method}>{TRAIL_TEXT.how} <span aria-hidden="true">→</span></a>}
         </div>
-        <ul class="gt-trail__list">
+        <ul class="gt-trail__list" data-gt-event={EV.tool}>
           {tools.map((t) => (
             <li class="gt-trail__item"><a href={t.href}><ToolIcon tool={t.id} circles /><span class="gt-trail__name">{t.name}</span><span class="gt-trail__desc">{t.desc}</span></a></li>
           ))}
@@ -62,7 +63,7 @@ const method = live('page:methodology')?.path;
     {cards.length > 0 && (
       <div class="gt-hero__qs">
         <h2 class="gt-label">{T.questions}</h2>
-        <ul class="gt-qcards">
+        <ul class="gt-qcards" data-gt-event={EV.questionCard}>
           {cards.map((c) => (
             <li class="gt-qcard">
               <h3 class="gt-qcard__q"><a href={c.href}>{c.q}</a></h3>
@@ -115,7 +116,7 @@ const method = live('page:methodology')?.path;
   {hubs.length > 0 && (
     <section class="gt-sec" aria-labelledby="home-topics">
       <div class="gt-sechead"><div><h2 class="gt-h2" id="home-topics">{T.topics}</h2></div></div>
-      <ul class="gt-topics">
+      <ul class="gt-topics" data-gt-event={EV.topic}>
         {hubs.map((h) => (
           <li class="gt-topic">
             <h3 class="gt-h3">{h.href ? <a href={h.href}>{h.name}</a> : h.name}</h3>
@@ -130,7 +131,7 @@ const method = live('page:methodology')?.path;
   {qs.length > 0 && (
     <section class="gt-sec" aria-labelledby="home-qs">
       <div class="gt-sechead"><div><h2 class="gt-h2" id="home-qs">{T.startFrom}</h2></div></div>
-      <ol class="gt-qlist">
+      <ol class="gt-qlist" data-gt-event={EV.questionList}>
         {qs.map((q) => <li><a href={q.href}><span class="gt-qlist__q">{q.label}</span><span class="gt-qlist__to">{q.to}</span></a></li>)}
       </ol>
     </section>
@@ -140,14 +141,14 @@ const method = live('page:methodology')?.path;
     <div class="gt-sechead"><div><h2 class="gt-h2" id="home-places">{T.countries}</h2></div></div>
     <div class="gt-cr">
       <div class="gt-cr__c">
-        <CountrySearch id="home-cs" label={T.findCountry} placeholder={T.findPlaceholder} options={countryOptions()} />
+        <div data-gt-event={EV.country}><CountrySearch id="home-cs" label={T.findCountry} placeholder={T.findPlaceholder} options={countryOptions()} /></div>
         {pl.gdp && (
           <>
             <p class="gt-caption gt-cr__rule">{T.byGdp(pl.gdp.year, pl.gdp.source)}</p>
-            <ul class="gt-crcards">
+            <ul class="gt-crcards" data-gt-event={EV.country}>
               {pl.gdp.cards.map((c) => <li><a class="gt-crcard" href={c.href}><span class="gt-label">{T.countryPage}</span><span class="gt-crcard__name">{c.label}</span><span class="gt-crcard__what">{c.what}{c.estimated && <> <StatusTag status="estimate" small /></>}</span></a></li>)}
             </ul>
-            {pl.gdp.links.length > 0 && <p class="gt-cr__pop"><span>{T.next}</span> {pl.gdp.links.map((l, i) => <Fragment>{i > 0 ? ', ' : ''}<a href={l.href}>{l.label}</a></Fragment>)}</p>}
+            {pl.gdp.links.length > 0 && <p class="gt-cr__pop" data-gt-event={EV.country}><span>{T.next}</span> {pl.gdp.links.map((l, i) => <Fragment>{i > 0 ? ', ' : ''}<a href={l.href}>{l.label}</a></Fragment>)}</p>}
           </>
         )}
         {pl.compareHref && <a class="gt-sechead__link" href={pl.compareHref}>{T.compare} <span aria-hidden="true">→</span></a>}
@@ -156,7 +157,7 @@ const method = live('page:methodology')?.path;
       {pl.rankings.length > 0 && (
         <div class="gt-cr__r">
           <h3 class="gt-label">{T.rankings}</h3>
-          <ul class="gt-ranks">
+          <ul class="gt-ranks" data-gt-event={EV.ranking}>
             {pl.rankings.map((r) => <li><a href={r.href}><span class="gt-ranks__name">{r.label}</span><span class="gt-ranks__what">{r.top}</span></a></li>)}
           </ul>
           <a class="gt-sechead__link" href={paths.indicators()}>{T.allRankings} <span aria-hidden="true">→</span></a>
@@ -177,5 +178,7 @@ const method = live('page:methodology')?.path;
 
 <script>
   import { initControls } from '../scripts/controls';
+  import { initEvents } from '../scripts/events';
   initControls();
+  initEvents();
 </script>

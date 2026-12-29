@@ -50,4 +50,21 @@ main.gt-tl > *, .gt-tl > * { width: 100%; max-width: var(--content-max); margin-
 .gt-related a span { font: 600 16px/22px var(--sans); }
 .gt-related a small { font: 400 13px/18px var(--sans); color: var(--ink-muted); }
 .gt-related a:hover span, .gt-related a.is-hover span { text-decoration: underline; }
+/* The Related row under a page's answer and source line: plain links, one per line on a phone (44px tall) */
+.gt-relrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; }
+.gt-relrow__lab { min-height: 44px; display: flex; align-items: center; }
+.gt-relrow__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 24px; }
+.gt-relrow a { display: inline-flex; align-items: center; min-height: 44px; font: 600 16px/22px var(--sans); color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@container page (max-width: 759px) {
+  .gt-relrow { display: grid; gap: 0; }
+  .gt-relrow__lab { min-height: 28px; }
+  .gt-relrow__list { display: grid; gap: 0; }
+  /* The row in the header is for wide pages; on a phone a map page has it after the figure, in the panel. An indicator
+     page keeps its row and shows the first links only. None of these is hidden by moving it: display:none leaves the
+     page's reading order alone and screen readers meet the row once. */
+  .gt-relrow.gt-relrow--wide, .gt-relrow__more { display: none; }
+}
+@container page (min-width: 760px) {
+  .gt-relrow.gt-relrow--narrow { display: none; }
+}
 .gt-input { min-height: 44px; padding: 0 12px; border: 1px solid var(--rule-strong); background: var(--paper-raised); color: var(--ink); font: 400 16px/22px var(--sans); width: 100%; box-sizing: border-box; }
