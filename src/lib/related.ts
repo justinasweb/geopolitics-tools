@@ -39,10 +39,15 @@ export function resolveRelated(from: string, targets: string[], { isLive = live,
   });
 }
 
-/** The row of a page by its route key; none for a page that has no entry. */
-export function relatedFor(key: string): RelatedLink[] {
-  const targets = RELATED_LINKS[key];
-  return targets ? resolveRelated(key, targets) : [];
+/** The row of a page by its route key; none for a page that has no entry, except a live indicator page, which must have
+ *  one: a build on real data (not sample data) fails without it, so a new indicator cannot go live with no row. */
+export function relatedFor(key: string, { strict = process.env.GT_DATA !== 'sample', links = RELATED_LINKS }: { strict?: boolean; links?: Record<string, string[]> } = {}): RelatedLink[] {
+  const targets = links[key];
+  if (!targets) {
+    if (strict && key.startsWith('indicator:') && live(key)) throw new Error(`related: the indicator page ${key} has no entry in RELATED_LINKS (src/data/related-links.ts)`);
+    return [];
+  }
+  return resolveRelated(key, targets, { strict });
 }
 
 /** The row of a grouping's page (/blocs/nato). */

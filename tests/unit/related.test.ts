@@ -1,3 +1,6 @@
+// The unit tests run before CI pulls the data snapshot, so this one runs on the sample files, which lack some sources:
+// the mapping is checked as written, and a row only where its target pages exist.
+process.env.GT_DATA = 'sample';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RELATED_LINKS, blocRelated } from '../../src/data/related-links.ts';
 import { RELATED_LABELS } from '../../src/i18n/related.en.ts';
@@ -10,11 +13,13 @@ describe('related links', () => {
   // The first call loads the data snapshot and builds the route registry.
   beforeAll(() => { routes(); }, 120_000);
 
-  it('every entry resolves to live pages, one to three of them, none to itself', () => {
+  it('every entry has one to three links, and none links to its own page', () => {
     for (const key of Object.keys(RELATED_LINKS)) {
+      expect(RELATED_LINKS[key].length, key).toBeGreaterThanOrEqual(1);
+      expect(RELATED_LINKS[key].length, key).toBeLessThanOrEqual(RELATED_MAX);
       const row = relatedFor(key);
-      expect(row.length, key).toBeGreaterThan(0);
       expect(row.length, key).toBeLessThanOrEqual(RELATED_MAX);
+      expect(RELATED_LINKS[key], key).not.toContain(key);
       expect(row.map((l) => l.href), key).not.toContain(routes().find((r) => r.key === key)?.path);
     }
   });
@@ -27,13 +32,15 @@ describe('related links', () => {
   it('every grouping page has a row: history if it has one, overlap, then spending (oil for OPEC and OPEC+)', () => {
     for (const r of liveKeys().filter((x) => x.key.startsWith('view:blocs:') && x.key !== 'view:blocs:all')) {
       const bloc = r.key.slice('view:blocs:'.length);
-      const row = relatedForBloc(bloc);
-      expect(row, bloc).toHaveLength(3);
-      expect(row[1].href).toBe('/blocs/overlap');
-      expect(row[2].href).toBe(bloc.startsWith('opec') ? '/oil' : '/indicators/military-spending-usd');
+      const targets = blocRelated(bloc);
+      expect(targets, bloc).toHaveLength(3);
+      expect(targets[1]).toBe('tool:blocs-overlap');
+      expect(targets[2], bloc).toBe(bloc === 'opec' || bloc === 'opec-plus' ? 'view:oil:production' : 'indicator:milusd');
+      // The overlap page does not depend on a source, so it is in the resolved row.
+      expect(relatedForBloc(bloc).map((l) => l.href), bloc).toContain('/blocs/overlap');
     }
-    expect(relatedForBloc('nato')[0].href).toBe('/blocs/nato/history');
-    expect(relatedForBloc('aukus')[0].href).toBe('/blocs');
+    expect(blocRelated('nato')[0]).toBe('view:alliance-history:nato');
+    expect(blocRelated('aukus')[0]).toBe('view:blocs:all');
     expect(blocRelated('opec-plus')[0]).toBe('view:blocs:all');
   });
 
@@ -47,6 +54,15 @@ describe('related links', () => {
       expect(relatedFor(page).map((l) => l.href), page).toContain('/indicators/low-carbon-electricity-share');
     }
     expect(relatedFor('indicator:lowcarbon').map((l) => l.href)).toEqual(['/electricity', '/indicators/wind-and-solar-electricity-share', '/indicators/co2-emissions-per-person']);
+  });
+
+  it('fails a build on real data for a live indicator page with no entry, and not a sample build', () => {
+    const live = liveKeys().find((r) => r.kind === 'indicator')!;
+    expect(live, 'the sample files have an indicator page').toBeTruthy();
+    expect(() => relatedFor(live.key, { strict: true, links: {} })).toThrow(/has no entry in RELATED_LINKS/);
+    expect(relatedFor(live.key, { strict: false, links: {} })).toEqual([]);
+    // A page that is not an indicator page may have no row, on real data too.
+    expect(relatedFor('view:oil:production', { strict: true, links: {} })).toEqual([]);
   });
 
   it('labels are short and plain', () => {
