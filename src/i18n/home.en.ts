@@ -20,14 +20,10 @@ export const HOME_TEXT = {
     measure: 'Share of world mine production',
     go: (name: string) => `Open the ${name} map`,
   },
-  treasuries: {
-    q: 'Who holds US government debt?',
-    measure: 'US Treasury securities, by where they are held',
-    source: 'US Treasury, TIC',
-    month: (m: string) => `end of ${m}`,
-    go: (country: string) => `Open the ${country} country page`,
-    value: (bn: string) => `$${bn}bn`,
-    lead: (country: string, value: string, month: string) => `${country} held the most: ${value} at the end of ${month}.`,
+  oil: {
+    q: 'Which countries export the most oil, after their own use?',
+    measure: 'Net oil exports: output minus use',
+    go: 'Open the oil trade map',
   },
   gas: {
     q: (country: string, supplier: string) => `What share of ${country}’s gas imports comes from ${supplier}?`,
@@ -86,9 +82,9 @@ export const HOME_TEXT = {
 /** The six questions under "Questions to start from", each a prepared view; one whose page is not live is left out. */
 export const QUESTION_TEXT: Record<string, [string, string]> = {
   richer: ['Do richer countries emit more CO2 per person?', 'Explorer · scatter'],
-  refugees: ['Who hosts the most refugees and others in need of protection?', 'Refugees'],
+  conflict: ['Where do conflicts kill the most people?', 'Conflict'],
   wheat: ['Which countries rely on one supplier for wheat?', 'Dependencies'],
-  chokepoints: ['Which chokepoints carry the most oil?', 'Chokepoints'],
+  'chinese-lending': ['Who received the most Chinese loans and grants?', 'Chinese loans and grants'],
   'china-oil': ['Where does China’s crude oil come from?', 'Supply chains · crude oil'],
   overlap: ['Which countries belong to both BRICS and the G20?', 'Bloc overlap'],
   lithium: ['Who mines the world’s lithium?', 'Critical minerals'],

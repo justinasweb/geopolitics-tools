@@ -199,15 +199,24 @@ part links only to live pages; a part with nothing to show is left out.
 - **Tool row.** Atlas, Explorer, Dependencies, Supply chains, Bloc overlap, This week, in that order (`TRAIL`); a tool
   that is not live is left out. Bloc overlap is drawn as two circles here (`ToolIcon circles`); hubs keep the matrix.
   Supply chains counts its live flows of goods (refugees are not a good).
-- **Worked questions.** Rare earths (USGS, the view's latest year, with its Estimate tag), US Treasury holders (TIC
-  Table 5's latest month; links to the money section of the largest holder's country page and states its holding and month, since there
-  is no Treasuries map) and Hungary's gas (the Dependencies tool's row: the main supplier's share of imports from
-  UN Comtrade, and net imports against use from EIA, each with its own year, never multiplied together). Each card
-  is left out when its data is missing.
+- **Worked questions.** Rare earths (USGS, the view's latest year, with its Estimate tag), the largest net oil exporters
+  (`oilCard`: the three largest of /oil/trade's latest year in its unit, m b/d, from the same page data; EIA as that
+  page names it, the year and the Preliminary tag it gives EIA's latest year; links to /oil/trade) and Hungary's gas
+  (the Dependencies tool's row: the main supplier's share of imports from UN Comtrade, and net imports against use from
+  EIA, each with its own year, never multiplied together). Each card is left out when its data is missing. (The US
+  Treasury holders card was replaced by the oil one on 29 Dec 2026.)
 - **This week strip.** The current week's dates, counts and sources, as /this-week shows them, between the hero and
   the topics; hidden when /this-week is not live or the week has no count.
 - **Topics.** One card per live hub, in menu order, with its live views. **Questions to start from:** the first six
-  live of eight prepared questions (`QUESTIONS`).
+  live of eight prepared questions (`QUESTIONS`); the Chinese lending one writes its period from the view's last year
+  ("Chinese loans and grants · 2000–2021"). The Try links under the search box end with satellites (`TRY` in
+  `src/lib/search.ts`).
+- **Click counts.** One Fathom event for each group of links, not each link: tool, question card, question list, try
+  link, topic, country (the finder, the three cards and the next-six links) and ranking (`HOME_EVENTS` in
+  `src/lib/events.ts`; the groups are the elements with `data-gt-event`). `src/scripts/events.ts` sends the group's name
+  with `fathom.trackEvent` on a click, a middle click or a picked country, and nothing else: no cookie, no storage, no
+  link or page. It never stops or delays a link and does nothing where Fathom is blocked (`window.fathom` missing).
+  The week strip, Compare, All countries, the trust strip and the search box are not counted.
 - **Countries and rankings.** The three largest economies by GDP in the common year as country page cards, each with
   the first sentence of its page's template summary (with the Estimate tag when that is USGS's estimated year; the
   plain line when there is none), then the next six as links, under one line naming the rule, year and source

@@ -142,20 +142,47 @@ describe('homepage tool row', () => {
     expect(places().compareHref).toBe(any ? '/countries#compare' : null);
   });
 
-  it('links the US Treasuries question to the largest holder in the latest month, with its holding and month', async () => {
+  it('answers who exports the most oil with the three largest net exporters of /oil/trade, in its unit, source and year', async () => {
     const { questionCards } = await import('../../src/lib/home.ts');
-    const { treasuryHolders } = await import('../../src/adapters/treasury.ts');
-    const { shared } = await import('../../src/lib/data.ts');
+    const { energyPage, amountShort, isPreliminary } = await import('../../src/lib/energy.ts');
+    const { ENERGY_TEXT } = await import('../../src/i18n/energy.en.ts');
     const { place } = await import('../../src/lib/places.ts');
-    const card = questionCards().find((c) => c.q === 'Who holds US government debt?');
-    const t = shared(treasuryHolders)();
-    if (!card || !t) return;
-    const largest = t.holders.filter((h) => h.place && h.values[0] !== null).sort((a, b) => b.values[0]! - a.values[0]!)[0];
-    const name = place(largest.place!)!.name;
-    expect(card.href).toMatch(/#money$/);
-    expect(card.go).toBe(`Open the ${name} country page`);
-    expect(card.lead).toMatch(new RegExp(`^${name} held the most: \\$[\\d,]+bn at the end of [A-Z][a-z]+ \\d{4}\\.$`));
-    expect(card.bars![0].name).toBe(name);
+    const card = questionCards().find((c) => c.q === 'Which countries export the most oil, after their own use?');
+    const p = energyPage('oil-trade');
+    if (!card || !p) return;
+    const top = p.byYear[p.year].rows.filter((x) => x.value > 0).slice(0, 3);
+    expect(card.href).toBe('/oil/trade');
+    expect(card.go).toBe('Open the oil trade map');
+    expect(card.measure).toBe('Net oil exports: output minus use');
+    expect(card.bars!.map((b) => b.name)).toEqual(top.map((x) => place(x.id)!.name));
+    expect(card.bars!.map((b) => b.value)).toEqual(top.map((x) => amountShort('oil', 'trade', x.value)));
+    expect(card.bars![0].value).toMatch(/m\u00a0b\/d$/);
+    expect(card.bars![0].width).toBe(100);
+    expect(card.source).toBe(ENERGY_TEXT.source);
+    expect(card.parts).toEqual([String(p.year)]);
+    expect(card.status).toBe(isPreliminary(p, p.year) ? 'preliminary' : undefined);
+  });
+
+  it('no longer has the Treasuries question', async () => {
+    const { questionCards } = await import('../../src/lib/home.ts');
+    expect(questionCards().map((c) => c.q)).not.toContain('Who holds US government debt?');
+  });
+
+  it('starts from the Chinese lending and conflict questions, not the chokepoints and refugee-host ones', async () => {
+    const { questions } = await import('../../src/lib/home.ts');
+    const qs = questions();
+    const labels = qs.map((q) => q.label);
+    expect(labels).not.toContain('Which chokepoints carry the most oil?');
+    expect(labels).not.toContain('Who hosts the most refugees and others in need of protection?');
+    expect(qs.find((q) => q.label === 'Who received the most Chinese loans and grants?')).toMatchObject({ href: '/chinese-lending', to: expect.stringMatching(/^Chinese loans and grants · 2000–20\d\d$/) });
+    expect(qs.find((q) => q.label === 'Where do conflicts kill the most people?')).toMatchObject({ href: '/conflict', to: 'Conflict' });
+  });
+
+  it('has satellites, not the Nile, among the Try links', async () => {
+    const { tryLinks } = await import('../../src/lib/search.ts');
+    const t = tryLinks();
+    expect(t.map((l) => l.label)).not.toContain('Nile');
+    expect(t.find((l) => l.label === 'satellites')?.href).toBe('/space');
   });
 
   it('links the gas question to the Dependencies grid with the country found, so the reader lands on the table', async () => {

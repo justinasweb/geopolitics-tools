@@ -393,8 +393,8 @@ its tool entry on a hub has no links under it. Topic presets would give it some.
 - **Country pages for every country, follow-ups.** Decided 9 Nov 2026: the homepage shows the three largest economies'
   country pages by GDP, then the next six, under "Largest economies by GDP, {year} · World Bank", and links to
   /countries#compare. CO2 stays in Mt everywhere, with two significant figures below 1 Mt ("0.011 Mt"); only the
-  Climate section's sentence writes tonnes. The US Treasuries question links to the largest holder in TIC's latest
-  month (Japan in Aug 2026) and states its holding and month.
+  Climate section's sentence writes tonnes. (The US Treasuries question linked to the largest holder in TIC's latest
+  month; it was replaced by the oil exporters card on 29 Dec 2026.)
 - **Submarine cables.** Decided 5 Nov 2026: dropped (TeleGeography asked USD 25,000 a year; no open source of routes
   and landings fits); `/internet` keeps waiting and outages stay live.
 - **Sources waiting on replies.** Decided 5 Nov 2026: no follow-ups; PortWatch is treated as no answer and its views
@@ -460,3 +460,15 @@ Places whose figure is wrong at the source and not yet corrected: `src/data/know
 ## Should we add platinum? (6 Dec 2026)
 
 The eight minerals are selected from the EU and US critical lists. Should we add platinum (USGS has its own table beside palladium's)?
+
+## Homepage questions the opening sentence does not answer (29 Dec 2026)
+
+Checked against each page's opening sentence and main figure as built. Not changed; for Justinas to decide.
+
+- Hungary's gas share (`/dependencies?sort=gas&find=Hungary#grid`): the page opens "Import reliance and supplier concentration"; the answer is Hungary's row in the grid the link scrolls to.
+- Do richer countries emit more CO2 per person? (`/explorer/scatter?x=gdppc&y=co2pc&size=population`): the page opens "Any of our 60 measures…"; the answer is the chart, with no finding stated.
+- Which countries rely on one supplier for wheat? (`/dependencies?sort=wheat`): same opening as above; the first table lists the countries.
+- Where does China's crude oil come from? (`/supply-chains/oil?country=CHN`): the opening sentence names the world's largest crude exporters, not China's suppliers; China's flows are in the focus panel and table.
+- Which countries belong to both BRICS and the G20? (`/blocs/overlap?blocs=brics,g20&a=brics&b=g20`): the opening line is general; the answer is in the shared-members panel the query opens.
+
+Answered: rare earths, oil exporters (`/oil/trade`), conflict deaths (`/conflict`), Chinese loans and grants (`/chinese-lending`). Lithium and arms, now beyond the first six on the list, are answered too (Australia 32%; the United States 42%).

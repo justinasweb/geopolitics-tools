@@ -4,13 +4,15 @@
 // countries and rankings (by stated rules), and the trust strip. A part with nothing to show is left out.
 import { HOME_TEXT as T, QUESTION_TEXT } from '../i18n/home.en.ts';
 import { INDICATOR_TEXT, NAV_TEXT, TRAIL_TEXT } from '../i18n/en.ts';
+import { ENERGY_TEXT } from '../i18n/energy.en.ts';
 import { HUB_TEXT as H } from '../i18n/hubs.en.ts';
 import { SUMMARY } from '../i18n/pages.en.ts';
-import { treasuryHolders } from '../adapters/treasury.ts';
+import { VIEW_TEXT } from '../i18n/views.en.ts';
 import { INDICATORS } from '../data/indicators.ts';
 import { countryModel } from './country.ts';
-import { creditName, data, shared } from './data.ts';
+import { creditName, data } from './data.ts';
 import { dependencies } from './dependence.ts';
+import { amountShort, energyPage, isPreliminary } from './energy.ts';
 import { explorerMeasures } from './explorer.ts';
 import { formatDate, formatValue, formatShare } from './format.ts';
 import { topLine } from './hubs.ts';
@@ -21,6 +23,7 @@ import { place } from './places.ts';
 import { countryHref, live, navKey, paths, routes, type Route } from './routes.ts';
 import { sourceRows } from './sources.ts';
 import { chainOf, liveChains } from './supply-chains.ts';
+import { viewPage } from './views.ts';
 import { weekPage, type WeekPageModel } from './week.ts';
 import type { Status } from './tags.ts';
 
@@ -64,10 +67,6 @@ export interface QCard {
   status?: Status;
 }
 
-const ticData = shared(treasuryHolders);
-const monthLong = (ym: string) => new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T00:00:00Z`));
-const month = (ym: string) => new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T00:00:00Z`));
-
 function rareEarths(): QCard | null {
   const p = mineralPage('rare-earths');
   const r = live('view:minerals:rare-earths');
@@ -81,21 +80,18 @@ function rareEarths(): QCard | null {
   };
 }
 
-/** The largest holders in TIC Table 5's latest month, linked to the money section of the largest one's country page,
- *  with its holding and the month in words. */
-function treasuries(): QCard | null {
-  const t = ticData();
-  if (!t?.months.length) return null;
-  const top = t.holders.filter((h) => h.place && h.values[0] !== null).sort((a, b) => b.values[0]! - a.values[0]!).slice(0, 3);
-  const href = top[0] && countryHref(top[0].place!);
-  if (top.length < 3 || !href) return null;
-  const max = top[0].values[0]!;
-  const largest = nameOf(top[0].place!);
+/** The largest net oil exporters, from the same page data as /oil/trade (its latest year; the three largest, output minus
+ *  use, in its unit), with that page's source and the Preliminary tag it gives EIA's latest year. Linked to the page. */
+export function oilCard(): QCard | null {
+  const p = energyPage('oil-trade');
+  const r = live('view:oil:trade');
+  const top = p ? p.byYear[p.year].rows.filter((x) => x.value > 0).slice(0, 3) : [];
+  if (!p || !r || top.length < 3) return null;
+  const max = top[0].value;
   return {
-    q: T.treasuries.q, href: `${href}#money`, go: T.treasuries.go(largest), measure: T.treasuries.measure,
-    lead: T.treasuries.lead(largest, T.treasuries.value(new Intl.NumberFormat('en').format(Math.round(max))), monthLong(t.months[0])),
-    bars: top.map((h) => ({ name: nameOf(h.place!), value: T.treasuries.value(new Intl.NumberFormat('en').format(Math.round(h.values[0]!))), width: (h.values[0]! / max) * 100 })),
-    source: T.treasuries.source, parts: [T.treasuries.month(month(t.months[0]))],
+    q: T.oil.q, href: r.path, go: T.oil.go, measure: T.oil.measure,
+    bars: top.map((x) => ({ name: nameOf(x.id), value: amountShort('oil', 'trade', x.value), width: (x.value / max) * 100 })),
+    source: ENERGY_TEXT.source, parts: [String(p.year)], ...(isPreliminary(p, p.year) ? { status: 'preliminary' as const } : {}),
   };
 }
 
@@ -126,7 +122,7 @@ export function gasCard(id = 'HUN'): QCard | null {
   };
 }
 
-export const questionCards = (): QCard[] => [rareEarths(), treasuries(), gasCard()].filter((c): c is QCard => !!c);
+export const questionCards = (): QCard[] => [rareEarths(), oilCard(), gasCard()].filter((c): c is QCard => !!c);
 
 // ---- This week strip ---------------------------------------------------------------------------------------------
 
@@ -167,11 +163,11 @@ export const topics = (): Topic[] => menu().hubs.map((h) => ({
 }));
 
 /** The prepared questions, in order: each opens a view or a tool set up to answer it. */
-const QUESTIONS: { id: string; href: () => string | undefined }[] = [
+const QUESTIONS: { id: string; href: () => string | undefined; /** The small text, where it holds a period from the data. */ to?: () => string | undefined }[] = [
   { id: 'richer', href: () => (['gdppc', 'co2pc', 'population'].every((m) => explorerMeasures().includes(m)) ? withQuery(live('tool:explorer:scatter'), 'x=gdppc&y=co2pc&size=population') : undefined) },
-  { id: 'refugees', href: () => live('view:refugees:refin')?.path },
+  { id: 'conflict', href: () => live('view:conflict:events')?.path },
   { id: 'wheat', href: () => withQuery(live('tool:dependencies'), 'sort=wheat') },
-  { id: 'chokepoints', href: () => routes().find((r) => r.live && r.key.startsWith('view:chokepoints:'))?.path },
+  { id: 'chinese-lending', href: () => live('view:chinese-lending:lendall')?.path, to: () => { const y = viewPage('lendall')?.year; return y ? `${QUESTION_TEXT['chinese-lending'][1]} · ${VIEW_TEXT['chinese-lending'].layers.lendall.period?.(y)}` : undefined; } },
   { id: 'china-oil', href: () => withQuery(live('tool:supply-chains:oil'), 'country=CHN') },
   { id: 'overlap', href: () => withQuery(live('tool:blocs-overlap'), 'blocs=brics,g20&a=brics&b=g20') },
   { id: 'lithium', href: () => live('view:minerals:lithium')?.path },
@@ -181,7 +177,7 @@ const withQuery = (r: Route | undefined, q: string) => (r ? `${r.path}?${q}` : u
 
 export const questions = (): (Link & { to: string })[] => QUESTIONS.flatMap((q) => {
   const href = q.href();
-  return href ? [{ label: QUESTION_TEXT[q.id][0], to: QUESTION_TEXT[q.id][1], href }] : [];
+  return href ? [{ label: QUESTION_TEXT[q.id][0], to: q.to?.() ?? QUESTION_TEXT[q.id][1], href }] : [];
 }).slice(0, 6);
 
 // ---- Countries and rankings --------------------------------------------------------------------------------------

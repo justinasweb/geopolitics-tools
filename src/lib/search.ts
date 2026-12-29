@@ -154,7 +154,7 @@ const TRY: [string, () => string | undefined][] = [
   ['military spending', () => live('indicator:milusd')?.path],
   ['wheat', () => live('view:food:wheat-production')?.path],
   ['BRICS', () => live('view:blocs:brics')?.path],
-  ['Nile', () => live('view:rivers:nile')?.path],
+  ['satellites', () => live('view:space:satellites')?.path],
 ];
 export const tryLinks = (): { label: string; href: string }[] => TRY.flatMap(([label, href]) => { const h = href(); return h ? [{ label, href: h }] : []; });
 

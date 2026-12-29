@@ -90,8 +90,6 @@ describe('what a measure covers', () => {
     const l = VIEW_TEXT.refugees.layers.refin;
     expect(`${l.title}, ${l.sub}`).toBe('Refugees and others in need of protection, by host country');
     expect(l.lede({ top: 'The United States', topIn: 'the United States', value: '4.2 m', share: '9.2%', year: 2025 })).toMatch(/^UNHCR counts 4\.2 m people in these groups in the United States/);
-    const { QUESTION_TEXT } = await import('../../src/i18n/home.en.ts');
-    expect(QUESTION_TEXT.refugees[0]).toMatch(/refugees and others in need of protection/);
     const { HUB_TEXT } = await import('../../src/i18n/hubs.en.ts');
     expect(HUB_TEXT.cardKicker.refugees).toBe('Refugees and others in need of protection');
   });
