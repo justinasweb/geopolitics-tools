@@ -6,9 +6,9 @@
 .gt-source b { font-weight: 600; color: var(--ink); }
 .gt-source__sep { color: var(--rule-strong); }
 /* A header with several sources: one block, a label and a line for each. It starts as far under the opening sentence as a
-   lone source line does (that paragraph's 13px margin, which a block has no paragraph for). A source that wraps keeps its
+   lone source line does, and as far from what follows (that paragraph's 13px margins, which a block has no paragraph for). A source that wraps keeps its
    lines together (no row gap), and the sources are 8px apart, so each date reads with its own source. */
-.gt-sources { display: grid; gap: 4px; margin-top: 13px; }
+.gt-sources { display: grid; gap: 4px; margin-block: 13px; }
 .gt-sources__lab { margin: 0; }
 .gt-sources__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .gt-sources__list > .gt-source { margin: 0; gap: 0 12px; }

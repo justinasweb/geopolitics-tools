@@ -484,7 +484,7 @@ Add a page by adding its entry; add a target by giving it a label.
 
 `SourceLine` writes one source as `Source: name · parts · date`. A header with more than one source passes `lines` (each
 with `covers`, `source`, `parts`…) and gets one block: the label "Sources", then a line for each, "Covers: name · date",
-8px apart with no gap between a source's own wrapped lines, and the block starts 13px (a lone source line's paragraph margin) under the opening sentence (`.gt-sources`), each keeping its status tag and citation button. Only the grouping pages
+8px apart with no gap between a source's own wrapped lines, and the block has 13px (a lone source line's paragraph margin) above and below, as far from the opening sentence and from what follows (`.gt-sources`), each keeping its status tag and citation button. Only the grouping pages
 (/blocs/*) do this: membership, and Population and GDP from the World Bank, the second only when the opening sentence says
 those shares. The line's markup is `SourceParts`.
 
