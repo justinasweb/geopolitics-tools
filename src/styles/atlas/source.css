@@ -5,11 +5,13 @@
 .gt-source { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: 400 13px/18px var(--sans); color: var(--ink-muted); }
 .gt-source b { font-weight: 600; color: var(--ink); }
 .gt-source__sep { color: var(--rule-strong); }
-/* A header with several sources: one block, a label and a line for each, 4px apart (no paragraph margins). */
-.gt-sources { display: grid; gap: 4px; }
+/* A header with several sources: one block, a label and a line for each. It starts as far under the opening sentence as a
+   lone source line does (that paragraph's 13px margin, which a block has no paragraph for). A source that wraps keeps its
+   lines together (no row gap), and the sources are 8px apart, so each date reads with its own source. */
+.gt-sources { display: grid; gap: 4px; margin-top: 13px; }
 .gt-sources__lab { margin: 0; }
-.gt-sources__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.gt-sources__list > li { margin: 0; }
+.gt-sources__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gt-sources__list > .gt-source { margin: 0; gap: 0 12px; }
 /* One year's parts or status on a map view's source line (SourceLine `years`): laid out as if not wrapped. */
 .gt-source__yr:not([hidden]) { display: contents; }
 /* On narrow lines the items wrap and a separator would dangle at a line end, so drop them there. */
