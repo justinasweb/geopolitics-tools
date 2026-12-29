@@ -1,16 +1,18 @@
 ---
-// The "Related" row under a page's opening answer and source line: one to three plain links, each saying what the
-// page shows (src/lib/related.ts). One per line on a phone, in a wrapping row on wider screens.
+// The "Related" row: one to three plain links, each saying what the page shows (src/lib/related.ts).
+// On a map page the row is there twice, once for each layout, and CSS shows one of them: `wide` sits under the source line
+// (from 760 px), `narrow` sits in the panel after the main figure (a phone), so the reading order is the visual order on both.
+// An indicator page has one row under its source line; `phoneMax` shows only the first links on a phone.
 import '../styles/atlas/tools.css';
 import { RELATED_TEXT } from '../i18n/related.en';
 import type { RelatedLink } from '../lib/related';
 
-interface Props { links: RelatedLink[] }
-const { links } = Astro.props;
+interface Props { links: RelatedLink[]; layout?: 'wide' | 'narrow'; phoneMax?: number }
+const { links, layout, phoneMax = links.length } = Astro.props;
 ---
 {links.length > 0 && (
-  <nav class="gt-relrow" aria-label={RELATED_TEXT.label}>
+  <nav class:list={['gt-relrow', layout && `gt-relrow--${layout}`]} aria-label={RELATED_TEXT.label}>
     <span class="gt-label gt-relrow__lab" aria-hidden="true">{RELATED_TEXT.label}</span>
-    <ul class="gt-relrow__list">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+    <ul class="gt-relrow__list">{links.map((l, i) => <li class:list={{ 'gt-relrow__more': i >= phoneMax }}><a href={l.href}>{l.label}</a></li>)}</ul>
   </nav>
 )}

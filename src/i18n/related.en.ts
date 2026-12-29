@@ -1,5 +1,5 @@
 // The words of the "Related" row (src/data/related-links.ts holds the links): one label per target page, neutral and
-// factual, each matching that page's title and opening sentence. Map views end ", on a map"; indicator pages say what they rank.
+// factual, each matching that page's title and opening sentence, and 45 characters at most (LONG_LABELS in the test names the exceptions). Map views end ", on a map"; indicator pages say what they rank.
 import { BLOC_TEXT } from './map.en.ts';
 
 export const RELATED_TEXT = {
@@ -76,7 +76,7 @@ export const RELATED_LABELS: Record<string, string> = {
   // Map views
   'view:conflict:events': 'Conflict deaths by month, on a map',
   'view:food-crises:hunger': 'People in food crisis, on a map',
-  'view:food-crises:hungershare': 'Share of people in food crisis, on a map',
+  'view:food-crises:hungershare': 'Share of people analysed in food crisis, on a map',
   'view:refugees:refout': 'Refugees by country of origin, on a map',
   'view:refugees:refin': 'Refugees by host country, on a map',
   'view:refugees:refinpc': 'Refugees per 1,000 residents, on a map',
@@ -122,7 +122,7 @@ export const RELATED_LABELS: Record<string, string> = {
   'view:chinese-lending:lendall': 'Chinese loans and grants, on a map',
   'view:chinese-lending:lendtransport': 'Chinese transport loans and grants, on a map',
   'view:chokepoints:all': 'Shipping chokepoints, crossings a day',
-  'view:blocs:all': 'Blocs and alliances, groupings per country',
+  'view:blocs:all': 'Groupings per country, on a map',
 
   // Tools
   'tool:blocs-overlap': 'Which groupings share members',
@@ -132,7 +132,7 @@ export const RELATED_LABELS: Record<string, string> = {
   'tool:supply-chains:wheat': 'Wheat supply chain',
   'tool:supply-chains:maize': 'Maize supply chain',
   'tool:supply-chains:rice': 'Rice supply chain',
-  'tool:supply-chains:soy': 'Soybeans supply chain',
+  'tool:supply-chains:soy': 'Soybean supply chain',
   'tool:supply-chains:potash': 'Potash supply chain',
   'tool:supply-chains:phosphate': 'Phosphate fertiliser supply chain',
 };

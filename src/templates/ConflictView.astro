@@ -93,7 +93,7 @@ const recent = [...p.months].reverse();
     <h1 class="gt-title gt-mvhead__t">{C.title} <span class="gt-mvhead__sub">{C.sub}</span></h1>
     <p class="gt-lede gt-mvhead__a" data-headline data-by-year={byYear(months, (n) => ledeFor(p.byMonth[n]))}>{answer}</p>
     <SourceLine source={src} parts={[`${monthText(p.months[0].n)} – ${label(m)}`]} updated={updated} updatedLabel={fetched} />
-    <RelatedRow links={related} />
+    <RelatedRow links={related} layout="wide" />
   </div>
 
   <MapControls pickerLabel="" picker={[]} years={p.months.map((x) => x.n)} year={p.month} yearStatus={status}
@@ -109,11 +109,10 @@ const recent = [...p.months].reverse();
       <div class="gt-panel__body">
         {/* The outlined bloc's line first, under the heading that names it on a phone (src/scripts/map/view.ts). */}
         <div class="gt-blocline" hidden><span class="gt-blocline__key" aria-hidden="true"></span><p></p></div>
+        {/* Each month is two blocks (the figure, then its lists) with the Related row between them, for a phone (RelatedRow). */}
         {p.months.map((x) => {
           const b = p.byMonth[x.n - 1];
           const ch = b && sum(b) ? sum(x) / sum(b) - 1 : null;
-          const max = x.rows[0]?.deaths ?? 0;
-          const kmax = x.conflicts[0]?.deaths ?? 0;
           return (
             <div class="gt-pyear" data-year={x.n} hidden={x.n !== p.month}>
               <div class="gt-pkf">
@@ -125,6 +124,15 @@ const recent = [...p.months].reverse();
                 <span class="gt-pkf__meta">{VIOLENCE.map((k) => <span class="gt-dlevel"><MarkIcon symbol={symbols[k]} />{C.kindShort[k]} {count(x.deaths[k])}</span>)}</span>
                 {x.months12 > 1 && <span class="gt-caption">{C.key12(windowOf(x).label)}: {count(x.deaths12)}{x.preliminary ? ` · ${C.preliminary}` : ''}</span>}
               </div>
+            </div>
+          );
+        })}
+        <RelatedRow links={related} layout="narrow" />
+        {p.months.map((x) => {
+          const max = x.rows[0]?.deaths ?? 0;
+          const kmax = x.conflicts[0]?.deaths ?? 0;
+          return (
+            <div class="gt-pyear" data-year={x.n} hidden={x.n !== p.month}>
               {x.rows.length > 0 && (
                 <div class="gt-pgroup">
                   <span class="gt-label">{C.most(windowOf(x).label)}</span>

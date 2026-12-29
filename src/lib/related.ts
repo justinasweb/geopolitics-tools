@@ -13,6 +13,10 @@ const labelOf = (to: string): string | undefined => {
   return history ? RELATED_TEXT.history(history[1]) : RELATED_LABELS[to];
 };
 
+/** Links a sample-data build left out, "page → target", each warned about once. */
+const skipped = new Set<string>();
+export const skippedRelated = () => [...skipped];
+
 interface Options { isLive?: (key: string) => { path: string } | undefined; strict?: boolean }
 
 /** The row for a list of target keys; `from` names the page for the error. */
@@ -25,6 +29,10 @@ export function resolveRelated(from: string, targets: string[], { isLive = live,
     const route = isLive(to);
     if (!route) {
       if (strict) throw new Error(`related: ${from} links to ${to}, which is not a live page`);
+      if (!skipped.has(`${from} → ${to}`)) {
+        skipped.add(`${from} → ${to}`);
+        console.warn(`[related] sample data: skipped the link from ${from} to ${to}, which is not a live page`);
+      }
       return [];
     }
     return [{ href: route.path, label }];

@@ -462,12 +462,31 @@ Any two countries side by side (spec, D21), without a page per pair.
 One to three plain links under the opening answer and source line of /conflict, /blocs and each grouping page, /oil/trade and
 every indicator page (`RelatedRow`, a `nav` named "Related"; one link per line on a phone, 44 px tall, in a wrapping row
 from 760 px). The mapping is `src/data/related-links.ts` (page key → target keys, the matching map page first; groupings by
-`blocRelated`), the words are `src/i18n/related.en.ts` (one label per target, 45 characters at most, each checked against
-that page's title and opening sentence). `src/lib/related.ts` fails the build on a target that is not a live page, has no
-label or makes a row of more than three; `tests/unit/related.test.ts` checks the same and that every live indicator page has
-a row. A page with a row keeps only its country links in the list at the bottom (the other oil and gas pages keep theirs).
-A sample-data build (`GT_DATA=sample`, never production) drops a target whose source the sample files lack instead of failing.
+`blocRelated`), the words are `src/i18n/related.en.ts` (one label per target, 45 characters at most except where the test
+names it, each checked against that page's title and opening sentence). `src/lib/related.ts` fails the build on a target
+that is not a live page, has no label or makes a row of more than three; `tests/unit/related.test.ts` checks the same, that
+every target and every live indicator page has a label and a row, and `tests/unit/related-render.test.ts` renders the row.
+A page with a row keeps only its country links in the list at the bottom (the other oil and gas pages keep theirs).
+A sample-data build (`GT_DATA=sample`, never production) drops a target whose source the sample files lack instead of
+failing, and prints `[related] sample data: skipped the link from … to …` for each.
 Add a page by adding its entry; add a target by giving it a label.
+
+**On a phone (below 760 px).** The row's place depends on the page:
+- Map and grouping pages (/conflict, /blocs, /blocs/*, /oil/trade): the header's row is `gt-relrow--wide` and shows from
+  760 px; a second copy, `gt-relrow--narrow`, sits in the world panel right after the main figure and its comparison line
+  (`gt-pkf`; on /blocs, which has no figure, at the top of the panel). Each view's panel is two blocks per year with the
+  row between them (`.gt-pyear` is toggled for both by `src/scripts/map/view.ts`). CSS shows one copy with `display:none`
+  on the other, not `order`, so the reading and tab order is the visual order and a screen reader meets the row once.
+- Indicator pages keep the row under the source line and show the first two links (`phoneMax`, `.gt-relrow__more`).
+- The breakpoint is the page container's width (`@container page`), as the rest of the map views' phone layout.
+
+## Source lines
+
+`SourceLine` writes one source as `Source: name · parts · date`. A header with more than one source passes `lines` (each
+with `covers`, `source`, `parts`…) and gets one block: the label "Sources", then a line for each, "Covers: name · date",
+4px apart (no paragraph margins; `.gt-sources`), each keeping its status tag and citation button. Only the grouping pages
+(/blocs/*) do this: membership, and Population and GDP from the World Bank, the second only when the opening sentence says
+those shares. The line's markup is `SourceParts`.
 
 ## Not done in this phase
 

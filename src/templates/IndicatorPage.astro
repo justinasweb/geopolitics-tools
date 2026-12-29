@@ -113,7 +113,7 @@ const description = indicatorDescription(id);
     {ind.source === 'sipri' && <p class="gt-caption gt-tliv">{TIV_LINE}</p>}
     <p class="gt-tldef"><b>{T.definition}</b> {DEFINITION[id] ?? text.note} <a href={paths.page('methodology')}>{T.methodology}</a></p>
     <SourceLine source={credit} parts={sourceParts(yearText)} updated={updated} updatedLabel={updatedLabel} status={projected(m.year) ? 'projection' : undefined} />
-    <RelatedRow links={related} />
+    <RelatedRow links={related} phoneMax={2} />
   </header>
 
   <div class="gt-indgrid">

@@ -147,6 +147,11 @@ export const BLOCS_TEXT = {
   sameView: 'Another grouping',
   notes: 'Notes',
   source: 'Membership: the groupings’ own member lists',
+  /** The header's block of two sources: what each covers, then its name (the lede's members; its shares of the world's people and GDP). */
+  membershipCovers: 'Membership',
+  membershipSource: 'the groupings’ own member lists',
+  sharesCovers: 'Population and GDP',
+  asOf: (date: string) => `as of ${date}`,
   shareSources: 'World Bank; Global Carbon Budget; FAOSTAT; USGS',
   summaryShares: (bloc: string, parts: string[]) => `${todaysMembers(bloc, { start: true })} account for ${list(parts)}.`,
   /** The share image's caption under the bloc's bars. */
