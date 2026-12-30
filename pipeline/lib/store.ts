@@ -5,7 +5,7 @@
 // token the deploys use. Locally and in tests they are folders.
 import { mkdirSync, readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { HttpError } from './http.ts';
+import { HttpError, retryAfterMs } from './http.ts';
 
 export interface Bucket {
   readonly name: string;
@@ -33,13 +33,24 @@ export class DirBucket implements Bucket {
   }
 }
 
+/** How long one R2 call keeps waiting out 429 and 5xx answers before it gives up (the waits added together). */
+const R2_RETRY_BUDGET = 120_000;
+
+export interface Pause {
+  sleep: (ms: number) => Promise<unknown>;
+  random: () => number;
+}
+const PAUSE: Pause = { sleep: (ms) => new Promise((s) => setTimeout(s, ms)), random: Math.random };
+
 /** R2 through the Cloudflare REST API (the same calls `wrangler r2 object get/put --remote` makes). */
 export class R2Bucket implements Bucket {
   readonly name: string;
   private base: string;
   private token: string;
   private fetchImpl: typeof fetch;
-  constructor(name: string, accountId: string, token: string, fetchImpl: typeof fetch = fetch) {
+  private pause: Pause;
+  constructor(name: string, accountId: string, token: string, fetchImpl: typeof fetch = fetch, pause: Pause = PAUSE) {
+    this.pause = pause;
     this.name = name;
     this.base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${name}/objects/`;
     this.token = token;
@@ -49,8 +60,13 @@ export class R2Bucket implements Bucket {
     return this.base + key.split('/').map(encodeURIComponent).join('/');
   }
   private async call(method: 'GET' | 'PUT', key: string, init: RequestInit = {}) {
-    let last: Error = new Error('no attempt');
-    for (let i = 1; i <= 3; i++) {
+    let waited = 0;
+    // 429 and 5xx pass on their own (many review runs at once hit Cloudflare's API limit), so they are retried until
+    // the waits reach the budget: 2 s doubling to 30 s, half of each random so that parallel runs spread out. A
+    // network error or timeout gets three attempts, since each can itself take two minutes.
+    for (let i = 1, dropped = 0; ; i++) {
+      let error: Error;
+      let asked = 0;
       try {
         const res = await this.fetchImpl(this.url(key), {
           ...init,
@@ -59,14 +75,20 @@ export class R2Bucket implements Bucket {
           signal: AbortSignal.timeout(120_000),
         });
         if (res.ok || res.status === 404) return res;
-        last = new HttpError(res.status, this.url(key), `R2 ${method} ${this.name}/${key}: ${(await res.text()).slice(0, 200)}`);
-        if (res.status < 500 && res.status !== 429) break;
+        error = new HttpError(res.status, this.url(key), `R2 ${method} ${this.name}/${key}: ${(await res.text()).slice(0, 200)}`);
+        if (res.status < 500 && res.status !== 429) throw error;
+        asked = retryAfterMs(res.headers.get('retry-after')) ?? 0;
       } catch (e) {
-        last = new Error(`R2 ${method} ${this.name}/${key}: ${(e as Error).message}`);
+        if (e instanceof HttpError) throw e;
+        error = new Error(`R2 ${method} ${this.name}/${key}: ${(e as Error).message}`);
+        if (++dropped >= 3) throw error;
       }
-      await new Promise((s) => setTimeout(s, i * 2000));
+      if (waited >= R2_RETRY_BUDGET) throw error;
+      const step = Math.min(30_000, 1000 * 2 ** i);
+      const ms = Math.min(R2_RETRY_BUDGET - waited, Math.max(asked, step / 2 + this.pause.random() * (step / 2)));
+      await this.pause.sleep(ms);
+      waited += ms;
     }
-    throw last;
   }
   async get(key: string) {
     const res = await this.call('GET', key);

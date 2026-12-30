@@ -113,3 +113,43 @@ describe('R2 bucket', () => {
     expect(seen[1]).toEqual({ url: 'https://api.cloudflare.com/client/v4/accounts/acc/r2/buckets/gt-raw/objects/a%20b/x.json', method: 'PUT', auth: 'Bearer tok' });
   });
 });
+
+describe('R2 retries', () => {
+  const bucket = (answers: (number | 'down')[], random = 0.5) => {
+    const waits: number[] = [];
+    let calls = 0;
+    const f = (async () => {
+      const a = answers[Math.min(calls++, answers.length - 1)];
+      if (a === 'down') throw new TypeError('fetch failed');
+      // Cloudflare sends an empty Retry-After with its 429s.
+      return new Response('body', { status: a, headers: { 'Retry-After': '' } });
+    }) as unknown as typeof fetch;
+    const b = new R2Bucket('gt-raw', 'acc', 'tok', f, { sleep: async (ms) => void waits.push(ms), random: () => random });
+    return { b, waits, calls: () => calls };
+  };
+
+  it('waits out 429 and 5xx answers, longer each time, with jitter', async () => {
+    const low = bucket([429, 503, 500, 429, 200], 0);
+    expect(await low.b.get('k')).not.toBeNull();
+    expect(low.waits).toEqual([1000, 2000, 4000, 8000]);
+    const high = bucket([429, 503, 500, 429, 200], 1);
+    await high.b.put('k', 'v');
+    expect(high.waits).toEqual([2000, 4000, 8000, 16000]);
+  });
+
+  it('gives up after about two minutes of waiting', async () => {
+    const t = bucket([429]);
+    await expect(t.b.get('k')).rejects.toThrow(/^HTTP 429 from .*R2 GET gt-raw\/k/);
+    expect(t.waits.reduce((a, b) => a + b, 0)).toBe(120_000);
+    expect(Math.max(...t.waits)).toBeLessThanOrEqual(30_000);
+  });
+
+  it('fails at once on other client errors, and after three network errors', async () => {
+    const denied = bucket([403]);
+    await expect(denied.b.get('k')).rejects.toThrow(/HTTP 403/);
+    expect(denied.calls()).toBe(1);
+    const down = bucket(['down']);
+    await expect(down.b.get('k')).rejects.toThrow('R2 GET gt-raw/k: fetch failed');
+    expect(down.calls()).toBe(3);
+  });
+});
