@@ -150,6 +150,7 @@ jobs:
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           npx playwright install --with-deps chromium
+          node tests/e2e/wait-assets.ts
           npm run test:e2e -- shots-preview
       - if: always()
         uses: actions/upload-artifact@v7
@@ -215,6 +216,7 @@ jobs:
       - name: Check production
         run: |
           npx playwright install --with-deps chromium
+          node tests/e2e/wait-assets.ts
           npm run test:e2e -- shots-production
       - name: Check the domain shows only the holding page
         if: env.SITE_HOLDING == 'true'

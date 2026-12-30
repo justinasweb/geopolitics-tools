@@ -6,12 +6,14 @@ Everything runs in GitHub Actions (`.github/workflows/ci.yml`). Nothing is deplo
 
 | Event | Jobs |
 |---|---|
-| Pull request opened or updated | **check** (lint, type check, unit tests, pull the latest data snapshot from R2, build, file-limit check, local serve with `wrangler dev` plus browser checks at 1440 and 390 px), **secrets** (gitleaks over the history), then **preview**: deploys a Cloudflare Preview named `pr-<number>`, posts its link on the PR and runs the same checks against it |
-| Push to `main` (a merged PR) | **check**, **secrets**, then **production**: makes sure the R2 buckets exist, runs `wrangler deploy` and checks the live site |
+| Pull request opened or updated | **check** (lint, type check, unit tests, pull the latest data snapshot from R2, build, file-limit check, local serve with `wrangler dev` plus browser checks at 1440 and 390 px), **secrets** (gitleaks over the history), then **preview**: deploys a Cloudflare Preview named `pr-<number>`, posts its link on the PR and runs the same checks against it, once every CSS and JS file of the build is served (below) |
+| Push to `main` (a merged PR) | **check**, **secrets**, then **production**: makes sure the R2 buckets exist, runs `wrangler deploy` and checks the live site, once every CSS and JS file of the build is served (below) |
 | Run workflow on `main` (Actions tab → ci) | The same as a push: rebuilds from the latest data snapshot and deploys, for new data such as an import |
 | Pull request closed | **cleanup**: deletes that PR's Preview |
 
 Forked pull requests are checked but never deployed (they get no secrets).
+
+Cloudflare can answer 404 for a new file for a short while after a deploy, so `tests/e2e/wait-assets.ts` waits up to 2 minutes for every file in `dist/_astro/*.{css,js}` (200, right content type) before the browser checks, and lists those still missing. Its requests carry a changing query string, so no cached 404 is reused or stored for the real address.
 
 ## Platform choice: Workers static assets, not Pages
 
