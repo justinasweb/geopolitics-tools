@@ -56,6 +56,21 @@ describe('runner', () => {
     expect(st.lastChange).toBe(hour(10).toISOString());
   });
 
+  it('keeps lastChange when a new copy differs only in its stamps', async () => {
+    const stores = tempStores();
+    let body = '{"retrieved":"1","v":1}';
+    const a = { ...fakeSource('a', () => ({ files: [{ name: 'x.json', body }], rows: 1 })), stable: (b: string) => b.replace(/"retrieved":"\d+",/, '') };
+    const at = async (h: number) => {
+      await run({ sources: [a], stores, http, alerter: recorder(), now: hour(h), log: () => {} });
+      return (await loadState(stores)).sources.a.lastChange;
+    };
+    expect(await at(10)).toBe(hour(10).toISOString());
+    body = '{"retrieved":"2","v":1}';
+    expect(await at(11)).toBe(hour(10).toISOString());
+    body = '{"retrieved":"3","v":2}';
+    expect(await at(12)).toBe(hour(12).toISOString());
+  });
+
   it('keeps the last good file when a fetch fails, gives it to the fetcher, and alerts on the second failure', async () => {
     const stores = tempStores();
     let fail = false;

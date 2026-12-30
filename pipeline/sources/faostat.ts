@@ -207,6 +207,7 @@ const source: Source = {
   every: 30 * DAY,
   staleAfter: 400 * DAY,
   enabled: true,
+  stable: (body) => body.replace(/"retrieved":"\d{4}-\d{2}-\d{2}",?/, ''),
   attribution: 'FAO. FAOSTAT. Food and Agriculture Organization of the United Nations',
   licence: 'CC BY 4.0',
   async fetch(ctx) {

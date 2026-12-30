@@ -27,7 +27,7 @@ const SCALE: Record<string, { div: number; digits: number; count?: boolean }> = 
 };
 
 const loaded = new Map<string, () => ReturnType<typeof loadFlows> | null>();
-const flowsOf = (key: string) => {
+export const flowsOf = (key: string) => {
   if (!loaded.has(key)) loaded.set(key, shared((raw) => loadFlows(raw, key)));
   return loaded.get(key)!();
 };

@@ -50,6 +50,9 @@ export interface Source {
   licence: string;
   /** Raw copies of sources that change every hour are only kept this many days (R2 lifecycle rule). */
   keepDays?: number;
+  /** A file without the stamps that change on every fetch (a retrieval date), so a copy whose values are the same does
+   *  not count as changed. */
+  stable?(body: string): string;
   fetch(ctx: FetchContext): Promise<FetchResult>;
 }
 

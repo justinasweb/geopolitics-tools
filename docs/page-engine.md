@@ -37,7 +37,7 @@ CI uses the sample build only for pull requests from forks, which get no Cloudfl
 | `live` | Built and linked. Map views (the critical minerals views from phase 4 on), hubs and tools are registered but not live until their phase, so the menu and every link skip them. Views that failed the launch gate review stay hidden through `GATE_HIDDEN` in `src/lib/routes.ts` ([gate-review.md](gate-review.md)); take a key out of it once the view passes. A source whose licence is withheld (`WITHHELD` in `src/data/licences.ts`) reads as not in the snapshot, so nothing built from it is live |
 | `indexed` | In the sitemap and without `noindex` |
 | `aliases` | Old or alternative addresses, answered with a 301 (`/countries/usa`, `/compare/china-vs-united-states`) |
-| `image`, `lastmod` | Share image, and when the page's data last changed (sitemap). About, Methodology and Privacy take the `updated` date in their Markdown front matter: change it with the text. Sources takes the snapshot date |
+| `image`, `lastmod` | Share image, and the day the figures the page shows last changed (sitemap, `src/lib/lastmod.ts`): the newest among its sources of the pipeline's `changed` date, which moves only when values do (`Source.stable` leaves out fetch stamps). Hand-kept tables and About, Methodology and Privacy take their file's last commit, so the build needs full git history. Never the build or fetch date. A new page or a new source on a page must be added to its route's `lastmod` |
 
 The build fails when two routes claim one path, an alias is also a page, a key is used twice, or a path is not a
 clean lowercase path without a trailing slash. Slugs live in `src/i18n/slugs.en.ts`; another language is another

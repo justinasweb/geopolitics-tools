@@ -15,7 +15,7 @@ export interface SourceState {
   firstAttempt?: string;
   lastAttempt?: string;
   lastSuccess?: string;
-  /** Last run whose files differed from the copy before. */
+  /** Last run whose values differed from the copy before (Source.stable). */
   lastChange?: string;
   /** When the current files were last written: a change, or the same copy saved again before a retention rule
    * (Source.keepDays) could delete it. Older states have only lastChange. */
