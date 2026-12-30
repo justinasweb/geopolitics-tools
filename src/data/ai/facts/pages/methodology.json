@@ -14,14 +14,17 @@
     "SOM",
     "GEO",
     "MDA",
-    "PSE"
+    "PSE",
+    "ISR"
   ],
   "names": [
     "claude-sonnet-5-5",
+    "CC BY 4.0",
     "Public domain (US government work)",
+    "IMF permission by email: non-commercial reuse, with credit",
+    "Permission by email (derived figures, with credit)",
     "Commission default for raw data: CC0 1.0 (content: CC BY 4.0)",
     "Open Government Licence v3.0",
-    "CC BY 4.0",
     "CC BY 4.0 (the page links its data to the World Bank’s CC BY terms)",
     "CC BY 4.0, passing on its providers’ terms",
     "CC BY 4.0, with UNHCR’s supplemental terms",
@@ -34,7 +37,8 @@
     "UN terms: reproduction needs written permission",
     "UN Comtrade terms: a free, not-for-profit visualisation may show its figures; no bulk redistribution",
     "Public domain (US government work); EIA asks to be credited",
-    "CC BY-NC-SA 3.0 IGO"
+    "CC BY-NC-SA 3.0 IGO",
+    "PeeringDB acceptable use policy"
   ],
   "generated": "src/lib/ai/page-facts.ts",
   "facts": [
@@ -45,7 +49,7 @@
       "unit": "%",
       "source": "geopolitics.tools code (src/lib/dependence.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/dependence.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "imports-some",
@@ -54,7 +58,7 @@
       "unit": "%",
       "source": "geopolitics.tools code (src/lib/dependence.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/dependence.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "tool-band",
@@ -63,7 +67,7 @@
       "unit": "%",
       "source": "geopolitics.tools code (src/lib/dependencies/model.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/dependencies/model.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "spof",
@@ -72,7 +76,7 @@
       "unit": "%",
       "source": "geopolitics.tools code (src/lib/dependencies/model.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/dependencies/model.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "hhi-moderate",
@@ -82,7 +86,7 @@
       "period": "2023",
       "source": "geopolitics.tools code (src/lib/supply-chains/model.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/supply-chains/model.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "hhi-high",
@@ -91,7 +95,7 @@
       "unit": "",
       "source": "geopolitics.tools code (src/lib/supply-chains/model.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/supply-chains/model.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "hhi-max",
@@ -100,7 +104,7 @@
       "unit": "",
       "source": "geopolitics.tools code (src/lib/supply-chains/model.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/supply-chains/model.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "common-year",
@@ -109,7 +113,7 @@
       "unit": "%",
       "source": "geopolitics.tools code (src/lib/stats.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/stats.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "latest-available",
@@ -118,7 +122,7 @@
       "unit": "years",
       "source": "geopolitics.tools code (src/lib/indicator.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/indicator.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "indicator-min",
@@ -127,7 +131,7 @@
       "unit": "places",
       "source": "geopolitics.tools code (src/lib/indicator.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/indicator.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "thin-profile",
@@ -136,7 +140,7 @@
       "unit": "measures",
       "source": "geopolitics.tools code (src/lib/country.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/country.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "sipri-totals",
@@ -169,21 +173,21 @@
       "statement": "Texts drafted with AI are written by claude-sonnet-5-5 from a facts file, checked figure by figure, and approved by the editor before they appear.",
       "source": "geopolitics.tools code (src/lib/ai/config.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/ai/config.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "ai-prompt",
       "statement": "The drafting prompt asks for plain, neutral text from a text’s own facts only: no forecasts, blame or judging adjectives; every figure with its unit and period and with thousands separators; the site’s own country names; \"rejoined\" for a second join; and nothing about its facts file, tables or itself, or about what its facts leave out.",
       "source": "geopolitics.tools code (src/data/ai/prompt.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/ai/prompt.md",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "ai-texts",
-      "statement": "The texts drafted with AI are the dossier summaries, the membership history notes, the disputed river summaries and the summary of each closed week on This week.",
+      "statement": "The texts drafted with AI are the dossier summaries, the opening paragraphs on the pages of other large economies, the membership history notes, the disputed river summaries and the summary of each closed week on This week.",
       "source": "geopolitics.tools code (docs/ai-drafting.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/docs/ai-drafting.md",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "ai-attempts",
@@ -192,7 +196,7 @@
       "unit": "drafts",
       "source": "geopolitics.tools code (src/lib/ai/config.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/lib/ai/config.ts",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-worldbank-CHN",
@@ -202,7 +206,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-ESH",
@@ -212,7 +216,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-MAR-western-sahara",
@@ -222,7 +226,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-XKX",
@@ -232,7 +236,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-FLK",
@@ -242,7 +246,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-RUS-crimea",
@@ -252,7 +256,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-UKR",
@@ -262,27 +266,27 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-ucdp-UKR",
-      "statement": "UCDP's event records place events in Crimea and Sevastopol in Ukraine",
+      "statement": "UCDP places events in Crimea and Sevastopol in Ukraine, not Russia",
       "places": [
         "UKR"
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-ucdp-RUS",
-      "statement": "UCDP's event records place events in Crimea and Sevastopol in Ukraine, not Russia",
+      "statement": "UCDP places events in Crimea and Sevastopol in Ukraine, not Russia",
       "places": [
         "RUS"
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-CYP-northern-cyprus",
@@ -292,7 +296,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-SOM-somaliland",
@@ -302,7 +306,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-GEO-abkhazia-and-south-ossetia",
@@ -312,7 +316,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-MDA-transnistria",
@@ -322,7 +326,7 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
     },
     {
       "id": "territory-all-PSE",
@@ -332,7 +336,27 @@
       ],
       "source": "Territory and code table (src/data/places/notes.csv)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
-      "date": "2026-11-11"
+      "date": "2026-12-30"
+    },
+    {
+      "id": "territory-ucdp-ISR",
+      "statement": "UCDP records events in Gaza and the West Bank under Israel; this site counts them under Palestine, by the event's location",
+      "places": [
+        "ISR"
+      ],
+      "source": "Territory and code table (src/data/places/notes.csv)",
+      "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
+      "date": "2026-12-30"
+    },
+    {
+      "id": "territory-ucdp-PSE",
+      "statement": "UCDP records events in Gaza and the West Bank under Israel; this site counts them under Palestine, by the event's location",
+      "places": [
+        "PSE"
+      ],
+      "source": "Territory and code table (src/data/places/notes.csv)",
+      "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/data/places/notes.csv",
+      "date": "2026-12-30"
     },
     {
       "id": "source-usgs-quakes",

@@ -1,0 +1,337 @@
+{
+  "id": "intro:FRA",
+  "kind": "intro",
+  "subject": "France",
+  "countries": [
+    "FRA",
+    "USA",
+    "NOR",
+    "ITA",
+    "BRA",
+    "DEU",
+    "MAR",
+    "TWN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "imports-oil",
+      "statement": "France’s net imports of oil as a share of its use (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 93.0999,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil use",
+        "oil it uses",
+        "of its oil",
+        "oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "FRA"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-oil",
+      "statement": "United States is the main supplier of France’s crude-oil imports, as a share of the flows covered.",
+      "value": 24.5617,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil imports",
+        "imports of oil",
+        "crude-oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "FRA",
+        "USA"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "imports-gas",
+      "statement": "France’s net imports of gas as a share of its use (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 99.9374,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas use",
+        "gas it uses",
+        "of its gas",
+        "gas imports"
+      ],
+      "period": "2025",
+      "places": [
+        "FRA"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-gas",
+      "statement": "Norway is the main supplier of France’s gas imports, as a share of the flows covered.",
+      "value": 45.9112,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas imports",
+        "imports of gas"
+      ],
+      "period": "2025",
+      "places": [
+        "FRA",
+        "NOR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "exports-wheat",
+      "statement": "France’s net exports of wheat as a share of its production.",
+      "value": 55.9123,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat production",
+        "wheat it produces",
+        "of its wheat",
+        "wheat exports"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "exports-maize",
+      "statement": "France’s net exports of maize as a share of its production.",
+      "value": 25.3019,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize production",
+        "maize it produces",
+        "of its maize",
+        "maize exports"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-rice",
+      "statement": "France’s net imports of rice as a share of its use.",
+      "value": 92.0858,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice use",
+        "rice it uses",
+        "of its rice",
+        "rice imports"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-rice",
+      "statement": "Italy is the main supplier of France’s rice imports.",
+      "value": 22.5915,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice imports",
+        "imports of rice"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA",
+        "ITA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-soy",
+      "statement": "France’s net imports of soybeans as a share of its use.",
+      "value": 57.5705,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans use",
+        "soybeans it uses",
+        "of its soybeans",
+        "soybeans imports"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-soy",
+      "statement": "Brazil is the main supplier of France’s soybeans imports.",
+      "value": 57.5576,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans imports",
+        "imports of soybeans"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA",
+        "BRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-potash",
+      "statement": "France’s net imports of potash as a share of its potash supply (production plus net imports) (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash use",
+        "potash it uses",
+        "of its potash",
+        "potash imports",
+        "potash supply"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-potash",
+      "statement": "Germany is the main supplier of France’s potash imports.",
+      "value": 45.3723,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash imports",
+        "imports of potash"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA",
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-phosphate",
+      "statement": "France’s net imports of phosphate as a share of its phosphate supply (production plus net imports) (estimated).",
+      "value": 93.1624,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate use",
+        "phosphate it uses",
+        "of its phosphate",
+        "phosphate imports",
+        "phosphate supply"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-phosphate",
+      "statement": "Morocco is the main supplier of France’s phosphate imports.",
+      "value": 40.244,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate imports",
+        "imports of phosphate"
+      ],
+      "period": "2024",
+      "places": [
+        "FRA",
+        "MAR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "Italy is the largest named supplier of France’s major arms imports.",
+      "value": 38.7808,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "FRA",
+        "ITA"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "Taiwan is the main supplier of France’s chips imports.",
+      "value": 31.7624,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "FRA",
+        "TWN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    }
+  ]
+}

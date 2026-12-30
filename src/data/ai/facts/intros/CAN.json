@@ -1,0 +1,256 @@
+{
+  "id": "intro:CAN",
+  "kind": "intro",
+  "subject": "Canada",
+  "countries": [
+    "CAN",
+    "USA",
+    "IND",
+    "TWN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "exports-oil",
+      "statement": "Canada’s net exports of oil as a share of its production (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 59.4599,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil production",
+        "oil it produces",
+        "of its oil",
+        "oil exports"
+      ],
+      "period": "2025",
+      "places": [
+        "CAN"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "exports-gas",
+      "statement": "Canada’s net exports of gas as a share of its production (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 31.1889,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas production",
+        "gas it produces",
+        "of its gas",
+        "gas exports"
+      ],
+      "period": "2025",
+      "places": [
+        "CAN"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "exports-wheat",
+      "statement": "Canada’s net exports of wheat as a share of its production (estimated).",
+      "value": 70.8413,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat production",
+        "wheat it produces",
+        "of its wheat",
+        "wheat exports"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "imports-maize",
+      "statement": "Canada’s net imports of maize as a share of its use (estimated).",
+      "value": 0.232002,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize use",
+        "maize it uses",
+        "of its maize",
+        "maize imports"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-maize",
+      "statement": "United States is the main supplier of Canada’s maize imports.",
+      "value": 99.2366,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize imports",
+        "imports of maize"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN",
+        "USA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-rice",
+      "statement": "Canada’s net imports of rice as a share of its use (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice use",
+        "rice it uses",
+        "of its rice",
+        "rice imports"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-rice",
+      "statement": "India is the main supplier of Canada’s rice imports.",
+      "value": 29.7246,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice imports",
+        "imports of rice"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN",
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "exports-soy",
+      "statement": "Canada’s net exports of soybeans as a share of its production.",
+      "value": 63.453,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans production",
+        "soybeans it produces",
+        "of its soybeans",
+        "soybeans exports"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-phosphate",
+      "statement": "Canada’s net imports of phosphate as a share of its phosphate supply (production plus net imports) (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate use",
+        "phosphate it uses",
+        "of its phosphate",
+        "phosphate imports",
+        "phosphate supply"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-phosphate",
+      "statement": "United States is the main supplier of Canada’s phosphate imports.",
+      "value": 59.8926,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate imports",
+        "imports of phosphate"
+      ],
+      "period": "2024",
+      "places": [
+        "CAN",
+        "USA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "United States is the largest named supplier of Canada’s major arms imports.",
+      "value": 32.0734,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "CAN",
+        "USA"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "Taiwan is the main supplier of Canada’s chips imports.",
+      "value": 22.8885,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "CAN",
+        "TWN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    }
+  ]
+}

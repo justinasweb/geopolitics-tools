@@ -6,6 +6,7 @@ draft → check → approve → publish, and nothing reaches a page without the 
 | Text | Facts file | Where it is kept | Approved | Label |
 | --- | --- | --- | --- | --- |
 | Dossier summaries (`dossier:USA`, `dossier:CHN`, `dossier:RUS`) | Generated from the figures the dossier page shows (`src/lib/ai/dossier-facts.ts`) | `src/data/ai/texts/dossiers/*.json` | The Telegram buttons ([telegram.md](telegram.md)), or `npm run ai:approve` | Yes |
+| Country opening paragraphs (`intro:DEU` …, the 20 largest economies less the three dossiers, `INTRO_COUNTRIES`) | The dependency figures the country page shows (`src/lib/ai/intro-facts.ts`): 2–3 sentences, under 70 words, under the H1 (one summary per page: dossier, else this, else the automatic one, `src/lib/opening-summary.ts`) | `src/data/ai/texts/intros/*.json` | Same | Yes |
 | Alliance history notes (`history:nato` … 11) | By hand: every join and departure in `src/data/bloc-history.csv` with a citation, plus the year notes | `src/data/ai/texts/history/*.json` | Same | Yes |
 | Disputed river summaries (`river:nile` … 8) | By hand: treaties, dam milestones, official statements, dated and cited | `src/data/ai/texts/rivers/*.json` | Same | Yes |
 | This week's summary (`week:2026-45`, one per closed week) | Generated from the frozen week the archive page shows (`src/lib/ai/week-facts.ts`), by `npm run week:summary` | `src/data/ai/texts/weeks/*.json` | Same | Yes |
@@ -62,7 +63,9 @@ lists the `countries` and `names` (treaties, dams, groupings) a text may name. O
   (subject, places, names and every fact, less dates, notes and status); so do texts saved before `usedFacts`
   (6 Nov 2026), until they are saved again.
 
-Dossier facts are generated again at build time from the data being built, so a dossier summary disappears as soon as
+An opening paragraph's draft that a data refresh has moved only warns in CI, approved or not.
+
+Dossier and opening paragraph facts are generated again at build time from the data being built, so a dossier summary disappears as soon as
 a figure it was drafted from changes (a new year, a revision) until it is redrafted and approved. History and river
 facts are only changed by hand. Page and hub facts are written by `ai:facts`; `ai:status` says when the code has moved
 on from the committed file.

@@ -49,7 +49,7 @@ export interface StoredText {
 export type TextState = 'none' | 'draft' | 'approved' | 'stale' | 'owner' | 'skipped';
 
 export const TEXTS_DIR = 'src/data/ai/texts';
-const DIR: Record<string, string> = { dossier: 'dossiers', history: 'history', river: 'rivers', week: 'weeks' };
+const DIR: Record<string, string> = { dossier: 'dossiers', intro: 'intros', history: 'history', river: 'rivers', week: 'weeks' };
 export const isLong = (id: string) => ['page', 'hub'].includes(kindOf(id));
 
 export function textPath(id: string, root = process.cwd()): string {
@@ -148,7 +148,10 @@ export const currentHash = (t: Pick<StoredText, 'usedFacts' | 'text'>, facts: Fa
  */
 export function driftOnly(t: StoredText, stored: FactsFile | null, now: FactsFile | null): boolean {
   if (isLong(t.id)) return false;
-  if (t.author !== 'ai' || !t.approved || !t.approvedOn || !stored || !now) return false;
+  // An opening paragraph's draft waiting for approval may drift too: the site shows nothing for it either way, and
+  // twenty of them would otherwise turn CI red at the next data refresh.
+  const approved = t.approved && t.approvedOn;
+  if (t.author !== 'ai' || !(approved || (kindOf(t.id) === 'intro' && !t.approved)) || !stored || !now) return false;
   if (validateFacts(stored).length || validateFacts(now).length || refusals(now).length) return false;
   if (t.factsHash !== currentHash(t, stored) || !checkDraft(t.text, stored).ok) return false;
   return t.factsHash !== currentHash(t, now) || !checkDraft(t.text, now).ok;

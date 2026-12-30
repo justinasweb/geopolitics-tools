@@ -1,0 +1,316 @@
+{
+  "id": "intro:AUS",
+  "kind": "intro",
+  "subject": "Australia",
+  "countries": [
+    "AUS",
+    "MYS",
+    "THA",
+    "CAN",
+    "MAR",
+    "USA",
+    "TWN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "imports-oil",
+      "statement": "Australia’s net imports of oil as a share of its use (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 68.304,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil use",
+        "oil it uses",
+        "of its oil",
+        "oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "AUS"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-oil",
+      "statement": "Malaysia is the main supplier of Australia’s crude-oil imports, as a share of the flows covered.",
+      "value": 36.9315,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil imports",
+        "imports of oil",
+        "crude-oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "AUS",
+        "MYS"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "exports-gas",
+      "statement": "Australia’s net exports of gas as a share of its production (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 66.2151,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas production",
+        "gas it produces",
+        "of its gas",
+        "gas exports"
+      ],
+      "period": "2025",
+      "places": [
+        "AUS"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "exports-wheat",
+      "statement": "Australia’s net exports of wheat as a share of its production.",
+      "value": 57.6916,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat production",
+        "wheat it produces",
+        "of its wheat",
+        "wheat exports"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "exports-maize",
+      "statement": "Australia’s net exports of maize as a share of its production.",
+      "value": 20.156,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize production",
+        "maize it produces",
+        "of its maize",
+        "maize exports"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-rice",
+      "statement": "Australia’s net imports of rice as a share of its use.",
+      "value": 5.60056,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice use",
+        "rice it uses",
+        "of its rice",
+        "rice imports"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-rice",
+      "statement": "Thailand is the main supplier of Australia’s rice imports.",
+      "value": 35.6503,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice imports",
+        "imports of rice"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS",
+        "THA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "exports-soy",
+      "statement": "Australia’s net exports of soybeans as a share of its production.",
+      "value": 5.13513,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans production",
+        "soybeans it produces",
+        "of its soybeans",
+        "soybeans exports"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-potash",
+      "statement": "Australia’s net imports of potash as a share of its potash supply (production plus net imports) (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash use",
+        "potash it uses",
+        "of its potash",
+        "potash imports",
+        "potash supply"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-potash",
+      "statement": "Canada is the main supplier of Australia’s potash imports.",
+      "value": 53.9135,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash imports",
+        "imports of potash"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS",
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-phosphate",
+      "statement": "Australia’s net imports of phosphate as a share of its phosphate supply (production plus net imports) (estimated).",
+      "value": 51.0478,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate use",
+        "phosphate it uses",
+        "of its phosphate",
+        "phosphate imports",
+        "phosphate supply"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-phosphate",
+      "statement": "Morocco is the main supplier of Australia’s phosphate imports.",
+      "value": 38.9595,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate imports",
+        "imports of phosphate"
+      ],
+      "period": "2024",
+      "places": [
+        "AUS",
+        "MAR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "United States is the largest named supplier of Australia’s major arms imports.",
+      "value": 84.5832,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "AUS",
+        "USA"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "Taiwan is the main supplier of Australia’s chips imports.",
+      "value": 24.2549,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "AUS",
+        "TWN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "mineral-lithium",
+      "statement": "Australia’s share of world mine production of lithium (estimated).",
+      "value": 31.7241,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "lithium"
+      ],
+      "period": "2025",
+      "places": [
+        "AUS"
+      ],
+      "source": "USGS Mineral Commodity Summaries",
+      "link": "https://www.usgs.gov/centers/national-minerals-information-center/mineral-commodity-summaries",
+      "date": "2026-10-25",
+      "status": "estimated"
+    }
+  ]
+}

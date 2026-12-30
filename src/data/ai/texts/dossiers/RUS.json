@@ -1,9 +1,9 @@
 {
   "id": "dossier:RUS",
   "author": "ai",
-  "text": "Russia exports 40% of the wheat it produces (FAOSTAT, 2024) and an estimated 93% of the potash (a potassium fertiliser) it produces (FAOSTAT, 2024, estimated). Its mines produce an estimated 44% of the world's palladium (USGS, 2025). Iran is the main supplier of Russia's major arms imports, at 51% (SIPRI, 2021–2025). Russia has 143.5 million people and a GDP of $2.56 trillion (World Bank, 2025).",
+  "text": "Russia exports an estimated 40% of the wheat and 93% of the potash (a potassium fertiliser) it produces (FAOSTAT, 2024, estimated). Its mines produce an estimated 44% of the world's palladium (USGS, 2025). Russia imports few major arms, and Iran supplied 51% of them (SIPRI, 2021–2025). Russia has 143.5 million people and a GDP of $2.56 tn (World Bank, 2025).",
   "model": "manual (Claude chat)",
-  "factsHash": "sha256:7430956906ca1ed8c541e1f614b9b84d",
+  "factsHash": "sha256:bf40c27fddab9099ea325e56fc9313b3",
   "usedFacts": [
     "exports-potash",
     "exports-wheat",
@@ -12,8 +12,8 @@
     "mineral-palladium",
     "population"
   ],
-  "drafted": "2026-12-06",
+  "drafted": "2026-12-30",
   "approved": true,
-  "approvedOn": "2026-12-06",
+  "approvedOn": "2026-12-30",
   "approvedVia": "cli"
 }

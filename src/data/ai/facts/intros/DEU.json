@@ -1,0 +1,336 @@
+{
+  "id": "intro:DEU",
+  "kind": "intro",
+  "subject": "Germany",
+  "countries": [
+    "DEU",
+    "NOR",
+    "POL",
+    "ITA",
+    "USA",
+    "MAR",
+    "ISR",
+    "TWN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "imports-oil",
+      "statement": "Germany’s net imports of oil as a share of its use (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 90.845,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil use",
+        "oil it uses",
+        "of its oil",
+        "oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "DEU"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-oil",
+      "statement": "Norway is the main supplier of Germany’s crude-oil imports, as a share of the flows covered.",
+      "value": 16.5925,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil imports",
+        "imports of oil",
+        "crude-oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "DEU",
+        "NOR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "imports-gas",
+      "statement": "Germany’s net imports of gas as a share of its use (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 95.1325,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas use",
+        "gas it uses",
+        "of its gas",
+        "gas imports"
+      ],
+      "period": "2025",
+      "places": [
+        "DEU"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-gas",
+      "statement": "Norway is the main supplier of Germany’s gas imports, as a share of the flows covered.",
+      "value": 59.7648,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas imports",
+        "imports of gas"
+      ],
+      "period": "2025",
+      "places": [
+        "DEU",
+        "NOR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "exports-wheat",
+      "statement": "Germany’s net exports of wheat as a share of its production.",
+      "value": 4.98212,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat production",
+        "wheat it produces",
+        "of its wheat",
+        "wheat exports"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-maize",
+      "statement": "Germany’s net imports of maize as a share of its use.",
+      "value": 31.0662,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize use",
+        "maize it uses",
+        "of its maize",
+        "maize imports"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-maize",
+      "statement": "Poland is the main supplier of Germany’s maize imports.",
+      "value": 54.4224,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize imports",
+        "imports of maize"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU",
+        "POL"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-rice",
+      "statement": "Germany’s net imports of rice as a share of its use.",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice use",
+        "rice it uses",
+        "of its rice",
+        "rice imports"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-rice",
+      "statement": "Italy is the main supplier of Germany’s rice imports.",
+      "value": 33.5788,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice imports",
+        "imports of rice"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU",
+        "ITA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-soy",
+      "statement": "Germany’s net imports of soybeans as a share of its use.",
+      "value": 96.5103,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans use",
+        "soybeans it uses",
+        "of its soybeans",
+        "soybeans imports"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-soy",
+      "statement": "United States is the main supplier of Germany’s soybeans imports.",
+      "value": 63.4457,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans imports",
+        "imports of soybeans"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU",
+        "USA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "exports-potash",
+      "statement": "Germany’s net exports of potash as a share of its production (estimated).",
+      "value": 83.7992,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash production",
+        "potash it produces",
+        "of its potash",
+        "potash exports"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "imports-phosphate",
+      "statement": "Germany’s net imports of phosphate as a share of its phosphate supply (production plus net imports) (estimated).",
+      "value": 56.8319,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate use",
+        "phosphate it uses",
+        "of its phosphate",
+        "phosphate imports",
+        "phosphate supply"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-phosphate",
+      "statement": "Morocco is the main supplier of Germany’s phosphate imports.",
+      "value": 37.1346,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate imports",
+        "imports of phosphate"
+      ],
+      "period": "2024",
+      "places": [
+        "DEU",
+        "MAR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "Israel is the largest named supplier of Germany’s major arms imports.",
+      "value": 55.091,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "DEU",
+        "ISR"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "Taiwan is the main supplier of Germany’s chips imports.",
+      "value": 23.4697,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "DEU",
+        "TWN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    }
+  ]
+}

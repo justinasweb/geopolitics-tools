@@ -136,6 +136,20 @@ function sameFiles(a: Record<string, FileRecord>, b: Record<string, { sha256: st
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k].sha256 === b[k].sha256);
 }
 
+/** Whether two copies differ only in what the source's `stable` leaves out. */
+async function sameValues(src: Source, stores: Stores, old: Record<string, FileRecord>, fresh: Record<string, FileRecord & { body: Uint8Array }>) {
+  const names = Object.keys(fresh);
+  if (!src.stable || names.length !== Object.keys(old).length) return false;
+  const value = (b: Uint8Array) => src.stable!(new TextDecoder().decode(b));
+  for (const n of names) {
+    if (!old[n]) return false;
+    if (old[n].sha256 === fresh[n].sha256) continue;
+    const before = await readRaw(stores, old[n]);
+    if (!before || value(before) !== value(fresh[n].body)) return false;
+  }
+  return true;
+}
+
 function describe(src: Source, st: SourceState, kind: string, now: Date) {
   const last = st.lastSuccess ? `last good data fetched ${st.lastSuccess.slice(0, 16).replace('T', ' ')} UTC` : 'no good data yet';
   if (kind === 'failing') return `⚠️ geopolitics.tools data: ${src.name} failed ${st.failures} times in a row. ${st.lastError ?? ''}\nThe site keeps using the ${last}.`;
@@ -324,10 +338,13 @@ export async function run(opts: RunOptions): Promise<RunReport> {
       }
       // Copies under a retention rule were saved again above (keepLastGood) when they needed it.
       const isNew = !sameFiles(st.files, fresh);
+      // lastChange dates the values (the sitemap shows it): a new copy that differs only in its stamps keeps it.
+      const moved = isNew && !(await sameValues(src, stores, st.files, fresh));
       if (isNew) {
         for (const f of Object.values(fresh)) await stores.raw.put(f.key, gzipSync(f.body, { level: 9 }), 'application/gzip');
         st.files = Object.fromEntries(Object.entries(fresh).map(([n, { key, sha256, bytes, contentType }]) => [n, { key, sha256, bytes, contentType }]));
-        st.lastChange = st.saved = now.toISOString();
+        st.saved = now.toISOString();
+        if (moved) st.lastChange = st.saved;
         changed = true;
       }
       st.lastSuccess = now.toISOString();

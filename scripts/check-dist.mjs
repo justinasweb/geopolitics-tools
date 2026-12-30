@@ -1,7 +1,8 @@
 // Fails the build if dist/ breaks a Cloudflare Workers static-assets limit (free plan: 20,000 files,
 // 25 MiB per file), is missing a file the deploy relies on, or a page outside /dev/ carries a Sample tag
 // (illustrative figures must never reach a live page), or a page in the sitemap has an empty or duplicate title or
-// description, or more than one <h1>. Warns on a title over 65 characters or a description outside 70–170, and on
+// description, or more than one <h1>; also if _headers does not send noindex for the data files under /map/,
+// /downloads/ and /geo/, or one of those is in the sitemap. Warns on a title over 65 characters or a description outside 70–170, and on
 // indexed pages with fewer than 3 links in from other indexed pages. Prints a size summary.
 import { readdirSync, statSync, existsSync, appendFileSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -33,6 +34,15 @@ for (const f of files) {
 }
 for (const r of REQUIRED) if (!existsSync(join(dir, r))) errors.push(`missing ${r}`);
 
+// The map data, CSVs and basemap are not pages: each folder needs its own noindex block in _headers, and no sitemap entry.
+const DATA_DIRS = ['/map/', '/downloads/', '/geo/'];
+if (existsSync(join(dir, '_headers'))) {
+  const blocks = readFileSync(join(dir, '_headers'), 'utf8').split(/^(?=\/)/m).map((b) => b.split('\n').map((l) => l.trim()));
+  for (const d of DATA_DIRS) {
+    if (!blocks.some(([path, ...rules]) => path === `${d}*` && rules.includes('X-Robots-Tag: noindex'))) errors.push(`_headers has no ${d}* block with X-Robots-Tag: noindex`);
+  }
+}
+
 // Titles, descriptions and headings of the pages search engines are told about.
 const TITLE_MAX = 65; // as src/lib/site.ts; measured on the final <title>, suffix included when it has one
 const DESC_RANGE = [70, 170];
@@ -50,6 +60,7 @@ if (existsSync(join(dir, 'sitemap.xml'))) {
   const long = [];
   const odd = [];
   for (const path of locs) {
+    if (DATA_DIRS.some((d) => path.startsWith(d))) { errors.push(`${path} is a data file and must not be in the sitemap`); continue; }
     const file = path === '/' ? 'index.html' : `${path.slice(1)}.html`;
     if (!existsSync(join(dir, file))) { errors.push(`${path} is in the sitemap but ${file} is missing`); continue; }
     const html = readFileSync(join(dir, file), 'utf8');

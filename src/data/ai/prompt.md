@@ -49,6 +49,16 @@ year, as "(World Bank, 2023)". Write dependence shares as the country page does:
 uses", "Russia exports 39.6% of the wheat it produces", not "net imports were 67% of China's oil use". On first use,
 write "potash (a potassium fertiliser)".
 
+## Task: intro
+
+Write the opening paragraph of the country page for {subject}: two or three sentences, under 70 words. Tie together
+the dependencies that set {subject} apart: what it must buy from abroad and from whom, and what others get from it
+(net exports, shares of world mineral production). Choose the two to four figures that are largest or most particular to
+it, not all of them, and say how they connect only where the facts do. Name the source of each figure in brackets after
+it with its year, as "(FAOSTAT, 2024)", and keep "preliminary" or "estimated" where a fact has it. Write dependence
+shares as the country page does: "Japan imports 97% of the oil it uses". On first use, write "potash (a potassium
+fertiliser)". Do not call anything a strength, a weakness or a risk.
+
 ## Task: history
 
 Write a note on how the membership of {subject} changed over time, for its membership history page: three to five

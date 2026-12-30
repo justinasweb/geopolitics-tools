@@ -57,8 +57,8 @@ export async function sendReview(id: string, b: Bot): Promise<boolean> {
 /** The short texts whose files changed between two commits. */
 export function changedIds(from: string, to: string): string[] {
   const out = execFileSync('git', ['diff', '--name-only', from, to, '--', TEXTS_DIR], { encoding: 'utf8' });
-  return out.split('\n').map((p) => p.match(/\/(dossiers|history|rivers|weeks)\/([^/]+)\.json$/)).filter((m) => m !== null)
-    .map((m) => `${{ dossiers: 'dossier', history: 'history', rivers: 'river', weeks: 'week' }[m[1]]}:${m[2]}`).filter((id) => REVIEW_ID.test(id));
+  return out.split('\n').map((p) => p.match(/\/(dossiers|intros|history|rivers|weeks)\/([^/]+)\.json$/)).filter((m) => m !== null)
+    .map((m) => `${{ dossiers: 'dossier', intros: 'intro', history: 'history', rivers: 'river', weeks: 'week' }[m[1]]}:${m[2]}`).filter((id) => REVIEW_ID.test(id));
 }
 
 export type Decision = 'approve' | 'skip' | 'edit';
@@ -71,7 +71,7 @@ export async function decide(action: Decision, id: string, hash: string, b: Bot,
   const name = label(id, facts);
   const on = o.on ?? today();
   try {
-    if (!facts) throw new Error(`${id}: no facts to check against${kindOf(id) === 'dossier' ? ' (dossier facts need the data snapshot)' : ''}.`);
+    if (!facts) throw new Error(`${id}: no facts to check against${['dossier', 'intro'].includes(kindOf(id)) ? ' (these facts need the data snapshot)' : ''}.`);
     if (action === 'approve') {
       approveText(id, facts, { on, via: 'telegram', textHash: hash });
       await b.send(T.approved(name));

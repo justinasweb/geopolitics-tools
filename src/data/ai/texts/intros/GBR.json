@@ -1,0 +1,17 @@
+{
+  "id": "intro:GBR",
+  "author": "ai",
+  "text": "The United Kingdom imports 52% of the gas it uses (EIA, 2025, preliminary), with Norway the main supplier at 68% (UN Comtrade, 2025). It also imports 100% of its soybeans (FAOSTAT, 2024), and the United States supplied 85% of its major arms imports (SIPRI, 2021–2025).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:c04aa6ed45a7749246eff0c583abf90c",
+  "usedFacts": [
+    "imports-gas",
+    "imports-maize",
+    "main-supplier-arms",
+    "main-supplier-gas"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

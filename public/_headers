@@ -5,3 +5,14 @@
 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Data files, not pages: kept out of search results. Not blocked in robots.txt, since crawlers need the JSON to
+# render the maps. (scripts/check-dist.mjs requires these blocks.)
+/map/*
+  X-Robots-Tag: noindex
+
+/downloads/*
+  X-Robots-Tag: noindex
+
+/geo/*
+  X-Robots-Tag: noindex

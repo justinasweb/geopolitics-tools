@@ -4,8 +4,8 @@
 // button carries the text's id and the hash of the exact version shown, and the run acts only on that version.
 // Imports nothing, so the Worker can use it as it is.
 
-/** The short texts reviewed on Telegram: dossier, history and river summaries, and This week's summary. */
-export const REVIEW_ID = /^(dossier:[A-Z]{3}|history:[a-z0-9-]{1,30}|river:[a-z0-9-]{1,30}|week:\d{4}-(0[1-9]|[1-4]\d|5[0-3]))$/;
+/** The short texts reviewed on Telegram: dossier, history and river summaries, country opening paragraphs, and This week's summary. */
+export const REVIEW_ID = /^(dossier:[A-Z]{3}|intro:[A-Z]{3}|history:[a-z0-9-]{1,30}|river:[a-z0-9-]{1,30}|week:\d{4}-(0[1-9]|[1-4]\d|5[0-3]))$/;
 /** The text hash (src/lib/ai/store.ts, textHash): 12 hex characters. */
 export const HASH = /^[0-9a-f]{12}$/;
 export const WEEK = /^\d{4}-(0[1-9]|[1-4]\d|5[0-3])$/;

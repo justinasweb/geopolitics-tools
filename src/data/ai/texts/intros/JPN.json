@@ -1,0 +1,17 @@
+{
+  "id": "intro:JPN",
+  "author": "ai",
+  "text": "Japan imports 98% of the gas and 97% of the oil it uses (EIA, 2025, preliminary), and an estimated 93% of its soybeans (FAOSTAT, 2024). The United States supplied 95% of its major arms imports (SIPRI, 2021–2025).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:0eb297dd724868060e860c1add4a57c3",
+  "usedFacts": [
+    "imports-gas",
+    "imports-oil",
+    "imports-soy",
+    "main-supplier-arms"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

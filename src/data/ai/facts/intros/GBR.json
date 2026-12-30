@@ -1,0 +1,378 @@
+{
+  "id": "intro:GBR",
+  "kind": "intro",
+  "subject": "United Kingdom",
+  "countries": [
+    "GBR",
+    "NOR",
+    "CAN",
+    "IND",
+    "BRA",
+    "ISR",
+    "MAR",
+    "USA",
+    "TWN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "imports-oil",
+      "statement": "The United Kingdom’s net imports of oil as a share of its use (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 45.6275,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil use",
+        "oil it uses",
+        "of its oil",
+        "oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "GBR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-oil",
+      "statement": "Norway is the main supplier of the United Kingdom’s crude-oil imports, as a share of the flows covered.",
+      "value": 39.0742,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil imports",
+        "imports of oil",
+        "crude-oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "GBR",
+        "NOR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "imports-gas",
+      "statement": "The United Kingdom’s net imports of gas as a share of its use (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 52.0402,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas use",
+        "gas it uses",
+        "of its gas",
+        "gas imports"
+      ],
+      "period": "2025",
+      "places": [
+        "GBR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-gas",
+      "statement": "Norway is the main supplier of the United Kingdom’s gas imports, as a share of the flows covered.",
+      "value": 68.2944,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas imports",
+        "imports of gas"
+      ],
+      "period": "2025",
+      "places": [
+        "GBR",
+        "NOR"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "imports-wheat",
+      "statement": "The United Kingdom’s net imports of wheat as a share of its use (estimated).",
+      "value": 20.7496,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat use",
+        "wheat it uses",
+        "of its wheat",
+        "wheat imports"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-wheat",
+      "statement": "Canada is the main supplier of the United Kingdom’s wheat imports.",
+      "value": 35.2831,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat imports",
+        "imports of wheat"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR",
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-maize",
+      "statement": "The United Kingdom’s net imports of maize as a share of its use.",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize use",
+        "maize it uses",
+        "of its maize",
+        "maize imports"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-maize",
+      "statement": "Canada is the main supplier of the United Kingdom’s maize imports.",
+      "value": 21.1806,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize imports",
+        "imports of maize"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR",
+        "CAN"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-rice",
+      "statement": "The United Kingdom’s net imports of rice as a share of its use (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice use",
+        "rice it uses",
+        "of its rice",
+        "rice imports"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-rice",
+      "statement": "India is the main supplier of the United Kingdom’s rice imports.",
+      "value": 29.8743,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice imports",
+        "imports of rice"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR",
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-soy",
+      "statement": "The United Kingdom’s net imports of soybeans as a share of its use.",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans use",
+        "soybeans it uses",
+        "of its soybeans",
+        "soybeans imports"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-soy",
+      "statement": "Brazil is the main supplier of the United Kingdom’s soybeans imports.",
+      "value": 65.02,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans imports",
+        "imports of soybeans"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR",
+        "BRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-potash",
+      "statement": "The United Kingdom’s net imports of potash as a share of its potash supply (production plus net imports) (estimated).",
+      "value": 22.0621,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash use",
+        "potash it uses",
+        "of its potash",
+        "potash imports",
+        "potash supply"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-potash",
+      "statement": "Israel is the main supplier of the United Kingdom’s potash imports.",
+      "value": 41.9002,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash imports",
+        "imports of potash"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR",
+        "ISR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-phosphate",
+      "statement": "The United Kingdom’s net imports of phosphate as a share of its phosphate supply (production plus net imports) (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate use",
+        "phosphate it uses",
+        "of its phosphate",
+        "phosphate imports",
+        "phosphate supply"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-phosphate",
+      "statement": "Morocco is the main supplier of the United Kingdom’s phosphate imports.",
+      "value": 61.5218,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate imports",
+        "imports of phosphate"
+      ],
+      "period": "2024",
+      "places": [
+        "GBR",
+        "MAR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "United States is the largest named supplier of the United Kingdom’s major arms imports.",
+      "value": 85.2523,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "GBR",
+        "USA"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "Taiwan is the main supplier of the United Kingdom’s chips imports.",
+      "value": 19.3887,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "GBR",
+        "TWN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    }
+  ]
+}

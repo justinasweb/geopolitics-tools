@@ -1,0 +1,17 @@
+{
+  "id": "intro:IDN",
+  "author": "ai",
+  "text": "Indonesia produces an estimated 67% of world nickel mine output (USGS, 2025) and exports 29% of the gas it produces (EIA, 2025, preliminary). It imports 100% of the wheat and 92% of the soybeans it uses (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:ce71bfd815097219447b77aacbee514f",
+  "usedFacts": [
+    "exports-gas",
+    "imports-soy",
+    "imports-wheat",
+    "mineral-nickel"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

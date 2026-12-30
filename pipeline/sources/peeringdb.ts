@@ -32,6 +32,7 @@ const source: Source = {
   every: 7 * DAY,
   staleAfter: 21 * DAY,
   enabled: true,
+  stable: (body) => body.replace(/"generated":[\d.]+,?/, ''),
   attribution: 'PeeringDB',
   licence: 'PeeringDB acceptable use policy (use confirmed by email, 11 Nov 2026)',
   async fetch(ctx) {

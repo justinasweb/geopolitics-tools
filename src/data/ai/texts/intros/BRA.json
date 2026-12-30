@@ -1,0 +1,17 @@
+{
+  "id": "intro:BRA",
+  "author": "ai",
+  "text": "Brazil exports 68% of the soybeans and 33% of the maize it produces (FAOSTAT, 2024). The fertilisers behind such crops come largely from abroad: imports are an estimated 97% of its potash (potassium) supply and an estimated 69% of its phosphate supply (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:575cc360f354bfe20f947ff16af559d0",
+  "usedFacts": [
+    "exports-soy",
+    "imports-phosphate",
+    "imports-potash",
+    "imports-wheat"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

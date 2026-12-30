@@ -1,0 +1,16 @@
+{
+  "id": "intro:IND",
+  "author": "ai",
+  "text": "India imports 83% of the oil it uses (EIA, 2025, preliminary) and an estimated 100% of its potash (a potassium fertiliser) supply (FAOSTAT, 2024). In rice it is a net exporter, sending out 12% of what it produces (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:32c1a1f93e7cc4696f09a74af22f6ec7",
+  "usedFacts": [
+    "exports-rice",
+    "imports-oil",
+    "main-supplier-maize"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

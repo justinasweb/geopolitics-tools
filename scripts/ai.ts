@@ -16,9 +16,9 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname } from 'node:path';
 import { checkDraft, problemLines, strayNumbers } from '../src/lib/ai/check.ts';
 import { AI_MODEL, MANUAL_MODEL } from '../src/lib/ai/config.ts';
-import { anthropicClient, draftText, NoKeyError, type DraftClient } from '../src/lib/ai/draft.ts';
+import { anthropicClient, draftText, lengthProblems, NoKeyError, type DraftClient } from '../src/lib/ai/draft.ts';
 import { canonical, duplicateFacts, factsHash, factsPath, kindOf, loadFacts, refusals, validateFacts, type FactsFile } from '../src/lib/ai/facts.ts';
-import { tryLoadDossierFacts } from '../src/lib/ai/current.ts';
+import { tryLoadDossierFacts, tryLoadIntroFacts } from '../src/lib/ai/current.ts';
 import { hubFacts, pageFacts } from '../src/lib/ai/page-facts.ts';
 import { approveText, currentHash, driftOnly, isLong, readText, saveDraft, stateOf, textHash, writeText, type StoredText, type Via } from '../src/lib/ai/store.ts';
 import { currentFacts, isTextId, TEXT_IDS } from '../src/lib/ai/texts.ts';
@@ -41,10 +41,14 @@ const flag = (args: string[], name: string) => { const i = args.indexOf(`--${nam
 function generated(id: string): FactsFile | null {
   const [kind, name] = [kindOf(id), id.split(':')[1]];
   if (kind === 'dossier') return tryLoadDossierFacts(name);
+  if (kind === 'intro') return tryLoadIntroFacts(name);
   if (kind === 'page') return pageFacts(name, today());
   if (kind === 'hub') return hubFacts(name, today());
   return null;
 }
+
+/** Texts whose facts are made from the data snapshot. */
+const fromData = (id: string) => kindOf(id) === 'dossier' || kindOf(id) === 'intro';
 
 function writeFacts(f: FactsFile) {
   const p = factsPath(f.id);
@@ -66,7 +70,7 @@ function cmdFacts(args: string[]) {
   for (const id of ids(args, args.includes('--all'))) {
     const g = generated(id);
     const f = g ?? loadFacts(id);
-    if (!f) { say(`${id}: no facts${kindOf(id) === 'dossier' ? ' (dossier facts need a data snapshot: npm run data:pull)' : ''}`); continue; }
+    if (!f) { say(`${id}: no facts${fromData(id) ? ' (these facts need a data snapshot: npm run data:pull)' : ''}`); continue; }
     const { errors, warnings } = lint(f);
     if (g) {
       if (!errors.length) {
@@ -84,7 +88,7 @@ function cmdFacts(args: string[]) {
 
 function factsState(id: string): string {
   const f = currentFacts(id);
-  if (!f) return kindOf(id) === 'dossier' ? 'needs a data snapshot' : 'missing';
+  if (!f) return fromData(id) ? 'needs a data snapshot' : 'missing';
   const bits: string[] = [`${f.facts.length} facts`];
   const unverified = f.facts.filter((x) => x.unverified).length;
   if (unverified) bits.push(`${unverified} unverified`);
@@ -116,7 +120,7 @@ function checkStored(id: string, read: CheckReaders): { lines: string[]; checked
   // Drafts made before the pipeline carry no facts hash; they are checked once they are approved or redrafted.
   if (!t.factsHash && !t.approved) return { lines: [], checked: false, drift: false };
   const f = read.now(id);
-  if (!f) return { lines: kindOf(id) === 'dossier' ? [] : [`${id}: no facts file`], checked: false, drift: false };
+  if (!f) return { lines: fromData(id) ? [] : [`${id}: no facts file`], checked: false, drift: false };
   const out: string[] = [];
   if (t.factsHash !== currentHash(t, f)) out.push(`${id}: ${t.usedFacts ? `facts it uses (${t.usedFacts.length})` : 'its facts'} changed since it was drafted (stored ${t.factsHash ?? 'none'}, now ${currentHash(t, f)}): redraft it, or for a pasted text run npm run ai:paste again.`);
   const r = checkDraft(t.text, f);
@@ -182,6 +186,11 @@ function cmdPaste(args: string[], author: 'ai' | 'owner') {
   if (refused.length) stop(`${id}: nothing can be drafted from these facts yet:\n${refused.join('\n')}`);
   const r = checkDraft(text, f);
   if (!r.ok) stop(`${id}: the pasted draft does not pass the check:\n${problemLines(r).join('\n')}`);
+  // An opening paragraph's length is part of the request, so a pasted one is held to it too.
+  const long = kindOf(id) === 'intro' ? lengthProblems(text, 'intro') : [];
+  if (long.length) stop(`${id}: the pasted draft does not pass the check:\n${long.join('\n')}`);
+  // Keep the facts the draft was made from beside it: CI tells a data refresh from a bad edit by them.
+  if (kindOf(id) === 'intro') writeFacts(f);
   saveDraft(id, { text, model: MANUAL_MODEL, facts: f, on: today() });
   say(`${id}: passed the check and saved as a draft (text hash ${textHash(text)}). It shows on the site once approved.`);
 }
@@ -204,10 +213,10 @@ export async function runDrafts(list: string[], client: DraftClient): Promise<Dr
   for (const id of list) {
     const t = readText(id);
     if (t?.author === 'owner') { run.skipped.push(`${id}: written by the owner, never redrafted`); continue; }
-    const g = kindOf(id) === 'dossier' ? generated(id) : null;
+    const g = fromData(id) ? generated(id) : null;
     if (g) writeFacts(g);
     const f = g ?? loadFacts(id);
-    if (!f) { run.skipped.push(`${id}: no facts${kindOf(id) === 'dossier' ? ' (needs a data snapshot)' : ''}`); continue; }
+    if (!f) { run.skipped.push(`${id}: no facts${fromData(id) ? ' (needs a data snapshot)' : ''}`); continue; }
     const errors = validateFacts(f, (p) => Boolean(place(p)));
     if (errors.length) { run.skipped.push(`${id}: the facts file has errors: ${errors.join('; ')}`); continue; }
     if (t?.factsHash && t.factsHash === currentHash(t, f) && t.text.trim()) { run.skipped.push(`${id}: already drafted from these facts (${t.approved ? 'approved' : 'waiting for approval'})`); continue; }

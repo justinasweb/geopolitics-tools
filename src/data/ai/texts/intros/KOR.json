@@ -1,0 +1,17 @@
+{
+  "id": "intro:KOR",
+  "author": "ai",
+  "text": "South Korea imports 100% of the gas and 96% of the oil it uses (EIA, 2025, preliminary), and 99% of its wheat and maize (FAOSTAT, 2024). The United States supplied 93% of its major arms imports (SIPRI, 2021–2025).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:8a5336caed1d5989a27e4c5b8487207d",
+  "usedFacts": [
+    "imports-gas",
+    "imports-oil",
+    "imports-wheat",
+    "main-supplier-arms"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

@@ -11,7 +11,8 @@ import { NAV_HUBS, NAV_TOOLS, NAV_TOP } from '../data/nav.ts';
 import { NAV_TEXT } from '../i18n/en.ts';
 import { INDICATORS } from '../data/indicators.ts';
 import { countryModel, countryPages, DOSSIERS } from './country.ts';
-import { data, changed } from './data.ts';
+import { data, isWithheld } from './data.ts';
+import { newest, ofFiles, ofSources } from './lastmod.ts';
 import { indicatorModel } from './indicator.ts';
 import { PLACES, place } from './places.ts';
 import { mineralPages } from './minerals.ts';
@@ -21,18 +22,16 @@ import { conflictPage } from './conflict.ts';
 import { foodPages } from './food.ts';
 import { energyPages } from './energy.ts';
 import { blocPages } from './blocview.ts';
-import { BLOCS_CHECKED } from './blocs.ts';
 import { HISTORY_BLOCS } from './history.ts';
 import { riverIds } from './rivers.ts';
 import { liveChokepoints } from './chokepoints.ts';
-import { NUCLEAR_PAGES, SHARING_CHECKED, TREATIES_CHECKED, nuclearLive } from './nuclear.ts';
-import { depsLive } from './dependence.ts';
+import { NUCLEAR_PAGES, nuclearLive } from './nuclear.ts';
+import { dependencies, depSources, depsLive } from './dependence.ts';
 import { explorerMeasures } from './explorer.ts';
-import { liveChains } from './supply-chains.ts';
+import { flowsOf, liveChains } from './supply-chains.ts';
 import { VIEWS as EXPLORER_VIEWS } from './explorer/model.ts';
 import { archivedWeeks, liveWeek, weekIndexed } from './week.ts';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { CARD_SOURCES, EXTRA_SOURCES } from './week/model.ts';
 
 export type Lang = 'en';
 export type Kind = 'countries' | 'country' | 'compare' | 'indicators' | 'indicator' | 'page' | 'sources' | 'view' | 'hub' | 'tool' | 'week';
@@ -123,41 +122,57 @@ export const gateHidden = (key: string, list = GATE_HIDDEN) => list.some((k) => 
 /** The long-read pages written in Markdown (src/content/pages/<id>.md). */
 export const STATIC_PAGES = ['about', 'methodology', 'privacy'] as const;
 
-/** When a static page's text last changed: the "updated" date in its Markdown front matter (src/content/pages). */
-export function pageUpdated(id: string): string | undefined {
-  const md = readFileSync(join(process.cwd(), 'src/content/pages', `${id}.md`), 'utf8');
-  return md.match(/^---\n[\s\S]*?^updated:\s*"?(\d{4}-\d{2}-\d{2})"?\s*$/m)?.[1];
+/** A long read's source file, whose last commit dates it in the sitemap. */
+export const pageFile = (id: string) => `src/content/pages/${id}.md`;
+
+// The repository's hand-kept tables that pages show.
+const BLOC_FILES = ['src/data/blocs.csv'];
+const HISTORY_FILES = [...BLOC_FILES, 'src/data/bloc-history.csv'];
+const OVERLAP_FILES = [...BLOC_FILES, 'src/data/bloc-partners.csv'];
+
+/** The disasters pages are built from live feeds: a page that gathers several views (Atlas, a hub) leaves them out. */
+const liveBuilt = (r: Route) => r.key.startsWith('view:disasters:');
+
+/** The newest date among the routes already registered that pass the test. */
+const newestOf = (out: Route[], test: (r: Route) => boolean) => newest(...out.filter((r) => r.live && test(r)).map((r) => r.lastmod));
+
+/** Every source behind the Dependencies grid, suppliers included. */
+function dependencySources(): string[] {
+  const rows = PLACES.flatMap((p) => dependencies(p.id));
+  return [...new Set([...depSources(rows), ...rows.flatMap((r) => (r.partnersFrom ? [r.partnersFrom.source] : []))])];
 }
+
+/** The home page's date: its cards' sources and This week's strip. It is not a route, so the sitemap asks here. */
+export const homeLastmod = () => newest(route('week')?.lastmod, ofSources('worldbank', 'usgs-minerals', 'eia', 'comtrade'));
 
 function build(): Route[] {
   const lang: Lang = 'en';
   const out: Route[] = [];
-  const snapshotDate = data().snapshot.created;
 
-  out.push({ key: 'countries', kind: 'countries', lang, path: paths.countries(), live: true, indexed: true, aliases: [], id: '', image: paths.image('page', 'countries'), lastmod: snapshotDate });
   for (const m of countryPages()) {
     const id = m.place.id;
     const aliases = [m.place.iso3, m.place.iso2].filter(Boolean).map((c) => `/${S.countries}/${c.toLowerCase()}`);
-    out.push({ key: `country:${id}`, kind: 'country', lang, path: paths.country(id), live: true, indexed: !m.thin, aliases, id, image: paths.image('countries', m.place.slug), lastmod: m.lastmod });
+    out.push({ key: `country:${id}`, kind: 'country', lang, path: paths.country(id), live: true, indexed: !m.thin, aliases, id, image: paths.image('countries', m.place.slug), lastmod: newest(m.lastmod, ofFiles(...BLOC_FILES)) });
   }
+  out.push({ key: 'countries', kind: 'countries', lang, path: paths.countries(), live: true, indexed: true, aliases: [], id: '', image: paths.image('page', 'countries'), lastmod: newestOf(out, (r) => r.kind === 'country') });
   for (const [a, b] of COMPARE_PAIRS) {
     if (!countryModel(a) || !countryModel(b)) continue;
-    const lastmod = [countryModel(a)!.lastmod, countryModel(b)!.lastmod].sort().at(-1);
+    const lastmod = newest(countryModel(a)!.lastmod, countryModel(b)!.lastmod);
     out.push({ key: `compare:${a},${b}`, kind: 'compare', lang, path: paths.compare(a, b), live: true, indexed: true, aliases: [paths.compare(b, a)], id: `${a},${b}`, image: paths.image('compare', `${slugOf(a)}${COMPARE_JOIN}${slugOf(b)}`), lastmod });
   }
   // Any two countries (D21): one page whose pair is in the query string, noindex like an Atlas state; the canonical is
   // /compare. The static pairs above stay indexed, with share images.
-  out.push({ key: 'compare', kind: 'compare', lang, path: paths.compareAny(), live: true, indexed: false, aliases: [], id: '', lastmod: snapshotDate });
-  out.push({ key: 'indicators', kind: 'indicators', lang, path: paths.indicators(), live: true, indexed: true, aliases: [], id: '', image: paths.image('page', 'indicators'), lastmod: snapshotDate });
+  out.push({ key: 'compare', kind: 'compare', lang, path: paths.compareAny(), live: true, indexed: false, aliases: [], id: '', lastmod: newestOf(out, (r) => r.kind === 'country') });
   for (const id of Object.keys(INDICATORS)) {
     const m = indicatorModel(id);
     out.push({
       key: `indicator:${id}`, kind: 'indicator', lang, path: paths.indicator(id), live: m !== null, indexed: m?.indexed ?? false, aliases: [], id,
-      image: paths.image('indicators', INDICATOR_SLUGS[id]), lastmod: m ? changed(m.source) : undefined,
+      image: paths.image('indicators', INDICATOR_SLUGS[id]), lastmod: m ? ofSources(...m.sources) : undefined,
     });
   }
-  for (const id of STATIC_PAGES) out.push({ key: `page:${id}`, kind: 'page', lang, path: paths.page(id), live: true, indexed: true, aliases: [], id, image: paths.image('page', id), lastmod: pageUpdated(id) });
-  out.push({ key: 'page:sources', kind: 'sources', lang, path: paths.page('sources'), live: true, indexed: true, aliases: [], id: 'sources', image: paths.image('page', 'sources'), lastmod: snapshotDate });
+  out.push({ key: 'indicators', kind: 'indicators', lang, path: paths.indicators(), live: true, indexed: true, aliases: [], id: '', image: paths.image('page', 'indicators'), lastmod: newestOf(out, (r) => r.kind === 'indicator') });
+  for (const id of STATIC_PAGES) out.push({ key: `page:${id}`, kind: 'page', lang, path: paths.page(id), live: true, indexed: true, aliases: [], id, image: paths.image('page', id), lastmod: ofFiles(pageFile(id)) });
+  out.push({ key: 'page:sources', kind: 'sources', lang, path: paths.page('sources'), live: true, indexed: true, aliases: [], id: 'sources', image: paths.image('page', 'sources'), lastmod: ofSources(...Object.keys(data().snapshot.sources).filter((x) => !isWithheld(x))) });
 
   // Map views (phase 4 onwards). A view family's pages have keys "view:<family>:<page>"; the family's own address
   // (/minerals) redirects to its first page (spec, "Fixes from the review").
@@ -166,7 +181,7 @@ function build(): Route[] {
     families.add('minerals');
     out.push({
       key: `view:minerals:${m.id}`, kind: 'view', lang, path: paths.mineral(m.id), live: true, indexed: true,
-      aliases: i === 0 ? [`/${S.minerals}`] : [], id: `minerals:${m.id}`, image: paths.image('views', `minerals-${m.id}`), lastmod: changed('usgs-minerals'),
+      aliases: i === 0 ? [`/${S.minerals}`] : [], id: `minerals:${m.id}`, image: paths.image('views', `minerals-${m.id}`), lastmod: ofSources('usgs-minerals'),
     });
   });
 
@@ -175,7 +190,7 @@ function build(): Route[] {
     families.add(v.family.id);
     out.push({
       key: `view:${v.family.id}:${v.id}`, kind: 'view', lang, path: paths.view(v.family.id as keyof typeof SECTION_SLUGS, v.id), live: true, indexed: true,
-      aliases: [], id: `${v.family.id}:${v.id}`, image: paths.image('views', `${v.family.id}-${v.id}`), lastmod: changed([v.loaded.indicator.source].flat()[0]),
+      aliases: [], id: `${v.family.id}:${v.id}`, image: paths.image('views', `${v.family.id}-${v.id}`), lastmod: ofSources(...[v.loaded.indicator.source].flat()),
     });
   }
 
@@ -184,7 +199,7 @@ function build(): Route[] {
     families.add('disasters');
     out.push({
       key: `view:disasters:${d.id}`, kind: 'view', lang, path: paths.disasters(d.id), live: true, indexed: true,
-      aliases: [], id: `disasters:${d.id}`, image: paths.image('views', `disasters-${d.id.toLowerCase()}`), lastmod: changed('gdacs'),
+      aliases: [], id: `disasters:${d.id}`, image: paths.image('views', `disasters-${d.id.toLowerCase()}`), lastmod: ofSources('gdacs', 'usgs-quakes'),
     });
   }
 
@@ -193,7 +208,7 @@ function build(): Route[] {
     families.add('food');
     out.push({
       key: `view:food:${f.id}`, kind: 'view', lang, path: paths.food(f.commodity, f.layer), live: true, indexed: true,
-      aliases: i === 0 ? [`/${S.food}`] : [], id: `food:${f.id}`, image: paths.image('views', `food-${f.id}`), lastmod: changed('faostat'),
+      aliases: i === 0 ? [`/${S.food}`] : [], id: `food:${f.id}`, image: paths.image('views', `food-${f.id}`), lastmod: ofSources('faostat'),
     });
   });
 
@@ -203,7 +218,7 @@ function build(): Route[] {
     out.push({
       key: `view:${e.fuel}:${e.layer}`, kind: 'view', lang, path: paths.energy(e.fuel, e.layer), live: true, indexed: true,
       aliases: e.layer === 'production' ? [`/${S[e.fuel]}/production`] : [], id: `energy:${e.id}`, image: paths.image('views', `energy-${e.id}`),
-      lastmod: changed(e.layer === 'trade' && e.flowYear ? 'comtrade' : 'eia'),
+      lastmod: ofSources('eia', ...(e.layer === 'trade' && e.flowYear ? ['comtrade'] : [])),
     });
   }
 
@@ -212,7 +227,7 @@ function build(): Route[] {
     families.add('conflict');
     out.push({
       key: 'view:conflict:events', kind: 'view', lang, path: paths.page('conflict'), live: true, indexed: true,
-      aliases: [], id: 'conflict:events', image: paths.image('views', 'conflict'), lastmod: changed('ucdp'),
+      aliases: [], id: 'conflict:events', image: paths.image('views', 'conflict'), lastmod: ofSources('ucdp'),
     });
   }
 
@@ -221,7 +236,7 @@ function build(): Route[] {
   for (const id of ['all', ...blocPages().map((b) => b.id)]) {
     out.push({
       key: `view:blocs:${id}`, kind: 'view', lang, path: paths.blocs(id), live: true, indexed: true,
-      aliases: [], id: `blocs:${id}`, image: paths.image('views', `blocs-${id}`), lastmod: BLOCS_CHECKED,
+      aliases: [], id: `blocs:${id}`, image: paths.image('views', `blocs-${id}`), lastmod: newest(ofFiles(...BLOC_FILES), ofSources('worldbank')),
     });
   }
 
@@ -230,7 +245,7 @@ function build(): Route[] {
   for (const id of HISTORY_BLOCS) {
     out.push({
       key: `view:alliance-history:${id}`, kind: 'view', lang, path: paths.history(id), live: true, indexed: true,
-      aliases: [], id: `history:${id}`, image: paths.image('views', `history-${id}`), lastmod: BLOCS_CHECKED,
+      aliases: [], id: `history:${id}`, image: paths.image('views', `history-${id}`), lastmod: ofFiles(...HISTORY_FILES),
     });
   }
 
@@ -241,7 +256,7 @@ function build(): Route[] {
     families.add('nuclear');
     out.push({
       key: `view:nuclear:${id}`, kind: 'view', lang, path: paths.nuclear(id), live: true, indexed: true,
-      aliases: [], id: `nuclear:${id}`, image: paths.image('views', `nuclear-${id}`), lastmod: id === 'warheads' ? changed('fas') : id === 'treaties' ? TREATIES_CHECKED || undefined : SHARING_CHECKED,
+      aliases: [], id: `nuclear:${id}`, image: paths.image('views', `nuclear-${id}`), lastmod: id === 'warheads' ? ofSources('fas', 'fas-forces') : ofFiles(`src/data/nuclear-${id}.csv`),
     });
   }
 
@@ -251,6 +266,7 @@ function build(): Route[] {
     out.push({
       key: `view:rivers:${id}`, kind: 'view', lang, path: paths.river(id), live: true, indexed: true,
       aliases: [], id: `rivers:${id}`, image: paths.image('views', `rivers-${id}`),
+      lastmod: newest(ofSources('aquastat', 'aqueduct', 'gdw'), ofFiles('src/data/rivers.ts')),
     });
   }
 
@@ -258,7 +274,7 @@ function build(): Route[] {
   const points = liveChokepoints();
   if (points.length) {
     families.add('chokepoints');
-    const lastmod = changed('portwatch');
+    const lastmod = ofSources('portwatch');
     out.push({ key: 'view:chokepoints:all', kind: 'view', lang, path: paths.chokepoints(), live: true, indexed: true, aliases: [], id: 'chokepoints:all', image: paths.image('views', 'chokepoints'), lastmod });
     for (const c of points) {
       out.push({ key: `view:chokepoints:${c.slug}`, kind: 'view', lang, path: paths.chokepoint(c.slug), live: true, indexed: true, aliases: [], id: `chokepoints:${c.slug}`, image: paths.image('views', `chokepoints-${c.slug}`), lastmod });
@@ -272,10 +288,11 @@ function build(): Route[] {
   const tools = new Set<string>();
   if (explorerMeasures().length >= 2) {
     tools.add('explorer');
+    const lastmod = ofSources(...explorerMeasures().flatMap((m) => indicatorModel(m)?.sources ?? []));
     for (const v of EXPLORER_VIEWS) {
       out.push({
         key: v === 'table' ? 'tool:explorer' : `tool:explorer:${v}`, kind: 'tool', lang, path: paths.explorer(v), live: true, indexed: true,
-        aliases: [], id: `explorer:${v}`, image: paths.image('tools', `explorer-${EXPLORER_SLUGS[v] || 'table'}`), lastmod: snapshotDate,
+        aliases: [], id: `explorer:${v}`, image: paths.image('tools', `explorer-${EXPLORER_SLUGS[v] || 'table'}`), lastmod,
       });
     }
   }
@@ -285,7 +302,7 @@ function build(): Route[] {
     tools.add('dependencies');
     out.push({
       key: 'tool:dependencies', kind: 'tool', lang, path: paths.dependencies(), live: true, indexed: true,
-      aliases: [], id: 'dependencies', image: paths.image('tools', 'dependencies'), lastmod: snapshotDate,
+      aliases: [], id: 'dependencies', image: paths.image('tools', 'dependencies'), lastmod: ofSources(...dependencySources()),
     });
   }
 
@@ -293,14 +310,16 @@ function build(): Route[] {
   const chains = liveChains();
   if (chains.length) {
     tools.add('supply-chains');
+    // Oil and gas take the flows into the United States from EIA.
+    const dated = chains.map((k) => ({ k, lastmod: ofSources(flowsOf(k)!.source, ...(k === 'oil' || k === 'gas' ? ['eia'] : [])) }));
     out.push({
       key: 'tool:supply-chains', kind: 'tool', lang, path: paths.supplyChains(), live: true, indexed: true,
-      aliases: [], id: 'supply-chains', image: paths.image('tools', 'supply-chains'), lastmod: snapshotDate,
+      aliases: [], id: 'supply-chains', image: paths.image('tools', 'supply-chains'), lastmod: newest(...dated.map((d) => d.lastmod)),
     });
-    for (const k of chains) {
+    for (const { k, lastmod } of dated) {
       out.push({
         key: `tool:supply-chains:${k}`, kind: 'tool', lang, path: paths.supplyChain(k), live: true, indexed: true,
-        aliases: [], id: `supply-chains:${k}`, image: paths.image('tools', `supply-chains-${CHAIN_SLUGS[k] ?? k}`), lastmod: snapshotDate,
+        aliases: [], id: `supply-chains:${k}`, image: paths.image('tools', `supply-chains-${CHAIN_SLUGS[k] ?? k}`), lastmod,
       });
     }
   }
@@ -309,7 +328,7 @@ function build(): Route[] {
   tools.add('blocs-overlap');
   out.push({
     key: 'tool:blocs-overlap', kind: 'tool', lang, path: paths.blocsOverlap(), live: true, indexed: true,
-    aliases: [], id: 'blocs-overlap', image: paths.image('tools', 'blocs-overlap'), lastmod: BLOCS_CHECKED,
+    aliases: [], id: 'blocs-overlap', image: paths.image('tools', 'blocs-overlap'), lastmod: ofFiles(...OVERLAP_FILES),
   });
 
   // Atlas (phase 6): the shaded layers of the live map views on one map (src/lib/atlas.ts), so it is live with them.
@@ -318,7 +337,7 @@ function build(): Route[] {
     tools.add('atlas');
     out.push({
       key: 'tool:atlas', kind: 'tool', lang, path: paths.atlas(), live: true, indexed: true,
-      aliases: [], id: 'atlas', image: paths.image('tools', 'atlas'), lastmod: snapshotDate,
+      aliases: [], id: 'atlas', image: paths.image('tools', 'atlas'), lastmod: newestOf(out, (r) => r.kind === 'view' && !liveBuilt(r)),
     });
   }
 
@@ -327,7 +346,7 @@ function build(): Route[] {
   const week = liveWeek();
   out.push({
     key: 'week', kind: 'week', lang, path: paths.week(), live: week !== null, indexed: week !== null, aliases: [], id: '',
-    ...(week ? { image: paths.image('week', 'this-week'), lastmod: snapshotDate } : {}),
+    ...(week ? { image: paths.image('week', 'this-week'), lastmod: ofSources(...Object.values(CARD_SOURCES).flat().concat(EXTRA_SOURCES).filter((x) => !isWithheld(x))) } : {}),
   });
   for (const [id, w] of archivedWeeks()) {
     out.push({ key: `week:${id}`, kind: 'week', lang, path: paths.week(id), live: true, indexed: weekIndexed(w), aliases: [], id, image: paths.image('week', id), lastmod: w.made });
@@ -339,7 +358,7 @@ function build(): Route[] {
     const on = HUBS_BUILT.includes(hub.id) && hub.views.some((v) => out.some((r) => r.live && r.key.startsWith(`view:${v.id}:`)));
     out.push({
       key: `hub:${hub.id}`, kind: 'hub', lang, path: hub.path, live: on, indexed: on, aliases: [], id: hub.id,
-      ...(on ? { image: paths.image('hubs', hub.id), lastmod: snapshotDate } : {}),
+      ...(on ? { image: paths.image('hubs', hub.id), lastmod: newestOf(out, (r) => !liveBuilt(r) && hub.views.some((v) => r.key.startsWith(`view:${v.id}:`))) } : {}),
     });
     for (const v of hub.views) if (!families.has(v.id)) out.push({ key: `view:${v.id}`, kind: 'view', lang, path: v.path, live: false, indexed: false, aliases: [], id: v.id });
   }

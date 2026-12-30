@@ -14,7 +14,8 @@ import type { Analysis } from '../adapters/ipc.ts';
 import { INDICATORS, type Loaded } from '../data/indicators.ts';
 import { INDICATOR_TEXT } from '../i18n/en.ts';
 import { DEP_TEXT, RESOURCE_TEXT, SOURCE_SHORT, SUMMARY, inSentence, mineralName } from '../i18n/pages.en.ts';
-import { data, indicator, refreshed, shared, changed } from './data.ts';
+import { data, indicator, refreshed, shared } from './data.ts';
+import { ofSources } from './lastmod.ts';
 import { depCite, dependencies, depSources, leadImports, type DepRow } from './dependence.ts';
 import { formatShare, formatValue } from './format.ts';
 import { PLACES, place, type Place } from './places.ts';
@@ -268,13 +269,13 @@ export function countryModel(id: string): CountryModel | null {
       if (blocks.nuclear) add('fas', 'Nuclear weapons');
       if (blocks.cyber) add('eurepoc', 'Cyber incidents');
       const sources = [...feeds].map(([source, f]) => ({ source, feeds: [...f] }));
-      const dates = sources.map((s) => changed(s.source)).filter((d): d is string => !!d).sort();
+      const dated = ofSources(...sources.map((s) => s.source));
       const fetched = sources.map((s) => refreshed(s.source)).filter((d): d is string => !!d).sort();
       out = {
         place: p, dossier: DOSSIERS.includes(id), figures, allFigures, deps, minerals, blocks,
         summary: summaryFor(p, figures, minerals, deps, blocks), lead: leadFor(p, figures, minerals, deps), sources,
         thin: allFigures.length < THIN_BELOW && !DOSSIERS.includes(id),
-        lastmod: dates.at(-1) ?? data().snapshot.created, updated: fetched.at(-1) ?? data().snapshot.created,
+        lastmod: dated ?? data().snapshot.created, updated: fetched.at(-1) ?? data().snapshot.created,
       };
     }
   }

@@ -35,6 +35,7 @@ const source: Source = {
   every: 7 * DAY,
   staleAfter: 45 * DAY,
   enabled: true,
+  stable: (body) => body.replace(/"lastupdated":"[^"]*",?/g, ''),
   attribution: 'The World Bank, World Development Indicators',
   licence: 'CC BY 4.0',
   async fetch(ctx) {

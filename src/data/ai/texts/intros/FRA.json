@@ -1,0 +1,24 @@
+{
+  "id": "intro:FRA",
+  "author": "ai",
+  "text": "France imports 93% of the oil it uses (EIA, 2025, preliminary) and an estimated 93% of its phosphate fertiliser supply (FAOSTAT, 2024). In grain the flow runs the other way: it exports 56% of the wheat and 25% of the maize it produces (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:ab7e9ed1ee75542007420e0c44c9f6b5",
+  "usedFacts": [
+    "exports-maize",
+    "exports-wheat",
+    "imports-oil",
+    "imports-phosphate",
+    "imports-potash",
+    "imports-rice",
+    "imports-soy",
+    "main-supplier-phosphate",
+    "main-supplier-potash",
+    "main-supplier-rice",
+    "main-supplier-soy"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

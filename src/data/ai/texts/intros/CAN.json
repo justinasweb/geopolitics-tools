@@ -1,0 +1,17 @@
+{
+  "id": "intro:CAN",
+  "author": "ai",
+  "text": "Canada exports 59% of the oil it produces (EIA, 2025, preliminary) and an estimated 71% of its wheat (FAOSTAT, 2024). For phosphate fertiliser it relies on imports for an estimated 100% of its supply, with the United States the main supplier at 60% (UN Comtrade, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:5ac12ec7e73a4ca17b335ddde92f75f8",
+  "usedFacts": [
+    "exports-oil",
+    "exports-wheat",
+    "imports-rice",
+    "main-supplier-phosphate"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

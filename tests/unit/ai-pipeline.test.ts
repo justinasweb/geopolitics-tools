@@ -51,7 +51,7 @@ function tempRepo(): string {
 describe('the prompt', () => {
   it('has the system rules and a task for every kind of text, and gives the model the facts without notes', () => {
     const s = promptSections();
-    for (const k of ['System', 'Task: dossier', 'Task: history', 'Task: river', 'Task: page', 'Task: hub', 'Redraft']) expect(s[k], k).toBeTruthy();
+    for (const k of ['System', 'Task: dossier', 'Task: intro', 'Task: history', 'Task: river', 'Task: page', 'Task: hub', 'Redraft']) expect(s[k], k).toBeTruthy();
     const p = buildPrompt(facts({ facts: [{ ...facts().facts[0], note: 'secret owner note', unverified: false }] }));
     expect(p.system).toContain('Use only the facts given');
     expect(p.user).toContain('the Helmand');
