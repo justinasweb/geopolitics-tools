@@ -11,7 +11,7 @@
     "imports-wheat"
   ],
   "drafted": "2026-12-30",
-  "approved": false,
-  "approvedOn": null,
-  "approvedVia": null
+  "approved": true,
+  "approvedOn": "2026-12-30",
+  "approvedVia": "telegram"
 }
