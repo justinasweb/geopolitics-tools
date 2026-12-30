@@ -1,0 +1,17 @@
+{
+  "id": "intro:ESP",
+  "author": "ai",
+  "text": "Spain imports almost all the gas it uses, at 99.9%, and 94% of its oil (EIA, 2025, preliminary). It also imports 99.7% of the soybeans and 72% of the maize it uses (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:a680a16322445ec46b58b6e8899b6856",
+  "usedFacts": [
+    "imports-gas",
+    "imports-maize",
+    "imports-oil",
+    "imports-soy"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

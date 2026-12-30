@@ -1,0 +1,18 @@
+{
+  "id": "intro:CHE",
+  "author": "ai",
+  "text": "Switzerland imports 100% of the gas and 99% of the oil it uses (EIA, 2025, preliminary). It also imports 59% of its maize and an estimated 56% of its wheat (FAOSTAT, 2024), and the United States supplied 63% of its major arms imports (SIPRI, 2021–2025).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:6a5c6887265d6fe408e6235aa822768f",
+  "usedFacts": [
+    "imports-gas",
+    "imports-maize",
+    "imports-oil",
+    "imports-wheat",
+    "main-supplier-arms"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

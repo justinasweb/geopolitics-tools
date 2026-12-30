@@ -1,0 +1,27 @@
+{
+  "id": "intro:TUR",
+  "author": "ai",
+  "text": "Türkiye imports 95% of the gas and 88% of the oil it uses (EIA, 2025, preliminary), and 95% of its soybeans (FAOSTAT, 2024). Russia is the main supplier of its wheat imports, at 76% (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:9fb742ff744305419f8d5623de206558",
+  "usedFacts": [
+    "imports-gas",
+    "imports-maize",
+    "imports-oil",
+    "imports-phosphate",
+    "imports-potash",
+    "imports-rice",
+    "imports-soy",
+    "imports-wheat",
+    "main-supplier-maize",
+    "main-supplier-phosphate",
+    "main-supplier-potash",
+    "main-supplier-rice",
+    "main-supplier-soy",
+    "main-supplier-wheat"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

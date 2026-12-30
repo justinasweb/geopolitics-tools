@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { HISTORY_BLOCS } from '../history.ts';
 import { RIVERS } from '../../data/rivers.ts';
 import { DOSSIERS } from '../country.ts';
-import { tryLoadDossierFacts } from './current.ts';
+import { tryLoadDossierFacts, tryLoadIntroFacts } from './current.ts';
+import { INTRO_COUNTRIES } from './intro-facts.ts';
 import { FACTS_DIR, loadFacts, type FactsFile } from './facts.ts';
 import { HUB_IDS, PAGE_IDS } from './page-facts.ts';
 import { readText, stateOf, type StoredText, type TextState } from './store.ts';
@@ -23,6 +24,7 @@ export function weekTextIds(root = process.cwd()): string[] {
 /** Every text id, in the order the status list shows them. */
 export const TEXT_IDS = [
   ...DOSSIERS.map((d) => `dossier:${d}`),
+  ...INTRO_COUNTRIES.map((c) => `intro:${c}`),
   ...HISTORY_BLOCS.map((b) => `history:${b}`),
   ...RIVERS.map((r) => `river:${r.id}`),
   ...PAGE_IDS.map((p) => `page:${p}`),
@@ -33,9 +35,11 @@ export const TEXT_IDS = [
 /** A text id the pipeline knows: one of TEXT_IDS, or any week's summary (its facts may not be written yet). */
 export const isTextId = (id: string) => TEXT_IDS.includes(id) || WEEK_TEXT_ID.test(id);
 
-/** The facts a text is checked against now: a dossier's from the current data, every other text's from its file. */
+/** The facts a text is checked against now: a dossier's and an opening paragraph's from the current data, every other
+ *  text's from its file. */
 export function currentFacts(id: string): FactsFile | null {
-  return id.startsWith('dossier:') ? tryLoadDossierFacts(id.slice(8)) : loadFacts(id);
+  if (id.startsWith('dossier:')) return tryLoadDossierFacts(id.slice(8));
+  return id.startsWith('intro:') ? tryLoadIntroFacts(id.slice(6)) : loadFacts(id);
 }
 
 export interface Published {

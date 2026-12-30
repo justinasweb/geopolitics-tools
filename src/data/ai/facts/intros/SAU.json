@@ -1,0 +1,297 @@
+{
+  "id": "intro:SAU",
+  "kind": "intro",
+  "subject": "Saudi Arabia",
+  "countries": [
+    "SAU",
+    "RUS",
+    "BRA",
+    "IND",
+    "JOR",
+    "USA",
+    "CHN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "exports-oil",
+      "statement": "Saudi Arabia’s net exports of oil as a share of its production (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 66.6867,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil production",
+        "oil it produces",
+        "of its oil",
+        "oil exports"
+      ],
+      "period": "2025",
+      "places": [
+        "SAU"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "imports-gas",
+      "statement": "Saudi Arabia’s net imports of gas as a share of its use (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 0,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas use",
+        "gas it uses",
+        "of its gas",
+        "gas imports"
+      ],
+      "period": "2025",
+      "places": [
+        "SAU"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "imports-wheat",
+      "statement": "Saudi Arabia’s net imports of wheat as a share of its use (estimated).",
+      "value": 80.4529,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat use",
+        "wheat it uses",
+        "of its wheat",
+        "wheat imports"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-wheat",
+      "statement": "Russia is the main supplier of Saudi Arabia’s wheat imports.",
+      "value": 49.4806,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat imports",
+        "imports of wheat"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU",
+        "RUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-maize",
+      "statement": "Saudi Arabia’s net imports of maize as a share of its use (estimated).",
+      "value": 98.5822,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize use",
+        "maize it uses",
+        "of its maize",
+        "maize imports"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-maize",
+      "statement": "Brazil is the main supplier of Saudi Arabia’s maize imports.",
+      "value": 45.0364,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize imports",
+        "imports of maize"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU",
+        "BRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-rice",
+      "statement": "Saudi Arabia’s net imports of rice as a share of its use (estimated).",
+      "value": 99.9633,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice use",
+        "rice it uses",
+        "of its rice",
+        "rice imports"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-rice",
+      "statement": "India is the main supplier of Saudi Arabia’s rice imports.",
+      "value": 78.0267,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice imports",
+        "imports of rice"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU",
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-soy",
+      "statement": "Saudi Arabia’s net imports of soybeans as a share of its use.",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans use",
+        "soybeans it uses",
+        "of its soybeans",
+        "soybeans imports"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-soy",
+      "statement": "Brazil is the main supplier of Saudi Arabia’s soybeans imports.",
+      "value": 66.8593,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans imports",
+        "imports of soybeans"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU",
+        "BRA"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-potash",
+      "statement": "Saudi Arabia’s net imports of potash as a share of its potash supply (production plus net imports) (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash use",
+        "potash it uses",
+        "of its potash",
+        "potash imports",
+        "potash supply"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-potash",
+      "statement": "Jordan is the main supplier of Saudi Arabia’s potash imports.",
+      "value": 62.6522,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash imports",
+        "imports of potash"
+      ],
+      "period": "2024",
+      "places": [
+        "SAU",
+        "JOR"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "United States is the largest named supplier of Saudi Arabia’s major arms imports.",
+      "value": 76.5757,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "SAU",
+        "USA"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "China is the main supplier of Saudi Arabia’s chips imports.",
+      "value": 34.8405,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "SAU",
+        "CHN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "intro:MEX",
+  "author": "ai",
+  "text": "Mexico imports 70% of the gas it uses (EIA, 2025, preliminary), and the United States supplies 99.7% of those imports (UN Comtrade, 2025). The United States is also the main supplier of its maize imports, at 95% (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:8b3a098ab320d23f59af5763447690e8",
+  "usedFacts": [
+    "imports-gas",
+    "main-supplier-gas",
+    "main-supplier-maize"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

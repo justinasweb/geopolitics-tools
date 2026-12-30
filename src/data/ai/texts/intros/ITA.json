@@ -1,0 +1,18 @@
+{
+  "id": "intro:ITA",
+  "author": "ai",
+  "text": "Italy imports 95% of the gas and 90% of the oil it uses (EIA, 2025, preliminary), and 60% of its wheat (FAOSTAT, 2024). In rice it is a net exporter, sending out 43% of what it produces (FAOSTAT, 2024). The United States supplied 93% of its major arms imports (SIPRI, 2021–2025).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:48eda1adc7657fe3fbfa4a3ed5cd7729",
+  "usedFacts": [
+    "exports-rice",
+    "imports-gas",
+    "imports-oil",
+    "imports-wheat",
+    "main-supplier-arms"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

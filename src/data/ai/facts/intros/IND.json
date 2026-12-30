@@ -1,0 +1,356 @@
+{
+  "id": "intro:IND",
+  "kind": "intro",
+  "subject": "India",
+  "countries": [
+    "IND",
+    "RUS",
+    "QAT",
+    "AUS",
+    "ZAF",
+    "TGO",
+    "SAU",
+    "CHN"
+  ],
+  "generated": "src/lib/ai/intro-facts.ts from snapshot 2026-12-30T0829Z",
+  "facts": [
+    {
+      "id": "imports-oil",
+      "statement": "India’s net imports of oil as a share of its use (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
+      "value": 82.5454,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil use",
+        "oil it uses",
+        "of its oil",
+        "oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "IND"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-oil",
+      "statement": "Russia is the main supplier of India’s crude-oil imports, as a share of the flows covered.",
+      "value": 33.675,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "oil imports",
+        "imports of oil",
+        "crude-oil imports"
+      ],
+      "period": "2025",
+      "places": [
+        "IND",
+        "RUS"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "imports-gas",
+      "statement": "India’s net imports of gas as a share of its use (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 48.5232,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas use",
+        "gas it uses",
+        "of its gas",
+        "gas imports"
+      ],
+      "period": "2025",
+      "places": [
+        "IND"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29",
+      "status": "preliminary"
+    },
+    {
+      "id": "main-supplier-gas",
+      "statement": "Qatar is the main supplier of India’s gas imports, as a share of the flows covered.",
+      "value": 46.3529,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "gas imports",
+        "imports of gas"
+      ],
+      "period": "2025",
+      "places": [
+        "IND",
+        "QAT"
+      ],
+      "source": "U.S. Energy Information Administration",
+      "link": "https://www.eia.gov/international/data/world",
+      "date": "2026-12-29"
+    },
+    {
+      "id": "imports-wheat",
+      "statement": "India’s net imports of wheat as a share of its use.",
+      "value": 0.0391576,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat use",
+        "wheat it uses",
+        "of its wheat",
+        "wheat imports"
+      ],
+      "period": "2024",
+      "places": [
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-wheat",
+      "statement": "Australia is the main supplier of India’s wheat imports.",
+      "value": 89.6735,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "wheat imports",
+        "imports of wheat"
+      ],
+      "period": "2024",
+      "places": [
+        "IND",
+        "AUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-maize",
+      "statement": "India’s net imports of maize as a share of its use.",
+      "value": 0.970404,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize use",
+        "maize it uses",
+        "of its maize",
+        "maize imports"
+      ],
+      "period": "2024",
+      "places": [
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-maize",
+      "statement": "South Africa is the main supplier of India’s maize imports.",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "maize imports",
+        "imports of maize"
+      ],
+      "period": "2024",
+      "places": [
+        "IND",
+        "ZAF"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "exports-rice",
+      "statement": "India’s net exports of rice as a share of its production.",
+      "value": 12.2428,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "rice production",
+        "rice it produces",
+        "of its rice",
+        "rice exports"
+      ],
+      "period": "2024",
+      "places": [
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-soy",
+      "statement": "India’s net imports of soybeans as a share of its use.",
+      "value": 3.72784,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans use",
+        "soybeans it uses",
+        "of its soybeans",
+        "soybeans imports"
+      ],
+      "period": "2024",
+      "places": [
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-soy",
+      "statement": "Togo is the main supplier of India’s soybeans imports.",
+      "value": 47.1793,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "soybeans imports",
+        "imports of soybeans"
+      ],
+      "period": "2024",
+      "places": [
+        "IND",
+        "TGO"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-potash",
+      "statement": "India’s net imports of potash as a share of its potash supply (production plus net imports) (estimated).",
+      "value": 100,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash use",
+        "potash it uses",
+        "of its potash",
+        "potash imports",
+        "potash supply"
+      ],
+      "period": "2024",
+      "places": [
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-potash",
+      "statement": "Russia is the main supplier of India’s potash imports.",
+      "value": 28.7743,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "potash imports",
+        "imports of potash"
+      ],
+      "period": "2024",
+      "places": [
+        "IND",
+        "RUS"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "imports-phosphate",
+      "statement": "India’s net imports of phosphate as a share of its phosphate supply (production plus net imports) (estimated).",
+      "value": 34.1149,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate use",
+        "phosphate it uses",
+        "of its phosphate",
+        "phosphate imports",
+        "phosphate supply"
+      ],
+      "period": "2024",
+      "places": [
+        "IND"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23",
+      "status": "estimated"
+    },
+    {
+      "id": "main-supplier-phosphate",
+      "statement": "Saudi Arabia is the main supplier of India’s phosphate imports.",
+      "value": 35.4944,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "phosphate imports",
+        "imports of phosphate"
+      ],
+      "period": "2024",
+      "places": [
+        "IND",
+        "SAU"
+      ],
+      "source": "FAOSTAT",
+      "link": "https://www.fao.org/faostat/en/#data",
+      "date": "2026-12-23"
+    },
+    {
+      "id": "main-supplier-arms",
+      "statement": "Russia is the largest named supplier of India’s major arms imports.",
+      "value": 39.5376,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "major arms imports",
+        "imports of major arms"
+      ],
+      "period": "2021–2025",
+      "places": [
+        "IND",
+        "RUS"
+      ],
+      "source": "SIPRI Arms Transfers Database",
+      "link": "https://www.sipri.org/databases/armstransfers",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "main-supplier-chips",
+      "statement": "China is the main supplier of India’s chips imports.",
+      "value": 40.923,
+      "unit": "%",
+      "share": true,
+      "unitAliases": [
+        "chips imports",
+        "imports of chips"
+      ],
+      "period": "2025",
+      "places": [
+        "IND",
+        "CHN"
+      ],
+      "source": "UN Comtrade",
+      "link": "https://comtradeplus.un.org/",
+      "date": "2026-12-29"
+    }
+  ]
+}

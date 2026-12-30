@@ -1,0 +1,17 @@
+{
+  "id": "intro:AUS",
+  "author": "ai",
+  "text": "Australia exports 66% of the gas it produces (EIA, 2025, preliminary) and 58% of its wheat (FAOSTAT, 2024), and produces an estimated 32% of world lithium mine output (USGS, 2025). It imports 68% of the oil it uses (EIA, 2025, preliminary).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:ab230b8f8854b2ecd489c6dff6871c53",
+  "usedFacts": [
+    "exports-gas",
+    "exports-wheat",
+    "imports-oil",
+    "mineral-lithium"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

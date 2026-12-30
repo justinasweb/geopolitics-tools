@@ -95,7 +95,11 @@ export function mainSupplierFacts(r: DepRow, c: { of: string; noun: string; id: 
 
 /** The facts file of one dossier, or null when the snapshot has nothing for it. */
 export function dossierFacts(id: string, buildYear = Number(data().snapshot.created.slice(0, 4))): FactsFile | null {
-  if (!DOSSIERS.includes(id)) return null;
+  return DOSSIERS.includes(id) ? countryFacts(id, buildYear) : null;
+}
+
+/** The same facts for any country with a page (the opening paragraphs take the dependency ones, ./intro-facts.ts). */
+export function countryFacts(id: string, buildYear = Number(data().snapshot.created.slice(0, 4))): FactsFile | null {
   const m = countryModel(id);
   if (!m) return null;
   const name = m.place.name;

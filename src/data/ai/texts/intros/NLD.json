@@ -1,0 +1,18 @@
+{
+  "id": "intro:NLD",
+  "author": "ai",
+  "text": "The Netherlands imports 90% of the oil and 70% of the gas it uses (EIA, 2025, preliminary), along with 98% of its maize and 87% of its wheat (FAOSTAT, 2024). The United States supplied 89% of its major arms imports (SIPRI, 2021–2025).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:a22e41c4cbadd43dac84a3b343fb640b",
+  "usedFacts": [
+    "imports-gas",
+    "imports-maize",
+    "imports-oil",
+    "imports-wheat",
+    "main-supplier-arms"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

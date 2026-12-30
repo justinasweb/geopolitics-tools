@@ -2,7 +2,7 @@
 // checker's findings, and dropped if it fails again. The model client is passed in, so tests use a stub and nothing
 // here calls the API by itself.
 import Anthropic from '@anthropic-ai/sdk';
-import { AI_ATTEMPTS, AI_KEY_ENV, AI_MAX_TOKENS, AI_MODEL, WORD_LIMITS } from './config.ts';
+import { AI_ATTEMPTS, AI_KEY_ENV, AI_MAX_TOKENS, AI_MODEL, SENTENCE_LIMITS, WORD_LIMITS } from './config.ts';
 import { checkDraft, problemLines, type CheckResult } from './check.ts';
 import { refusals, type FactsFile } from './facts.ts';
 import { buildPrompt, promptSections, redraftMessage } from './prompt.ts';
@@ -22,10 +22,12 @@ export const wordCount = (s: string) => s.trim().split(/\s+/).filter((w) => /[\p
 
 /** The length rule for a kind of text (WORD_LIMITS), as problem lines; empty when it fits or the kind has none. */
 export function lengthProblems(text: string, kind: string): string[] {
-  const lim = WORD_LIMITS[kind];
-  if (!lim) return [];
-  const n = wordCount(text);
-  return n < lim[0] || n > lim[1] ? [`- The text has ${n} words; it must have ${lim[0]} to ${lim[1]}.`] : [];
+  const out: string[] = [];
+  const hold = (n: number, what: string, lim?: [number, number]) => { if (lim && (n < lim[0] || n > lim[1])) out.push(`- The text has ${n} ${what}; it must have ${lim[0]} to ${lim[1]}.`); };
+  hold(wordCount(text), 'words', WORD_LIMITS[kind]);
+  // A sentence ends at a full stop before a capital or the end, so "68%" or "2.5 million" do not split one.
+  hold(text.trim().split(/(?<=\.)\s+(?=\p{Lu})/u).length, 'sentences', SENTENCE_LIMITS[kind]);
+  return out;
 }
 
 /** Clean up what a model sends back: trims, drops a code fence it may wrap the text in. */

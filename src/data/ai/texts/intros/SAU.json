@@ -1,0 +1,17 @@
+{
+  "id": "intro:SAU",
+  "author": "ai",
+  "text": "Saudi Arabia exports 67% of the oil it produces (EIA, 2025, preliminary). For food it relies on imports: an estimated 100% of the rice and an estimated 99% of the maize it uses, and an estimated 80% of its wheat (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:7bf1041baedc876d08c05b056dc94b4e",
+  "usedFacts": [
+    "exports-oil",
+    "imports-maize",
+    "imports-rice",
+    "imports-wheat"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}

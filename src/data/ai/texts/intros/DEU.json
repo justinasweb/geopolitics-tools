@@ -1,0 +1,17 @@
+{
+  "id": "intro:DEU",
+  "author": "ai",
+  "text": "Germany imports 95% of the gas it uses and 91% of its oil (EIA, 2025, preliminary), and 97% of its soybeans (FAOSTAT, 2024). In potash (a potassium fertiliser), it is a net exporter, sending out an estimated 84% of what it produces (FAOSTAT, 2024).",
+  "model": "manual (Claude chat)",
+  "factsHash": "sha256:ec010206301fbd2d2a29dcd2e64caf78",
+  "usedFacts": [
+    "exports-potash",
+    "imports-gas",
+    "imports-oil",
+    "imports-soy"
+  ],
+  "drafted": "2026-12-30",
+  "approved": false,
+  "approvedOn": null,
+  "approvedVia": null
+}
