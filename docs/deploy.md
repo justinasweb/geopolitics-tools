@@ -89,6 +89,12 @@ On top of that, while `SITE_HOLDING` is on, `geopolitics.tools` shows only the h
 other address there with a 302 (`worker/index.ts`, switched on by the `HOLDING` variable the production deploy sets).
 The workers.dev address and Previews keep every page, so CI can check them; they are not linked anywhere.
 
+## Data files are never indexed
+
+The map data (`/map/*.json`) and the CSVs (`/downloads/*.csv`) carry `X-Robots-Tag: noindex` after launch too, from
+their own blocks in `public/_headers`. They stay open in `robots.txt`: crawlers need the JSON to render the maps.
+`scripts/check-dist.mjs` fails the build if a block is missing or one of these files is in the sitemap.
+
 ## Only the production domain is ever indexable
 
 After launch too, the Worker (`worker/index.ts`) adds `X-Robots-Tag: noindex` to every response whose host is not
