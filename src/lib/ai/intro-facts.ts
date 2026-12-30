@@ -4,8 +4,9 @@
 import { countryFacts } from './dossier-facts.ts';
 import type { FactsFile } from './facts.ts';
 
-/** The countries with an opening paragraph: the 20 largest by GDP (World Bank, 2025) when the drafting began. */
-export const INTRO_COUNTRIES = ['USA', 'CHN', 'DEU', 'JPN', 'GBR', 'IND', 'FRA', 'RUS', 'ITA', 'CAN', 'BRA', 'ESP', 'KOR', 'MEX', 'AUS', 'TUR', 'IDN', 'NLD', 'SAU', 'CHE'];
+/** The countries with an opening paragraph: the 20 largest by GDP (World Bank, 2025) when the drafting began, less the
+ *  three with a dossier summary (the United States, China and Russia). */
+export const INTRO_COUNTRIES = ['DEU', 'JPN', 'GBR', 'IND', 'FRA', 'ITA', 'CAN', 'BRA', 'ESP', 'KOR', 'MEX', 'AUS', 'TUR', 'IDN', 'NLD', 'SAU', 'CHE'];
 
 /** What ties a country to others: its trade in what it uses and produces. Ranks and size figures are left out. */
 const DEPENDENCY = /^(imports|exports|main-supplier|unknown-supplier)-|^mineral-(?!.*-rank$)/;

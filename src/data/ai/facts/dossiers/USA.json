@@ -9,7 +9,7 @@
     "GBR",
     "TWN"
   ],
-  "generated": "src/lib/ai/dossier-facts.ts from snapshot 2026-11-22T1725Z",
+  "generated": "src/lib/ai/dossier-facts.ts from snapshot 2026-12-30T0829Z",
   "facts": [
     {
       "id": "gdp",
@@ -26,7 +26,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "gdp-rank",
@@ -39,12 +39,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "gdp-of",
       "statement": "Places ranked on GDP.",
-      "value": 186,
+      "value": 198,
       "unit": "places",
       "unitAliases": [
         "countries"
@@ -55,7 +55,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "population",
@@ -72,7 +72,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "population-rank",
@@ -85,7 +85,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "population-of",
@@ -101,7 +101,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "gdppc",
@@ -118,12 +118,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "gdppc-rank",
       "statement": "The United States’ place on GDP per person, largest first.",
-      "value": 7,
+      "value": 10,
       "unit": "rank",
       "period": "2025",
       "places": [
@@ -131,12 +131,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "gdppc-of",
       "statement": "Places ranked on GDP per person.",
-      "value": 186,
+      "value": 198,
       "unit": "places",
       "unitAliases": [
         "countries"
@@ -147,7 +147,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "milpct",
@@ -160,7 +160,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "milpct-rank",
@@ -173,7 +173,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "milpct-of",
@@ -189,49 +189,49 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "co2pc",
       "statement": "CO2 per person of the United States.",
-      "value": 14.197,
+      "value": 14.5,
       "unit": "t",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2pc-rank",
       "statement": "The United States’ place on CO2 per person, largest first.",
       "value": 12,
       "unit": "rank",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2pc-of",
       "statement": "Places ranked on CO2 per person.",
-      "value": 213,
+      "value": 218,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "growth",
@@ -244,12 +244,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "growth-rank",
       "statement": "The United States’ place on economic growth, largest first.",
-      "value": 128,
+      "value": 136,
       "unit": "rank",
       "period": "2025",
       "places": [
@@ -257,12 +257,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "growth-of",
       "statement": "Places ranked on economic growth.",
-      "value": 186,
+      "value": 198,
       "unit": "places",
       "unitAliases": [
         "countries"
@@ -273,7 +273,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "inflation",
@@ -286,12 +286,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "inflation-rank",
       "statement": "The United States’ place on inflation, largest first.",
-      "value": 90,
+      "value": 92,
       "unit": "rank",
       "period": "2024",
       "places": [
@@ -299,12 +299,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "inflation-of",
       "statement": "Places ranked on inflation.",
-      "value": 176,
+      "value": 177,
       "unit": "places",
       "unitAliases": [
         "countries"
@@ -315,7 +315,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "unemployment",
@@ -328,7 +328,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "unemployment-rank",
@@ -341,7 +341,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "unemployment-of",
@@ -357,7 +357,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "reserves",
@@ -374,7 +374,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "reserves-rank",
@@ -387,7 +387,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "reserves-of",
@@ -403,7 +403,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "trade",
@@ -416,12 +416,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "trade-rank",
       "statement": "The United States’ place on trade, largest first.",
-      "value": 168,
+      "value": 173,
       "unit": "rank",
       "period": "2024",
       "places": [
@@ -429,12 +429,12 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "trade-of",
       "statement": "Places ranked on trade.",
-      "value": 172,
+      "value": 176,
       "unit": "places",
       "unitAliases": [
         "countries"
@@ -445,7 +445,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "fdi",
@@ -462,7 +462,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "fdi-rank",
@@ -475,7 +475,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "fdi-of",
@@ -491,7 +491,7 @@
       ],
       "source": "World Bank Indicators",
       "link": "https://data.worldbank.org/country/us",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "tfr",
@@ -580,7 +580,7 @@
     {
       "id": "satellites",
       "statement": "Satellites in orbit of the United States (counted to the date of the source’s newest entry, not to the end of the year).",
-      "value": 14056,
+      "value": 14182,
       "unit": "satellites",
       "period": "2026",
       "places": [
@@ -588,7 +588,7 @@
       ],
       "source": "CelesTrak SATCAT",
       "link": "https://celestrak.org/satcat/search.php",
-      "date": "2026-11-22"
+      "date": "2026-12-29"
     },
     {
       "id": "satellites-rank",
@@ -601,12 +601,12 @@
       ],
       "source": "CelesTrak SATCAT",
       "link": "https://celestrak.org/satcat/search.php",
-      "date": "2026-11-22"
+      "date": "2026-12-29"
     },
     {
       "id": "satellites-of",
       "statement": "Places ranked on satellites in orbit.",
-      "value": 81,
+      "value": 80,
       "unit": "places",
       "unitAliases": [
         "countries"
@@ -617,49 +617,49 @@
       ],
       "source": "CelesTrak SATCAT",
       "link": "https://celestrak.org/satcat/search.php",
-      "date": "2026-11-22"
+      "date": "2026-12-29"
     },
     {
       "id": "launches",
-      "statement": "Orbital launches of the United States.",
-      "value": 134,
+      "statement": "Orbital launches by country of the launch site of the United States.",
+      "value": 175,
       "unit": "launches",
-      "period": "2026",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "CelesTrak SATCAT",
       "link": "https://celestrak.org/satcat/search.php",
-      "date": "2026-11-22"
+      "date": "2026-12-29"
     },
     {
       "id": "launches-rank",
-      "statement": "The United States’ place on orbital launches, largest first.",
+      "statement": "The United States’ place on orbital launches by country of the launch site, largest first.",
       "value": 1,
       "unit": "rank",
-      "period": "2026",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "CelesTrak SATCAT",
       "link": "https://celestrak.org/satcat/search.php",
-      "date": "2026-11-22"
+      "date": "2026-12-29"
     },
     {
       "id": "launches-of",
-      "statement": "Places ranked on orbital launches.",
+      "statement": "Places ranked on orbital launches by country of the launch site.",
       "value": 9,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2026",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "CelesTrak SATCAT",
       "link": "https://celestrak.org/satcat/search.php",
-      "date": "2026-11-22"
+      "date": "2026-12-29"
     },
     {
       "id": "aicompute",
@@ -673,7 +673,7 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "aicompute-rank",
@@ -686,7 +686,7 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "aicompute-of",
@@ -702,91 +702,91 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     },
     {
       "id": "co2",
       "statement": "CO2 emissions of the United States.",
-      "value": 4904.12,
+      "value": 5035.56,
       "unit": "Mt",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2-rank",
       "statement": "The United States’ place on CO2 emissions, largest first.",
       "value": 2,
       "unit": "rank",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2-of",
       "statement": "Places ranked on CO2 emissions.",
-      "value": 214,
+      "value": 219,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2cum",
       "statement": "CO2 emitted since 1750 of the United States.",
-      "value": 434867,
+      "value": 439343,
       "unit": "Mt",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2cum-rank",
       "statement": "The United States’ place on CO2 emitted since 1750, largest first.",
       "value": 1,
       "unit": "rank",
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "co2cum-of",
       "statement": "Places ranked on CO2 emitted since 1750.",
-      "value": 214,
+      "value": 219,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "Our World in Data CO2",
       "link": "https://ourworldindata.org/co2/country/usa",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "waterstress",
@@ -832,7 +832,7 @@
     },
     {
       "id": "exports-oil",
-      "statement": "The United States’ net exports of oil as a share of its production (preliminary).",
+      "statement": "The United States’ net exports of oil as a share of its production (EIA: all-liquids output against all-oil use, not customs figures) (preliminary).",
       "value": 12.6188,
       "unit": "%",
       "share": true,
@@ -848,13 +848,13 @@
       ],
       "source": "U.S. Energy Information Administration",
       "link": "https://www.eia.gov/international/data/world",
-      "date": "2026-11-17",
+      "date": "2026-12-29",
       "status": "preliminary"
     },
     {
       "id": "exports-gas",
-      "statement": "The United States’ net exports of gas as a share of its production (preliminary).",
-      "value": 12.4022,
+      "statement": "The United States’ net exports of gas as a share of its production (EIA: dry gas output against dry gas use, not customs figures; storage changes are left out) (preliminary).",
+      "value": 14.6914,
       "unit": "%",
       "share": true,
       "unitAliases": [
@@ -863,13 +863,13 @@
         "of its gas",
         "gas exports"
       ],
-      "period": "2024",
+      "period": "2025",
       "places": [
         "USA"
       ],
       "source": "U.S. Energy Information Administration",
       "link": "https://www.eia.gov/international/data/world",
-      "date": "2026-11-17",
+      "date": "2026-12-29",
       "status": "preliminary"
     },
     {
@@ -890,7 +890,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "exports-maize",
@@ -910,7 +910,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "exports-rice",
@@ -930,7 +930,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "exports-soy",
@@ -950,7 +950,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "imports-potash",
@@ -971,7 +971,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24",
+      "date": "2026-12-23",
       "status": "estimated"
     },
     {
@@ -991,7 +991,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "imports-phosphate",
@@ -1012,7 +1012,7 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24",
+      "date": "2026-12-23",
       "status": "estimated"
     },
     {
@@ -1032,11 +1032,11 @@
       ],
       "source": "FAOSTAT",
       "link": "https://www.fao.org/faostat/en/#data",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "main-supplier-arms",
-      "statement": "United Kingdom is the main supplier of the United States’ major arms imports.",
+      "statement": "United Kingdom is the largest named supplier of the United States’ major arms imports.",
       "value": 16.6293,
       "unit": "%",
       "share": true,
@@ -1070,7 +1070,7 @@
       ],
       "source": "UN Comtrade",
       "link": "https://comtradeplus.un.org/",
-      "date": "2026-11-17"
+      "date": "2026-12-29"
     },
     {
       "id": "mineral-rare-earths",
@@ -1106,32 +1106,32 @@
     {
       "id": "refin",
       "statement": "Refugees and others needing protection, by host of the United States.",
-      "value": 4176590,
+      "value": 3789640,
       "unit": "people",
       "unitAliases": [
         "residents",
         "inhabitants"
       ],
-      "period": "2025",
+      "period": "2026",
       "places": [
         "USA"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "refin-rank",
       "statement": "The United States’ place on refugees and others needing protection, by host, largest first.",
       "value": 1,
       "unit": "rank",
-      "period": "2025",
+      "period": "2026",
       "places": [
         "USA"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "refin-of",
@@ -1141,59 +1141,59 @@
       "unitAliases": [
         "countries"
       ],
-      "period": "2025",
+      "period": "2026",
       "places": [
         "USA"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "refout",
       "statement": "Refugees from the country of the United States (Refugees, asylum seekers and others in need of protection abroad).",
-      "value": 7446,
+      "value": 5332,
       "unit": "people",
       "unitAliases": [
         "residents",
         "inhabitants"
       ],
-      "period": "2025",
+      "period": "2026",
       "places": [
         "USA"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "refout-rank",
       "statement": "The United States’ place on refugees from the country, largest first.",
-      "value": 88,
+      "value": 92,
       "unit": "rank",
-      "period": "2025",
+      "period": "2026",
       "places": [
         "USA"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "refout-of",
       "statement": "Places ranked on refugees from the country.",
-      "value": 206,
+      "value": 204,
       "unit": "places",
       "unitAliases": [
         "countries"
       ],
-      "period": "2025",
+      "period": "2026",
       "places": [
         "USA"
       ],
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/refugee-statistics/download",
-      "date": "2026-10-24"
+      "date": "2026-12-23"
     },
     {
       "id": "nuclear-warheads",
@@ -1206,12 +1206,12 @@
       ],
       "source": "FAS Status of World Nuclear Forces",
       "link": "https://fas.org/initiative/status-world-nuclear-forces/",
-      "date": "2026-11-02"
+      "date": "2026-12-02"
     },
     {
       "id": "ai-models",
       "statement": "Notable AI models from organisations in the United States.",
-      "value": 60,
+      "value": 72,
       "unit": "models",
       "period": "2026",
       "places": [
@@ -1219,7 +1219,7 @@
       ],
       "source": "Epoch AI",
       "link": "https://epoch.ai/data",
-      "date": "2026-11-21"
+      "date": "2026-12-26"
     }
   ]
 }

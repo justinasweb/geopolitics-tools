@@ -22,7 +22,7 @@ import ShareRow from '../components/ShareRow.astro';
 import StatusTag from '../components/StatusTag.astro';
 import Icon from '../components/Icon.astro';
 import AiText from '../components/AiText.astro';
-import { INTRO_COUNTRIES } from '../lib/ai/intro-facts';
+import { openingSummary } from '../lib/opening-summary';
 import ComparePicker from '../components/ComparePicker.astro';
 import '../styles/atlas/country.css';
 import '../styles/atlas/bars.css';
@@ -60,7 +60,6 @@ import { cyberData } from '../lib/cyber';
 import { HUNGER_TEXT } from '../i18n/hunger.en';
 import { areaLabel, creditFor, monthSpan } from '../lib/hunger';
 import { isPartial } from '../adapters/ipc';
-import { publishedText } from '../lib/ai/texts';
 
 interface Props { id: string }
 const m = countryModel(Astro.props.id)!;
@@ -70,12 +69,9 @@ const subject = inSentence(name, true);
 const url = new URL(paths.country(p.id), Astro.site).href;
 const kind = p.kind === 'territory' ? COUNTRY_TEXT.kindTerritory : COUNTRY_TEXT.kindCountry;
 const updated = formatDate(m.updated);
-// The summary drafted with AI from its figures (the three in DOSSIERS only), once the owner approved it and while those
-// figures are unchanged (src/lib/ai/texts.ts); until then, and on every other page, the template summary.
-const aiSummary = m.dossier ? publishedText(`dossier:${p.id}`) : null;
-
-// The opening paragraph on the country's dependencies (the 20 largest economies), only once the owner approved it.
-const intro = INTRO_COUNTRIES.includes(p.id) ? publishedText(`intro:${p.id}`) : null;
+// One summary under the H1: the approved AI text (a dossier's, or a large economy's opening paragraph), else the
+// automatic one (src/lib/opening-summary.ts).
+const opening = openingSummary(p.id);
 
 const label = (id: string) => INDICATOR_TEXT[id].short ?? INDICATOR_TEXT[id].label;
 const parts = (f: Figure) => formatParts(f.value, INDICATORS[f.id].format, INDICATOR_TEXT[f.id].unit);
@@ -189,8 +185,7 @@ const citation = COUNTRY_TEXT.citation(name, kind, url, Number(m.updated.slice(0
         <Breadcrumbs items={crumbs} />
         <span class="gt-cphead__kind">{kind} · {COUNTRY_TEXT.updated(updated)}</span>
         <h1 class="gt-title gt-cphead__t">{name}</h1>
-        {intro && <div class="gt-cphead__sum"><AiText text={intro} /></div>}
-        {aiSummary ? <div class="gt-cphead__sum"><AiText text={aiSummary} /></div> : (
+        {opening.kind !== 'auto' ? <div class="gt-cphead__sum"><AiText text={opening.text} /></div> : (
           <div class="gt-prose gt-cphead__sum">
             <p>{m.summary.join(' ')}</p>
             <p class="gt-caption">{COUNTRY_TEXT.auto}</p>
