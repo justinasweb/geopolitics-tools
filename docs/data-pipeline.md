@@ -40,9 +40,9 @@ How source data gets from the public sources in the licence table ([licences.md]
 | `pipeline/sources/imported.ts` | The imported sources and the file kinds each takes: columns kept, row filter, checks |
 | `pipeline/lib/runner.ts` | One run: due sources, checks, saving, state, alerts, snapshot |
 | `pipeline/lib/state.ts` | Scheduling and alert rules (pure functions, unit tested) |
-| `pipeline/lib/store.ts` | R2 through the Cloudflare API, or a local folder. A 429 or 5xx is retried with backoff and jitter for up to 2 minutes of waiting, a network error three times. Cloudflare allows 1,200 API requests in 5 minutes and then blocks for 5, and one pull is about 200, so a large enough burst of runs can still fail |
+| `pipeline/lib/store.ts` | R2 through the Cloudflare API, or a local folder. A 429 or 5xx is retried with backoff and jitter for up to 2 minutes of waiting, a network error three times. Cloudflare allows 1,200 API requests in 5 minutes and then blocks for 5, and a pull into an empty folder is about 200, so several of those at once can still fail |
 | `pipeline/lib/zip.ts`, `pipeline/lib/xlsx.ts` | Zip files (in memory, or streamed from disk for FAOSTAT's bulk files) and Excel sheets |
-| `pipeline/pull.ts` | Downloads a snapshot's files to `data/raw/` for a build or local work. Each source folder is replaced whole (written to `.<source>.new`, then swapped in once every file passed its checksum), so it holds only what that snapshot lists |
+| `pipeline/pull.ts` | Downloads a snapshot's files to `data/raw/` for a build or local work. Each source folder is replaced whole (written to `.<source>.new`, then swapped in once every file passed its checksum), so it holds only what that snapshot lists. A file already there with the right checksum is not downloaded again; `ai-review.yml` keeps `data/raw` in the Actions cache for this, pulls with `--no-weeks`, and only for dossier and intro texts |
 | `pipeline/r2-check.ts` | Write-and-read test of both buckets, run on pull requests |
 | `tests/unit/pipeline/` | The runner and every fetcher against stubs (no network) |
 
