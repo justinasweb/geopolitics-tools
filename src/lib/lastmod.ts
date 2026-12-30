@@ -3,12 +3,21 @@
 // `changed`). Files in the repository (hand-kept tables, the long reads): their last commit, which needs full git
 // history (ci.yml checks out with fetch-depth: 0); a shallow clone gives no date rather than a wrong one.
 import { execFileSync } from 'node:child_process';
+import { LICENCES } from '../data/licences.ts';
 import { changed } from './data.ts';
 
 export const newest = (...dates: (string | undefined)[]): string | undefined =>
   dates.filter((d): d is string => !!d).sort().at(-1);
 
-export const ofSources = (...sources: string[]) => newest(...sources.map(changed));
+const LIVE = new Set(LICENCES.filter((l) => l.liveFeed).map((l) => l.source));
+export const isLiveFeed = (source: string) => LIVE.has(source);
+
+/** The date of a page that shows these sources. Live feeds count only on a page built from nothing else (/disasters);
+ *  beside other data they are a side section and are left out. */
+export function ofSources(...sources: string[]) {
+  const settled = sources.filter((s) => !isLiveFeed(s));
+  return newest(...(settled.length ? settled : sources).map(changed));
+}
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 let full: boolean | undefined;

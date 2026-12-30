@@ -31,6 +31,13 @@ describe('sitemap lastmod', { timeout: 120_000 }, () => {
     expect(dates.get('/emissions')).toBe('2026-05-01');
   });
 
+  it('leaves a live feed out where it is a side section, and uses it on the pages built from it', async () => {
+    const before = await build('2027-01-01T10:00:00.000Z');
+    const dates = await build('2027-01-01T10:00:00.000Z', { gdacs: '2026-12-31T00:00:00.000Z' });
+    expect(dates.get('/disasters')).toBe('2026-12-31');
+    for (const path of ['/countries/china', '/compare/united-states-vs-china', '/', '/atlas', '/sources', '/climate']) expect(dates.get(path), path).toBe(before.get(path));
+  });
+
   it("dates the long reads by their file's last commit", async () => {
     const dates = await build('2027-01-01T10:00:00.000Z');
     for (const id of ['about', 'methodology', 'privacy']) {

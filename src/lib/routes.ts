@@ -130,6 +130,9 @@ const BLOC_FILES = ['src/data/blocs.csv'];
 const HISTORY_FILES = [...BLOC_FILES, 'src/data/bloc-history.csv'];
 const OVERLAP_FILES = [...BLOC_FILES, 'src/data/bloc-partners.csv'];
 
+/** The disasters pages are built from live feeds: a page that gathers several views (Atlas, a hub) leaves them out. */
+const liveBuilt = (r: Route) => r.key.startsWith('view:disasters:');
+
 /** The newest date among the routes already registered that pass the test. */
 const newestOf = (out: Route[], test: (r: Route) => boolean) => newest(...out.filter((r) => r.live && test(r)).map((r) => r.lastmod));
 
@@ -334,7 +337,7 @@ function build(): Route[] {
     tools.add('atlas');
     out.push({
       key: 'tool:atlas', kind: 'tool', lang, path: paths.atlas(), live: true, indexed: true,
-      aliases: [], id: 'atlas', image: paths.image('tools', 'atlas'), lastmod: newestOf(out, (r) => r.kind === 'view'),
+      aliases: [], id: 'atlas', image: paths.image('tools', 'atlas'), lastmod: newestOf(out, (r) => r.kind === 'view' && !liveBuilt(r)),
     });
   }
 
@@ -355,7 +358,7 @@ function build(): Route[] {
     const on = HUBS_BUILT.includes(hub.id) && hub.views.some((v) => out.some((r) => r.live && r.key.startsWith(`view:${v.id}:`)));
     out.push({
       key: `hub:${hub.id}`, kind: 'hub', lang, path: hub.path, live: on, indexed: on, aliases: [], id: hub.id,
-      ...(on ? { image: paths.image('hubs', hub.id), lastmod: newestOf(out, (r) => hub.views.some((v) => r.key.startsWith(`view:${v.id}:`))) } : {}),
+      ...(on ? { image: paths.image('hubs', hub.id), lastmod: newestOf(out, (r) => !liveBuilt(r) && hub.views.some((v) => r.key.startsWith(`view:${v.id}:`))) } : {}),
     });
     for (const v of hub.views) if (!families.has(v.id)) out.push({ key: `view:${v.id}`, kind: 'view', lang, path: v.path, live: false, indexed: false, aliases: [], id: v.id });
   }
