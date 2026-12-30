@@ -7,7 +7,7 @@
 //                    latest.json                the newest snapshot; the site build reads this
 //                    status.json                public summary per source, for the staleness check
 import { createHash } from 'node:crypto';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import type { Alerter } from './alert.ts';
@@ -103,6 +103,7 @@ export async function readRaw(stores: Stores, rec: Pick<FileRecord, 'key'>): Pro
  * source folder it writes ends up holding exactly the files listed: they are written to a fresh folder first, and
  * only once every file is there do the new folders replace the old ones, so a file an earlier snapshot left (an old
  * yearly release) never stays beside the new ones. Folders of sources not listed are left as they are.
+ * A file already there with the right SHA-256 is kept and not downloaded again (Cloudflare limits API requests).
  */
 export async function unpackSources(stores: Stores, files: Record<string, Record<string, Pick<FileRecord, 'key' | 'sha256'>>>, dir: string): Promise<number> {
   const fresh = (source: string) => join(dir, `.${source}.new`);
@@ -112,9 +113,12 @@ export async function unpackSources(stores: Stores, files: Record<string, Record
       rmSync(fresh(source), { recursive: true, force: true });
       mkdirSync(fresh(source), { recursive: true });
       for (const [name, rec] of Object.entries(byName)) {
-        const body = await readRaw(stores, rec);
+        const matches = (b: Uint8Array) => createHash('sha256').update(b).digest('hex') === rec.sha256;
+        const had = join(dir, source, name);
+        const local = existsSync(had) ? readFileSync(had) : null;
+        const body = local && matches(local) ? local : await readRaw(stores, rec);
         if (!body) throw new Error(`${rec.key} is missing from ${stores.raw.name}`);
-        if (createHash('sha256').update(body).digest('hex') !== rec.sha256) throw new Error(`${rec.key} does not match its checksum`);
+        if (body !== local && !matches(body)) throw new Error(`${rec.key} does not match its checksum`);
         writeFileSync(join(fresh(source), name), body);
         count++;
       }

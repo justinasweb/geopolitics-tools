@@ -46,6 +46,21 @@ describe('unpacking a snapshot', () => {
     expect(readdirSync(out)).toEqual(['ucdp']);
   });
 
+  it('keeps a file already there with the right checksum, and downloads one that differs', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'gt-pull-'));
+    const { stores, rec } = await stored('ucdp-26.1', 'new');
+    const asked: string[] = [];
+    const counted = { ...stores, raw: { name: 'gt-raw', get: (k: string) => (asked.push(k), stores.raw.get(k)), put: async () => {} } };
+    const files = { ucdp: { 'gedevents_26.1.json': rec } };
+    await unpackSources(counted, files, out);
+    await unpackSources(counted, files, out);
+    expect(asked).toHaveLength(1);
+    writeFileSync(join(out, 'ucdp', 'gedevents_26.1.json'), 'old');
+    await unpackSources(counted, files, out);
+    expect(asked).toHaveLength(2);
+    expect(readFileSync(join(out, 'ucdp', 'gedevents_26.1.json'), 'utf8')).toBe('new');
+  });
+
   it('pull.ts removes a file an earlier snapshot left in a source folder', async () => {
     const root = mkdtempSync(join(tmpdir(), 'gt-store-'));
     const stores = openStores(`dir:${root}`);
