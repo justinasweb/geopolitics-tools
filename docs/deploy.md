@@ -91,9 +91,9 @@ The workers.dev address and Previews keep every page, so CI can check them; they
 
 ## Data files are never indexed
 
-The map data (`/map/*.json`) and the CSVs (`/downloads/*.csv`) carry `X-Robots-Tag: noindex` after launch too, from
+The map data (`/map/*.json`), the basemap (`/geo/*.json`) and the CSVs (`/downloads/*.csv`) carry `X-Robots-Tag: noindex` after launch too, from
 their own blocks in `public/_headers`. They stay open in `robots.txt`: crawlers need the JSON to render the maps.
-`scripts/check-dist.mjs` fails the build if a block is missing or one of these files is in the sitemap.
+`scripts/check-dist.mjs` fails the build if one of the three blocks is missing or one of these files is in the sitemap.
 
 ## Only the production domain is ever indexable
 
