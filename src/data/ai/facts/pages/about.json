@@ -5,10 +5,12 @@
   "countries": [],
   "names": [
     "claude-sonnet-5-5",
+    "CC BY 4.0",
     "Public domain (US government work)",
+    "IMF permission by email: non-commercial reuse, with credit",
+    "Permission by email (derived figures, with credit)",
     "Commission default for raw data: CC0 1.0 (content: CC BY 4.0)",
     "Open Government Licence v3.0",
-    "CC BY 4.0",
     "CC BY 4.0 (the page links its data to the World Bank’s CC BY terms)",
     "CC BY 4.0, passing on its providers’ terms",
     "CC BY 4.0, with UNHCR’s supplemental terms",
@@ -21,7 +23,8 @@
     "UN terms: reproduction needs written permission",
     "UN Comtrade terms: a free, not-for-profit visualisation may show its figures; no bulk redistribution",
     "Public domain (US government work); EIA asks to be credited",
-    "CC BY-NC-SA 3.0 IGO"
+    "CC BY-NC-SA 3.0 IGO",
+    "PeeringDB acceptable use policy"
   ],
   "generated": "src/lib/ai/page-facts.ts",
   "facts": [
@@ -30,35 +33,35 @@
       "statement": "geopolitics.tools shows maps and figures from free official and research data on who depends on whom, for what.",
       "source": "geopolitics.tools code (README.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/README.md",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
     },
     {
       "id": "site-rules",
       "statement": "Every figure on the site shows its source and the date the site last refreshed it.",
       "source": "geopolitics.tools code (docs/page-engine.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/docs/page-engine.md",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
     },
     {
       "id": "site-free",
       "statement": "The site is free to use and has no accounts, no comments, no ads and no cookies.",
       "source": "geopolitics.tools code (docs/deploy.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/docs/deploy.md",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
     },
     {
       "id": "site-no-ranking",
       "statement": "A rank is a position on one measure, largest first; it is not a judgement.",
       "source": "geopolitics.tools code (docs/page-engine.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/docs/page-engine.md",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
     },
     {
       "id": "contact",
       "statement": "Corrections go to data@geopolitics.tools and are listed on the Sources page.",
       "source": "geopolitics.tools code (src/i18n/pages.en.ts)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/i18n/pages.en.ts",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
     },
     {
       "id": "owner-who",
@@ -66,13 +69,34 @@
       "owner": true,
       "source": "geopolitics.tools code (src/content/pages/about.md)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/content/pages/about.md",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
+    },
+    {
+      "id": "source-gdacs",
+      "statement": "GDACS disaster alerts is one of the site's sources, under CC BY 4.0.",
+      "source": "GDACS disaster alerts",
+      "link": "https://commission.europa.eu/legal-notice_en#copyright-notice",
+      "date": "2026-11-16"
     },
     {
       "id": "source-usgs-quakes",
       "statement": "USGS earthquakes is one of the site's sources, under Public domain (US government work).",
       "source": "USGS earthquakes",
       "link": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "date": "2026-11-10"
+    },
+    {
+      "id": "source-portwatch",
+      "statement": "IMF PortWatch is one of the site's sources, under IMF permission by email: non-commercial reuse, with credit.",
+      "source": "IMF PortWatch",
+      "link": "https://www.imf.org/en/about/copyright-and-terms",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "source-celestrak",
+      "statement": "CelesTrak SATCAT is one of the site's sources, under Permission by email (derived figures, with credit).",
+      "source": "CelesTrak SATCAT",
+      "link": "https://www.celestrak.org/usage-policy.php",
       "date": "2026-11-10"
     },
     {
@@ -121,8 +145,8 @@
       "id": "source-epoch",
       "statement": "Epoch AI is one of the site's sources, under CC BY 4.0.",
       "source": "Epoch AI",
-      "link": "https://epoch.ai/data/notable-ai-models",
-      "date": "2026-10-24"
+      "link": "https://epoch.ai/data/gpu-clusters",
+      "date": "2026-12-10"
     },
     {
       "id": "source-owid",
@@ -137,6 +161,13 @@
       "source": "UNHCR Refugee Data Finder",
       "link": "https://www.unhcr.org/terms-use-datasets",
       "date": "2026-10-24"
+    },
+    {
+      "id": "source-imf-weo",
+      "statement": "IMF World Economic Outlook is one of the site's sources, under IMF permission by email: non-commercial reuse, with credit.",
+      "source": "IMF World Economic Outlook",
+      "link": "https://www.imf.org/en/about/copyright-and-terms",
+      "date": "2026-11-28"
     },
     {
       "id": "source-cables",
@@ -268,15 +299,22 @@
       "id": "source-ipc",
       "statement": "IPC food insecurity analyses is one of the site's sources, under CC BY-NC-SA 3.0 IGO.",
       "source": "IPC food insecurity analyses",
-      "link": "https://docs.api.ipcinfo.org",
-      "date": "2026-10-26"
+      "link": "https://www.ipcinfo.org/fileadmin/user_upload/ipcinfo/docs/documents/API_TermsofUse-March2023.pdf",
+      "date": "2026-11-24"
+    },
+    {
+      "id": "source-peeringdb",
+      "statement": "PeeringDB is one of the site's sources, under PeeringDB acceptable use policy.",
+      "source": "PeeringDB",
+      "link": "https://tools.peeringdb.com/aup",
+      "date": "2026-11-11"
     },
     {
       "id": "sources-page",
       "statement": "The Sources page lists every source with its licence, how often it is checked and when it last changed.",
       "source": "geopolitics.tools code (src/templates/SourcesPage.astro)",
       "link": "https://github.com/justinasweb/geopolitics-tools/blob/main/src/templates/SourcesPage.astro",
-      "date": "2026-11-10"
+      "date": "2026-12-31"
     }
   ]
 }

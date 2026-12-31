@@ -181,7 +181,7 @@ build (`node pipeline/adapter-check.ts data/raw`), which takes seconds and spend
 
 Every fetcher takes its address from an environment variable when set (`WORLDBANK_BASE`, `GDACS_BASE`,
 `USGS_EQ_BASE`, `UNHCR_BASE`, `IODA_BASE`, `TIC_URL`, `OWID_URL`, `CELESTRAK_URL`, `CSL_URL`, `EU_FSF_URL`,
-`UK_SANCTIONS_URL`, `FAS_SERIES_URL`, `FAS_STATUS_URL`, `PINKSHEET_URL`, `OVERPASS_URL`, `FAOSTAT_BASE`, `IMF_DATAMAPPER_BASE`, `PORTWATCH_URL`, `ZENODO_BASE`), so it
+`UK_SANCTIONS_URL`, `FAS_SERIES_URL`, `FAS_STATUS_URL`, `PINKSHEET_URL`, `OVERPASS_URL`, `FAOSTAT_BASE`, `IMF_SDMX_BASE`, `PORTWATCH_BASE`, `ZENODO_BASE`), so it
 can be pointed at a stub.
 
 ## Importing a file
