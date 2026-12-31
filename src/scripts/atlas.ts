@@ -14,6 +14,7 @@ import {
   yearNote, yearOn, type AtlasContext, type AtlasLayerRef,
 } from './map/atlas-state';
 import { legendHtml, markSvg } from './map/legend';
+import { loadWanted } from './map/load';
 import { countryPanelHtml, missingAt, previousHtml, textAt, tooltipHtml, worldPanelHtml } from './map/panel';
 import { esc, fill } from './map/text';
 import { YEAR_TEXT } from '../i18n/en';
@@ -487,11 +488,14 @@ export function initAtlas(root: HTMLElement): void {
     failed.hidden = true;
     starting = (async () => {
       try {
-        const [engine, base, f] = await Promise.all([
+        // The reader can pick another layer while this waits: the map opens on the one picked last.
+        const shaded = () => loadWanted(() => ref().file, load);
+        const [engine, base] = await Promise.all([
           import('./map/engine'),
           fetch(root.dataset.basemap!).then((r) => { if (!r.ok) throw new Error(`basemap ${r.status}`); return r.json(); }),
-          load(ref().file),
+          shaded(),
         ]);
+        const f = await shaded();
         file = f;
         if (askedYear !== undefined) yearMsg = noteFor(askedYear);
         renderYear();
