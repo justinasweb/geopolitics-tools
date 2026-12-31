@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { type Env } from '../../worker/index';
-import { digestCron, handleUpdate, sameSecret, type TelegramEnv } from '../../worker/telegram';
+import { digestCron, handleUpdate, sameSecret, SENDING_MS, type TelegramEnv } from '../../worker/telegram';
 import { callbackData, digestAt, digestDue, editRef, parseCallback, parseEditRef } from '../../src/lib/review';
 import { telegramText } from '../../worker/correction';
 import { TELEGRAM_TEXT as T } from '../../src/i18n/telegram.en';
@@ -16,13 +16,21 @@ const env: TelegramEnv = {
 };
 type Call = { url: string; body: Record<string, unknown> };
 
-/** An in-memory stand-in for the SNAPSHOTS bucket. */
+/** An in-memory stand-in for the SNAPSHOTS bucket, with R2's conditional writes: a refused put returns null. */
 function memoryBucket() {
   const objects = new Map<string, string>();
+  const tags = new Map<string, string>();
+  let n = 0;
   const bucket = {
-    get: async (k: string) => (objects.has(k) ? { json: async () => JSON.parse(objects.get(k)!) } : null),
-    put: async (k: string, v: string) => { objects.set(k, v); },
-    delete: async (k: string) => { objects.delete(k); },
+    get: async (k: string) => (objects.has(k) ? { etag: tags.get(k), json: async () => JSON.parse(objects.get(k)!) } : null),
+    put: async (k: string, v: string, o?: { onlyIf?: { etagDoesNotMatch?: string; etagMatches?: string } }) => {
+      if (o?.onlyIf?.etagDoesNotMatch === '*' && objects.has(k)) return null;
+      if (o?.onlyIf?.etagMatches !== undefined && tags.get(k) !== o.onlyIf.etagMatches) return null;
+      objects.set(k, v);
+      tags.set(k, `e${++n}`);
+      return { etag: tags.get(k) };
+    },
+    delete: async (k: string) => { objects.delete(k); tags.delete(k); },
   } as unknown as NonNullable<TelegramEnv['SNAPSHOTS']>;
   return { bucket, objects };
 }
@@ -193,6 +201,44 @@ describe('the webhook', () => {
     const { bucket, objects } = memoryBucket();
     expect(await handleUpdate(tap('p|2026-45'), { ...env, SNAPSHOTS: bucket })).toMatchObject({ did: 'refused', why: 'channel 500' });
     expect(objects.size).toBe(0);
+    expect(calls.filter((c) => c.body.chat_id === '@geopoliticstools')).toHaveLength(1);
+  });
+
+  it('posts once when Post is tapped twice before the first has finished', async () => {
+    const calls = stubFetch();
+    const store = { ...env, SNAPSHOTS: memoryBucket().bucket };
+    const both = await Promise.all([handleUpdate(tap('p|2026-45'), store), handleUpdate(tap('p|2026-45'), store)]);
+    expect(both.map((o) => o.did).sort()).toEqual(['posted', 'refused']);
+    expect(calls.filter((c) => c.body.chat_id === '@geopoliticstools')).toHaveLength(1);
+    expect(calls.some((c) => c.body.text === T.posting)).toBe(true);
+  });
+
+  it('does not call a week posted when the send threw: Post can be tapped again, after a look at the channel', async () => {
+    const calls = stubFetch();
+    const { bucket, objects } = memoryBucket();
+    const ok = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/sendMessage')) throw new Error('network');
+      return ok(url, init);
+    }));
+    const store = { ...env, SNAPSHOTS: bucket };
+    expect(await handleUpdate(tap('p|2026-45'), store)).toMatchObject({ did: 'refused', why: 'no answer' });
+    expect(objects.size).toBe(0);
+    expect(calls.find((c) => method(c) === 'answerCallbackQuery')!.body).toMatchObject({ text: T.postUnknown });
+    vi.stubGlobal('fetch', ok);
+    expect(await handleUpdate(tap('p|2026-45'), store)).toMatchObject({ did: 'posted' });
+  });
+
+  it('takes over a “sending” record left by a send that never finished, but not a fresh one', async () => {
+    const calls = stubFetch();
+    const { bucket, objects } = memoryBucket();
+    const store = { ...env, SNAPSHOTS: bucket };
+    const sending = (at: number) => JSON.stringify({ week: '2026-45', state: 'sending', at: new Date(at).toISOString() });
+    await bucket.put('digest/posted/2026-45.json', sending(Date.now() - 30_000));
+    expect(await handleUpdate(tap('p|2026-45'), store)).toMatchObject({ did: 'refused', why: 'sending' });
+    await bucket.put('digest/posted/2026-45.json', sending(Date.now() - SENDING_MS - 1));
+    expect(await handleUpdate(tap('p|2026-45'), store)).toMatchObject({ did: 'posted' });
+    expect(JSON.parse(objects.get('digest/posted/2026-45.json')!)).toMatchObject({ state: 'posted' });
     expect(calls.filter((c) => c.body.chat_id === '@geopoliticstools')).toHaveLength(1);
   });
 

@@ -9,9 +9,10 @@
 // - It stores almost nothing. A decision on a draft starts a GitHub Actions run (ai-review.yml, with GH_DISPATCH_TOKEN) that
 //   records it in the repository with the text's id and the hash of the version the owner saw, both carried in the
 //   button itself; the normal deploy follows. The digest's Post button sends the message the owner saw, as it is,
-//   to the channel (TELEGRAM_CHANNEL_ID), and never while the site is on the holding page (HOLDING). Each week's post
-//   is recorded in the SNAPSHOTS bucket (digest/posted/<week>.json) before it is sent, so a second tap, or Telegram
-//   sending the same tap again, answers "already posted" instead of posting twice.
+//   to the channel (TELEGRAM_CHANNEL_ID), and never while the site is on the holding page (HOLDING). Each week has a
+//   record in the SNAPSHOTS bucket (digest/posted/<week>.json): "sending" while a tap's post is on its way (a lock
+//   that expires, written only if nothing else wrote first) and "posted" once the channel has it, so a second tap,
+//   or Telegram sending the same tap again, does not post twice.
 //
 // It also holds the weekly digest's clock: the hourly Cron Trigger calls digestCron, which starts the week workflow's
 // digest at the hour DIGEST_AT names (default Monday 08:00 UTC).
@@ -36,6 +37,24 @@ export interface TelegramEnv extends GitHubEnv {
 }
 
 const digestKey = (week: string) => `digest/posted/${week}.json`;
+/** A "sending" record older than this is left over from a send that never finished: the next tap takes it over. */
+export const SENDING_MS = 2 * 60_000;
+
+type Claim = { got: true } | { got: false; state: 'posted' | 'sending' };
+
+/** Takes the week's lock. R2 writes it only if no record exists, or the stale one is still the one just read. */
+async function claim(bucket: R2Bucket, week: string, now: number): Promise<Claim> {
+  const key = digestKey(week);
+  const record = JSON.stringify({ week, state: 'sending', at: new Date(now).toISOString() });
+  if (await bucket.put(key, record, { onlyIf: { etagDoesNotMatch: '*' } })) return { got: true };
+  const old = await bucket.get(key);
+  // Gone again: another tap's send has just failed and let go. This one waits for a fresh tap.
+  if (!old) return { got: false, state: 'sending' };
+  const was = await old.json<{ state?: string; at?: string }>();
+  if (was.state === 'posted') return { got: false, state: 'posted' };
+  if (now - Date.parse(was.at ?? '') < SENDING_MS) return { got: false, state: 'sending' };
+  return (await bucket.put(key, record, { onlyIf: { etagMatches: old.etag } })) ? { got: true } : { got: false, state: 'sending' };
+}
 
 /** What one update led to, for the log and the tests. */
 export type Outcome =
@@ -161,32 +180,46 @@ async function onDigest(c: { action: 'p' | 'x'; week: string }, q: CallbackQuery
     await answer(T.stale);
     return { did: 'refused', week: c.week, why: 'no text' };
   }
-  // The week is claimed before the post goes out and the claim is removed if the channel refuses it, so a repeat
-  // never posts again and a failed post can be tried again.
   const bucket = env.SNAPSHOTS;
   const key = digestKey(c.week);
+  let lock: Claim;
   try {
     if (!bucket) throw new Error('no SNAPSHOTS binding');
-    if (await bucket.get(key)) {
-      await answer(T.alreadyPosted);
-      await clearButtons();
-      return { did: 'refused', week: c.week, why: 'already posted' };
-    }
-    await bucket.put(key, JSON.stringify({ week: c.week, state: 'posting', at: new Date().toISOString() }));
+    lock = await claim(bucket, c.week, Date.now());
   } catch {
     await answer(T.postNoRecord, true);
     return { did: 'refused', week: c.week, why: 'no record' };
   }
-  const res = await tg(env, 'sendMessage', {
-    chat_id: env.TELEGRAM_CHANNEL_ID, text: msg.text, ...(msg.entities ? { entities: msg.entities } : {}),
-    link_preview_options: { is_disabled: false },
-  });
+  if (!lock.got) {
+    if (lock.state === 'sending') {
+      await answer(T.posting);
+      return { did: 'refused', week: c.week, why: 'sending' };
+    }
+    await answer(T.alreadyPosted);
+    await clearButtons();
+    return { did: 'refused', week: c.week, why: 'already posted' };
+  }
+  // Until the channel has said yes, any way out lets go of the lock, so Post can be tapped again.
+  const release = () => bucket!.delete(key).catch(() => {});
+  let res: Response;
+  try {
+    res = await tg(env, 'sendMessage', {
+      chat_id: env.TELEGRAM_CHANNEL_ID, text: msg.text, ...(msg.entities ? { entities: msg.entities } : {}),
+      link_preview_options: { is_disabled: false },
+    });
+  } catch {
+    // No answer: the post may or may not have arrived, so the owner looks before tapping again.
+    await release();
+    await answer(T.postUnknown, true);
+    return { did: 'refused', week: c.week, why: 'no answer' };
+  }
   if (!res.ok) {
-    await bucket.delete(key).catch(() => {});
+    await release();
     await answer(T.postFailed(res.status), true);
     return { did: 'refused', week: c.week, why: `channel ${res.status}` };
   }
-  await bucket.put(key, JSON.stringify({ week: c.week, state: 'posted', at: new Date().toISOString() })).catch(() => {});
+  const posted = JSON.stringify({ week: c.week, state: 'posted', at: new Date().toISOString() });
+  for (let i = 0; i < 3; i++) if (await bucket!.put(key, posted).then(() => true, () => false)) break;
   await answer(T.posted);
   await clearButtons();
   return { did: 'posted', week: c.week };
