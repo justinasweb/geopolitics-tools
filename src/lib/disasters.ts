@@ -29,7 +29,8 @@ export const GREEN_DAYS = 30;
 
 /** The last day the alerts cover: the day GDACS was last fetched. */
 export const lastDay = () => (refreshed('gdacs') ?? data().snapshot.created).slice(0, 10);
-export const firstDay = (to: string, days: number) => new Date(Date.parse(to) - days * 864e5).toISOString().slice(0, 10);
+/** The first of the `days` dates ending on `to`, both counted: the 30 days to 31 Dec start on 2 Dec. */
+export const firstDay = (to: string, days: number) => new Date(Date.parse(to) - (days - 1) * 864e5).toISOString().slice(0, 10);
 
 /** An event counts in a period if it lasted into it. */
 const inPeriod = (h: Hazard, from: string, to: string) => h.to >= from && h.from <= to;
