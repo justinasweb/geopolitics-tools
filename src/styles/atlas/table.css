@@ -14,7 +14,7 @@
    The compact table keeps its own (6px 8px). */
 .gt-table:not(.gt-table--compact) thead th { padding: 10px 12px; }
 .gt-table:not(.gt-table--compact) thead th:has(> .gt-th, > button) { padding: 0; }
-.gt-table th button:hover, .gt-table th button.is-hover { color: var(--ink); }
+.gt-table th button:hover { color: var(--ink); }
 .gt-table th button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .gt-table th[aria-sort="ascending"], .gt-table th[aria-sort="descending"] { color: var(--ink); }
 .gt-sort { width: 10px; height: 12px; flex: none; }
@@ -23,7 +23,7 @@ th[aria-sort="ascending"] .gt-sort .up, th[aria-sort="descending"] .gt-sort .dow
 .gt-table td { padding: 9px 12px; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
 .gt-table td.n, .gt-table th.n { text-align: right; }
 .gt-table td.n { white-space: nowrap; }
-.gt-table tbody tr:hover td, .gt-table tbody tr.is-hover td { background: var(--brand-soft); }
+.gt-table tbody tr:hover td { background: var(--brand-soft); }
 .gt-table tfoot td { font-weight: 600; border-bottom: 0; border-top: 1px solid var(--ink); }
 .gt-yr { display: inline-block; margin-left: 6px; font: 600 11px/1 var(--sans); color: var(--ink-muted); vertical-align: 1px; border-bottom: 1px dotted currentColor; }
 .gt-na { color: var(--ink-muted); font-style: italic; }

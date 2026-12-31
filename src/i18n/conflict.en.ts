@@ -83,7 +83,6 @@ export const CONFLICT_TEXT = {
   byMonthCaption: 'Deaths in organised violence each month, by kind, UCDP best estimates. Preliminary months come from UCDP’s monthly Candidate release and may be revised.',
   monthCol: 'Month',
   totalCol: 'Total',
-  related: 'Related',
   /** A country page's row for the measure, which counts calendar years, and its link to the map by month. */
   annualRow: (year: number | string) => `Deaths in organised violence, ${year}`,
   byMonthLink: 'By month on the conflict map',
@@ -104,7 +103,6 @@ export const CONFLICT_TEXT = {
   xxxNote: 'UCDP uses XXX codes where it could not reliably identify an actor.',
   candidateNote: (from: string) => `Months from ${from} come from UCDP’s monthly Candidate release, which is checked less fully and may be revised; they are marked Preliminary.`,
   description: (month: string) => `Deaths in organised violence by country and month, to ${month}: state-based and non-state conflict and one-sided violence, on a map. Source: UCDP.`,
-  source: 'UCDP Georeferenced Event Dataset',
   /** The source by release: "UCDP GED 26.1; UCDP Candidate 26.0.10 (preliminary)". */
   sourceOf: (r: { yearly?: string; candidate?: string } | null) => (r?.yearly || r?.candidate
     ? [r.yearly && `UCDP GED ${r.yearly}`, r.candidate && `UCDP Candidate ${r.candidate} (preliminary)`].filter(Boolean).join('; ')

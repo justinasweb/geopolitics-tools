@@ -4,7 +4,7 @@
 import { getJson } from '../lib/http.ts';
 import { type Source, DAY, check, guardShrink, json } from '../lib/source.ts';
 
-/** Indicators the registry draws on. Growth, inflation and unemployment are here too, as the fallback while IMF fetching waits for permission. */
+/** Indicators the registry draws on. Growth, inflation and unemployment come from here; the IMF's WEO (imf-weo.ts) gives debt, deficit and the current account. */
 export const INDICATORS: Record<string, string> = {
   'NY.GDP.MKTP.CD': 'GDP, current US$',
   'NY.GDP.MKTP.KD.ZG': 'GDP growth, annual %',

@@ -19,6 +19,6 @@
 @container (max-width: 479px) { .gt-source__sep { display: none; } }
 .gt-cite { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--rule-strong); background: transparent; color: var(--brand); font: 600 13px/1 var(--sans); cursor: pointer; border-radius: 2px; }
 .gt-cite .gt-ico { width: 14px; height: 14px; }
-.gt-cite:hover, .gt-cite.is-hover { background: var(--brand-soft); border-color: var(--brand); }
+.gt-cite:hover { background: var(--brand-soft); border-color: var(--brand); }
 .gt-cite[data-state="copied"] { color: var(--ink); border-color: var(--ink); }
 .gt-cite:disabled { color: var(--ink-disabled); border-color: var(--ink-disabled); cursor: not-allowed; background: transparent; }

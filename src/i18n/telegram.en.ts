@@ -29,8 +29,9 @@ export const TELEGRAM_TEXT = {
   posted: 'Posted to the channel.',
   alreadyPosted: 'This week’s digest is already posted to the channel.',
   postNoRecord: 'The Worker cannot record the post (SNAPSHOTS bucket), so nothing was posted, to avoid posting it twice.',
+  posting: 'This week’s digest is being posted now. Give it a minute.',
+  postUnknown: 'No answer from Telegram, so it may or may not have been posted. Check the channel before tapping Post again.',
   notPosted: 'Not posted.',
-  postHolding: 'The site is still on the holding page, so nothing is posted to the channel.',
   postNoChannel: 'TELEGRAM_CHANNEL_ID is not set on the Worker, so nothing was posted.',
   postFailed: (status: number | string) => `Telegram did not accept the post (${status}). Nothing was posted.`,
   stale: 'This button is from an older message and does nothing now.',
@@ -63,5 +64,4 @@ export const TELEGRAM_TEXT = {
   digestUnchecked: (url: string, why: string, run: string | null) => (run
     ? `Note: ${url} could not be checked (${why}), but the production deploy with this week succeeded (${run}). The digest follows.`
     : `Note: ${url} could not be checked (${why}), nor could the production deploy. Open the link before you tap Post.`),
-  digestHolding: 'No digest: the site is still on the holding page (SITE_HOLDING).',
 };

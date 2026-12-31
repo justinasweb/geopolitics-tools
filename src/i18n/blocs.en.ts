@@ -69,7 +69,6 @@ export const BLOCS_TEXT = {
   allTitle: 'Blocs and alliances',
   allSub: 'how many each country belongs to',
   sub: (id: string, n: number) => membersText(id, n),
-  title: (bloc: string) => bloc,
   // The answer under the title.
   /** `have`: what the shares cover when some members have no figure ("20 of 21 member economies have figures"). */
   lede: (id: string, bloc: string, n: number, pop: string | null, gdp: string | null, year: number | null, have?: string) => (NON_COUNTRY_MEMBERS[id]
@@ -96,7 +95,6 @@ export const BLOCS_TEXT = {
   membership: 'Membership',
   groupings: 'Groupings',
   ranking: 'Most groupings',
-  weightPop: (share: string) => `${share} of the members’ people`,
   weightPopLabel: 'Share of members’ people',
   allBlocLine: (id: string, bloc: string, n: number) => (NON_COUNTRY_MEMBERS[id] ? `${bloc} members: ${membersText(id, n)}.` : `${countSentence(id, bloc, n)}.`),
   overlapLine: (otherId: string, other: string, k: number, n: number, bloc: string) => {
@@ -114,8 +112,6 @@ export const BLOCS_TEXT = {
   /** A share some members have no figure for (APEC: Taiwan, Chinese Taipei, is not in the World Bank's figures). */
   have: (id: string, k: number, n: number) => `${k} of ${n} ${NON_COUNTRY_MEMBERS[id] ? 'member countries' : ECONOMIES.has(id) ? 'member economies' : 'members'} ${k === 1 ? 'has a figure' : 'have figures'}`,
   overlapsLabel: 'Members shared with other groupings',
-  sharedNote: (names: string[]) => list(names),
-  shareRow: (year: number) => `${year}`,
   otherBlocs: 'Its other groupings',
   itsBlocs: 'Its groupings',
   weightLabel: 'Its share of the grouping',
@@ -139,7 +135,6 @@ export const BLOCS_TEXT = {
   which: 'Which',
   population: 'Population',
   gdp: 'GDP',
-  shareOfBloc: 'Share of the grouping',
   ofWorld: 'Share of the world',
   related: 'Related',
   others: 'Other groupings',
@@ -265,7 +260,6 @@ export const HISTORY_TEXT = {
   since: (span: string) => `Member ${span}`,
   membership: 'Membership',
   spans: 'Membership years',
-  members: 'Members',
   joined: 'Joined',
   /** A member the grouping lists that has not confirmed it, where the history would say it joined. */
   listedFrom: (bloc: string, year: number) => `listed by ${bloc} as a member from ${year}; not confirmed`,
@@ -291,6 +285,5 @@ export const HISTORY_TEXT = {
   imageSource: (year: number) => `The groupings’ own member lists and histories, as of ${year}`,
   blocLine: (other: string, k: number, n: number, bloc: string, y: number) => (k ? `${k} of ${todaysMembers(other, { count: n })} were in ${bloc} in ${y}.` : `None of ${todaysMembers(other)} were in ${bloc} in ${y}.`),
   today: 'Members today',
-  history: 'Membership history',
   others: 'Other membership histories',
 };

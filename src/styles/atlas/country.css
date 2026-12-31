@@ -32,10 +32,7 @@
 .gt-cploc__go { margin: 0; }
 .gt-cploc__go a { font: 600 15px/22px var(--sans); color: var(--brand); }
 .gt-cploc .gt-world__svg { height: 100%; }
-.gt-cploc .gt-world__c.is-muted { opacity: 1; }
 .gt-world__ring { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
-.gt-cploc .gt-world__term text { font-size: 9px; }
-.gt-cploc .gt-world__term rect { stroke-width: 1; }
 .gt-cpkf { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 24px; }
 .gt-cpkf__i { display: grid; gap: 4px; align-content: start; border-top: 2px solid var(--ink); padding: 14px 0 4px; }
 .gt-cpkf__label { font: 600 14px/20px var(--sans); color: var(--ink); }
@@ -67,7 +64,6 @@
 .gt-cpsub { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .gt-cpsub .gt-h3 { margin: 0; }
 .gt-cpstats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px 24px; }
-.gt-cpstats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gt-cpstat { display: grid; gap: 2px; align-content: start; border-top: 1px solid var(--rule-strong); padding-top: 10px; }
 .gt-cpstat__l { font: 600 14px/20px var(--sans); color: var(--ink); }
 .gt-cpstat__l:empty { display: none; }
@@ -75,7 +71,6 @@
 .gt-cpstat__n--word { font-size: 22px; line-height: 28px; }
 .gt-cpstat__n small { font: 400 14px/20px var(--sans); color: var(--ink-muted); margin-left: 4px; }
 .gt-cpstat .gt-caption { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
-.gt-cptrade { margin: 0; font: 400 16px/26px var(--sans); color: var(--ink); }
 /* dependence tags: glyph + words, colour is a second cue */
 .gt-deptag { --dc: var(--ink-muted); display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 6px; font: 600 13px/18px var(--sans); white-space: nowrap; color: var(--ink); border: 1px solid var(--dc); background: var(--paper-raised); }
 .gt-deptag svg { width: 16px; height: 12px; flex: none; color: var(--dc); }
@@ -83,10 +78,8 @@
 .gt-deptag--some { --dc: var(--div-2); border-style: dashed; }
 .gt-deptag--exp { --dc: var(--div-6); background: color-mix(in srgb, var(--div-5) 24%, var(--paper-raised)); }
 .gt-depkey { gap: 8px 12px; }
-.gt-cphead__ai { margin: 4px 0 0; }
 .gt-depna { color: var(--ink-muted); font: 600 14px/20px var(--sans); }
 .gt-deps .gt-table td, .gt-deps .gt-table tbody th { vertical-align: top; padding: 11px 12px; }
-.gt-deps__wi a { font: 600 14px/20px var(--sans); color: var(--brand); }
 .gt-deplist { list-style: none; margin: 0; padding: 0; display: grid; }
 .gt-deplist li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .gt-deplist li:first-child { border-top: 1px solid var(--ink); }
@@ -100,12 +93,7 @@
 .gt-cpsub .gt-legend__extra, .gt-cpsec__vis > .gt-legend__extra { font: 400 14px/20px var(--sans); color: var(--ink-muted); }
 .gt-bars__rest { display: block; height: 100%; background: var(--paper-sunk); box-shadow: inset 0 0 0 1px var(--rule); }
 .gt-cpbars .gt-bars__name a { color: var(--ink); }
-.gt-bars__fill--prev { background: var(--seq-3) !important; }
-/* reserves bar */
-.gt-resbar { display: flex; height: 32px; border: 1px solid var(--ink); }
-.gt-resbar__fx { background: var(--seq-5); color: var(--paper-raised); font: 400 13px/30px var(--sans); padding: 0 10px; white-space: nowrap; overflow: hidden; }
-.gt-resbar__gold, .gt-sw--gold { background: repeating-linear-gradient(45deg, var(--accent) 0 3px, var(--paper-raised) 3px 5px); }
-.gt-resbar__gold { border-left: 2px solid var(--paper-raised); }
+.gt-sw--gold { background: repeating-linear-gradient(45deg, var(--accent) 0 3px, var(--paper-raised) 3px 5px); }
 /* line charts */
 .gt-lc { width: 100%; height: auto; display: block; font: 400 12px var(--sans); fill: var(--ink-muted); font-variant-numeric: tabular-nums; overflow: visible; }
 .gt-lc__grid { stroke: var(--rule); }
@@ -114,13 +102,11 @@
 .gt-lc__line--proj, .gt-lc__line--dash { stroke-dasharray: 6 4; }
 /* A break in a line (figures either side do not compare): an upright mark in the line's colour. */
 .gt-lc__break { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.gt-lc--brand { stroke: var(--brand); }
 .gt-lc__band { fill: var(--seq-1); }
 .gt-lc__bandkey { background: var(--seq-1); box-shadow: inset 0 0 0 1px var(--seq-2); }
 .gt-lc__split { stroke: var(--rule-strong); stroke-dasharray: 2 3; }
 .gt-lc__note { font: 600 12px var(--sans); fill: var(--ink-muted); }
 .gt-lc__lab { font: 600 13px var(--sans); }
-.gt-lc__mk { stroke: var(--paper); stroke-width: 1.5; }
 /* LineChart: an SVG without a viewBox inside padding that holds the value ticks (left) and end labels (right),
    so its text keeps these sizes at any width. Narrow columns get fewer year labels and shorter end labels. */
 .gt-lcw { container-type: inline-size; min-width: 0; }
@@ -137,12 +123,8 @@
 .gt-cc--first { --cc: var(--cmp-first); }
 .gt-cc--second { --cc: var(--cmp-second); }
 .gt-lc__line.gt-cc--first, .gt-lc__line.gt-cc--second { stroke: var(--cc); }
-.gt-lc__mk.gt-cc--first, .gt-lc__mk.gt-cc--second, .gt-lc__lab.gt-cc--first, .gt-lc__lab.gt-cc--second { fill: var(--cc); }
+.gt-lc__lab.gt-cc--first, .gt-lc__lab.gt-cc--second { fill: var(--cc); }
 .gt-lc__lab { fill: var(--ink); }
-.gt-tb__us { fill: var(--cat-1); }
-.gt-tb__cn { stroke: var(--cat-6); stroke-width: 1; }
-.gt-tb__bg { fill: color-mix(in srgb, var(--cat-6) 45%, var(--paper-raised)); }
-.gt-tb__st { fill: var(--cat-6); }
 .gt-sw--us { background: var(--cat-1); }
 .gt-sw--cn { background: repeating-linear-gradient(45deg, var(--cat-6) 0 3px, var(--paper-raised) 3px 4.5px); box-shadow: inset 0 0 0 1px var(--cat-6); }
 .gt-cchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--rule-strong); background: var(--paper-raised); font: 400 14px/20px var(--sans); color: var(--ink); white-space: nowrap; }
@@ -153,8 +135,6 @@
 .gt-ckey { display: flex; flex-wrap: wrap; gap: 8px; }
 .gt-cmphead { display: grid; gap: 14px; }
 .gt-cmphead .gt-lede { margin: 0; max-width: 760px; }
-.gt-cmphead__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.gt-cmphead__pick[hidden] { display: none; }
 .gt-ckey[hidden] { display: none; }
 /* the Compare pickers: two country boxes and a button, or one box beside a country's own page */
 .gt-cmppick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 0; }
@@ -185,12 +165,6 @@
 .gt-cc--second .gt-pairs__f { background: repeating-linear-gradient(45deg, var(--cmp-second) 0 3px, color-mix(in srgb, var(--cmp-second) 55%, var(--paper-raised)) 3px 4.5px); }
 .gt-pairs__note { margin: 12px 0 0; max-width: 760px; }
 .gt-pairs__v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.gt-blocs td, .gt-blocs tbody th { padding: 10px 12px; }
-.gt-blocs .gt-cchip { border: 0; background: none; padding: 0; }
-.gt-mem { display: inline-flex; gap: 6px; align-items: center; font: 600 14px/20px var(--sans); color: var(--ink); }
-.gt-mem svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
-.gt-blocs .gt-na { font: 400 14px/20px var(--sans); color: var(--ink-muted); }
-.gt-shared { display: inline-flex; margin-left: 8px; padding: 1px 6px; border: 1px dashed var(--ink); font: 600 11px/16px var(--sans); letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; }
 .gt-cmprows { list-style: none; margin: 0; padding: 0; display: grid; }
 .gt-cmprows > li { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 .gt-cmprows > li:first-child { border-top: 1px solid var(--ink); }
@@ -200,21 +174,12 @@
 .gt-cmprows .gt-cchip { border: 0; padding: 0; background: none; }
 .gt-cmprows__n { flex: 1; }
 .gt-cmprows__v { font: 600 18px/24px var(--sans); font-variant-numeric: tabular-nums; }
-.gt-cmpswitch { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--paper); border-block: 1px solid var(--rule); padding: 8px 16px; margin: 0 -16px; }
-.gt-cmpswitch__c { display: flex; flex-wrap: wrap; gap: 6px; }
-/* profile blocks and map grid */
+/* profile blocks */
 .gt-cpblocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
 .gt-cpblock { display: grid; gap: 10px; align-content: start; border: 1px solid var(--rule); background: var(--paper-raised); padding: 16px; }
 .gt-cpblock .gt-h3 { margin: 0; }
 .gt-cpblock .gt-cpstat { border: 0; padding: 0; }
-.gt-mapgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.gt-mapgrid a { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--rule-strong); background: var(--paper-raised); text-decoration: none; color: var(--ink); height: 100%; box-sizing: border-box; }
-.gt-mapgrid a:hover { border-color: var(--ink); background: var(--paper-sunk); }
-.gt-mapgrid__hub { font: 600 11px/16px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
-.gt-mapgrid__t { font: 600 16px/22px var(--sans); }
-.gt-mapgrid__go { font: 400 13px/18px var(--sans); color: var(--brand); }
 /* thin profile */
-.gt-cpthin { display: grid; gap: 40px; }
 .gt-cpfew { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 14px; padding: 20px; border: 1px solid var(--rule-strong); background: var(--note-bg); }
 .gt-cpfew__icon svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.6; }
 .gt-cpfew__body { display: grid; gap: 12px; }
@@ -270,7 +235,7 @@
   .gt-jumpbar__b .gt-ico { margin-left: auto; }
   .gt-cpmain { gap: 36px; }
   .gt-cpsec__find { font-size: 17px; line-height: 26px; }
-  .gt-cpstats, .gt-cpstats--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gt-cpstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gt-cpstat__n { font-size: 26px; line-height: 32px; }
   .gt-cpsources__list { columns: 1; }
   .gt-cpfew { grid-template-columns: minmax(0, 1fr); padding: 16px; }
@@ -278,24 +243,18 @@
   .gt-pairs > li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .gt-pairs ul li { grid-template-columns: 104px minmax(0, 1fr) 64px; }
   .gt-cmp2 { gap: 36px; }
-  .gt-blocs .gt-mem { font-size: 0; gap: 0; } .gt-blocs .gt-mem svg { width: 14px; height: 14px; }
-  .gt-blocs .gt-na { font-size: 0; } .gt-blocs .gt-na::before { content: "–"; font-size: 15px; }
-  .gt-shared { display: block; width: max-content; margin: 4px 0 0; }
-  .gt-cpblocks, .gt-mapgrid { grid-template-columns: minmax(0, 1fr); }
-  .gt-mapgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .gt-mapgrid a { padding: 10px; }
+  .gt-cpblocks { grid-template-columns: minmax(0, 1fr); }
   .gt-cmphead .gt-share { display: none; }
 }
 
 
 /* Added in the build (not in the design bundle): the phone versions of the dependencies table and Compare's key
    figures are separate markup, so each is shown at its own width. */
-.gt-deplist, .gt-deplist__cap, .gt-cmprows, .gt-cmpswitch { display: none; }
+.gt-deplist, .gt-deplist__cap, .gt-cmprows { display: none; }
 @container page (max-width: 759px) {
   .gt-deps, .gt-cmptblwrap { display: none; }
   .gt-deplist, .gt-cmprows { display: grid; }
   .gt-deplist__cap { display: block; margin: 0 0 8px; }
-  .gt-cmpswitch { display: flex; }
 }
 .gt-jumpbar details > summary { list-style: none; cursor: pointer; }
 .gt-jumpbar details > summary::-webkit-details-marker { display: none; }

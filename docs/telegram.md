@@ -8,13 +8,13 @@ The site's Telegram bot already sends data alerts and correction reports to the 
    from that week's figures, checked, and sent for review.
 3. **Weekly digest.** On a fixed day (Monday 08:00 UTC unless changed), the owner gets the post for the public channel:
    a link to the week's archive page and the approved summary, or, when the week has none, the page's "What changed" rows. It goes to the channel only
-   when the owner taps **Post**, and never while the site is on the holding page.
+   when the owner taps **Post**.
 
 ## How it fits together
 
 ```
 data run (data.yml) ── freezes a closed week ──▶ week.yml "summary"
-                                                   facts → draft → check → commit draft → Telegram: Approve / Edit / Skip
+                                                   facts → draft → check → commit and push → Telegram: Approve / Edit / Skip
 owner taps a button ──▶ Telegram ──▶ Worker POST /api/telegram ──▶ ai-review.yml
                                                    records the decision → commits → starts the deploy (ci.yml)
 Worker hourly cron, at DIGEST_AT ──▶ week.yml "digest" ──▶ Telegram: the post, with Post / Don't post
@@ -38,7 +38,7 @@ owner taps Post ──▶ Worker ──▶ the same message, as it is, to the ch
 | **Approve** | `ai-review.yml` runs `npm run ai:review -- approve <id> --text-hash <h>`: the same step as `npm run ai:approve` (the text must still match its facts and pass the check), with `approvedVia: telegram`. Then the site redeploys and the bot says it is done. |
 | **Edit** | The bot asks for the corrected text. Reply to that message with the whole text. The run checks it with the same number and fact checker as a draft; if it passes, it replaces the draft and comes back to you with the buttons again, so it is published only once you tap Approve. If it fails, the bot lists what failed and nothing changes. Only a reply to the bot's Edit message counts: it opens with the fixed line "✏️ Corrected text wanted" and ends with the text's id and version (`ref <id> <hash>`). A reply to anything else, a correction report included, gets the help text. A reader's line in a correction report that starts with "ref " gets a › in front. |
 | **Skip** | Records `skipped` on the text: it is not published and not sent again. For a week's summary this means the week has no summary, and its page shows the cards only. A later redraft (new facts) can still be approved. |
-| **Post** / **Don't post** | Under the digest only. Post sends that message, word for word, to the channel, once per week: the week is recorded in the SNAPSHOTS bucket (`digest/posted/<week>.json`) before it is sent, so a second tap, or Telegram sending the tap again, answers "already posted". If the channel refuses the post the record is removed and Post can be tried again; without the bucket nothing is posted. |
+| **Post** / **Don't post** | Under the digest only. Post sends that message, word for word, to the channel, once per week, recorded in the SNAPSHOTS bucket (`digest/posted/<week>.json`): "sending" while the post is on its way, a lock only one tap can take and which expires after 2 minutes, then "posted" once the channel accepts it, so a second tap, or Telegram sending the tap again, does not post twice. If the channel refuses the post, or does not answer, the lock is removed and Post can be tried again (with no answer, check the channel first); without the bucket nothing is posted. |
 
 Drafts are sent for review:
 
@@ -61,7 +61,7 @@ Long pages (About, Methodology, Privacy) and hub intros are still approved in th
    run the workflow again.
 3. Drafts with the prompt's "Task: week" section, checks every number, date and country, and holds the draft to 100
    to 150 words. A draft that fails is sent back once; failing twice drops it, and the bot says so.
-4. Saves the draft, commits it with its facts, and sends it for review.
+4. Saves the draft. The workflow commits it with its facts, pushes (retrying), and only then sends it for review.
 5. Starts the production deploy, so the week's archive page is live (production rebuilds only on a deploy).
 
 On Approve, the summary shows at the top of `/this-week` and on that week's archive page ("The week in brief"),
@@ -93,10 +93,6 @@ skipped because an earlier job failed (the tests, say) counts as a failed deploy
 one, or one it cannot find, sends the digest with a note that the page was not checked (the owner reviews it before
 tapping Post). From 23 Nov 2026, after week 47's digest stopped on such a 403.
 
-**Holding page.** Nothing is posted while the site is on the holding page, checked three times: the Worker does not
-start the digest while `HOLDING` is `true`, `week.yml` skips it while `SITE_HOLDING` is not `false`, and the Post
-button refuses while `HOLDING` is `true`.
-
 ## Settings
 
 | Where | Name | What |
@@ -107,11 +103,10 @@ button refuses while `HOLDING` is `true`.
 | Repository secret | `TELEGRAM_CHANNEL_ID` | **New.** The public channel for the digest: its `@name`, or its numeric id (`-100…`) |
 | Repository secret | `ANTHROPIC_API_KEY` | Already set for drafting; `week.yml` uses it for the summaries |
 | Repository variable | `DIGEST_AT` | Optional. The digest's day and hour in UTC, such as `mon 08` (the default) or `tue 06`. Takes effect on the next production deploy |
-| Repository variable | `SITE_HOLDING` | Already there. While it is not `false`, nothing is posted to the channel |
 
 The production deploy (`ci.yml`) copies `GH_DISPATCH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`,
-`TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_CHANNEL_ID` into the Worker's secrets, and passes `DIGEST_AT` and `HOLDING` as
-variables. Previews get none of them, so the webhook answers 503 there.
+`TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_CHANNEL_ID` into the Worker's secrets, and passes `DIGEST_AT` as a
+variable. Previews get none of them, so the webhook answers 503 there.
 
 ## The owner's steps
 
@@ -135,8 +130,7 @@ variables. Previews get none of them, so the webhook answers 503 there.
      -d drop_pending_updates=true
    ```
 
-   Telegram answers `{"ok":true,"result":true,"description":"Webhook was set"}`. The domain works for `/api/` while
-   the site is on the holding page. To check it later:
+   Telegram answers `{"ok":true,"result":true,"description":"Webhook was set"}`. To check it later:
 
    ```bash
    curl -sS "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo"

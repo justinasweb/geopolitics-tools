@@ -207,7 +207,6 @@ export interface SanctionsCard extends Base {
 }
 export type Card = DatasetsCard | AiCard | SpaceCard | ShippingCard | DisasterCard | ConflictCard | PricesCard | FoodCard | OutageCard | SanctionsCard;
 
-export type FeedKind = 'disaster' | 'quake' | 'shipping' | 'conflict' | 'outage' | 'food' | 'sanctions' | 'prices';
 export type FeedItem =
   | { kind: 'disaster'; date: string; time?: string; level: 'red' | 'orange'; type: HazardKind; places: string[] }
   | { kind: 'outage'; date: string; time?: string; place: string; hours: number }

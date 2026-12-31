@@ -9,6 +9,6 @@
 .gt-share svg.fill { fill: currentColor; stroke: none; }
 .gt-share .gt-share__icon { width: 40px; padding: 0; justify-content: center; }
 .gt-share .gt-share__icon svg { width: 17px; height: 17px; }
-.gt-share button:hover, .gt-share a:hover, .gt-share .is-hover { border-color: var(--ink); background: var(--paper-sunk); }
+.gt-share button:hover, .gt-share a:hover { border-color: var(--ink); background: var(--paper-sunk); }
 .gt-share button[data-state="copied"] { border-color: var(--ink); }
 .gt-share button:disabled { color: var(--ink-disabled); border-color: var(--ink-disabled); background: transparent; cursor: not-allowed; }

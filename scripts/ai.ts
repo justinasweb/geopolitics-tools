@@ -113,20 +113,22 @@ function cmdStatus(args: string[]) {
 }
 
 /** Checks one stored text against its current facts; returns lines to show, empty when it passes. */
-function checkStored(id: string, read: CheckReaders): { lines: string[]; checked: boolean; drift: boolean } {
+function checkStored(id: string, read: CheckReaders): { lines: string[]; checked: boolean; drift: boolean; skipped?: boolean } {
   const t = read.text(id);
   if (!t || !t.text.trim()) return { lines: [], checked: false, drift: false };
   if (t.author === 'owner') return { lines: [], checked: false, drift: false };
   // Drafts made before the pipeline carry no facts hash; they are checked once they are approved or redrafted.
   if (!t.factsHash && !t.approved) return { lines: [], checked: false, drift: false };
   const f = read.now(id);
-  if (!f) return { lines: fromData(id) ? [] : [`${id}: no facts file`], checked: false, drift: false };
+  // A draft the owner skipped is never published, so whatever is wrong with it only warns.
+  const skipped = Boolean(t.skipped) && !t.approved && !isLong(id);
+  if (!f) return { lines: fromData(id) ? [] : [`${id}: no facts file`], checked: false, drift: false, skipped };
   const out: string[] = [];
   if (t.factsHash !== currentHash(t, f)) out.push(`${id}: ${t.usedFacts ? `facts it uses (${t.usedFacts.length})` : 'its facts'} changed since it was drafted (stored ${t.factsHash ?? 'none'}, now ${currentHash(t, f)}): redraft it, or for a pasted text run npm run ai:paste again.`);
   const r = checkDraft(t.text, f);
   if (!r.ok) out.push(`${id}: the text does not pass the check:`, ...problemLines(r));
   if (t.approved && !t.approvedOn) out.push(`${id}: approved, but approvedOn (the approval date, YYYY-MM-DD) is missing.`);
-  return { lines: out, checked: true, drift: out.length > 0 && driftOnly(t, read.stored(id), f) };
+  return { lines: out, checked: true, drift: out.length > 0 && driftOnly(t, read.stored(id), f), skipped };
 }
 
 /** Where the check reads a text, the facts file committed with it, and the facts it is checked against now. */
@@ -141,6 +143,7 @@ const REPO_READERS: CheckReaders = { text: (id) => readText(id), stored: (id) =>
  * Checks texts against their facts. With `driftWarns` (CI always passes it: ci.yml), an approved short text that fails only
  * because a source update moved its facts (driftOnly) is a warning, not a failure: the site hides it until it is
  * redrafted (stale). Everything else fails, a stale long page or hub intro too (it shows its draft banner). Without it (run by hand), drift fails too.
+ * A short text the owner skipped only ever warns: it is not published.
  */
 export function checkTexts(list: string[], o: { driftWarns: boolean }, read: CheckReaders = REPO_READERS): { checked: number; failed: string[]; warned: string[]; lines: string[] } {
   const out = { checked: 0, failed: [] as string[], warned: [] as string[], lines: [] as string[] };
@@ -148,7 +151,7 @@ export function checkTexts(list: string[], o: { driftWarns: boolean }, read: Che
     const r = checkStored(id, read);
     if (r.checked) out.checked++;
     if (!r.lines.length) continue;
-    if (o.driftWarns && r.drift) { out.warned.push(id); out.lines.push(...r.lines.map((l) => `warning: ${l}`)); } else { out.failed.push(id); out.lines.push(...r.lines); }
+    if (r.skipped || (o.driftWarns && r.drift)) { out.warned.push(id); out.lines.push(...r.lines.map((l) => `warning: ${l}`)); } else { out.failed.push(id); out.lines.push(...r.lines); }
   }
   return out;
 }
@@ -156,12 +159,13 @@ export function checkTexts(list: string[], o: { driftWarns: boolean }, read: Che
 function cmdCheck(args: string[]) {
   const r = checkTexts(ids(args, args.includes('--all')), { driftWarns: args.includes('--drift-warns') });
   r.lines.forEach(say);
-  say(`${r.checked} texts checked, ${r.failed.length} with problems${r.warned.length ? `, ${r.warned.length} with facts moved by a source update (warning)` : ''}.`);
+  say(`${r.checked} texts checked, ${r.failed.length} with problems${r.warned.length ? `, ${r.warned.length} with a warning` : ''}.`);
   // On GitHub, drift shows in the job summary, where it is seen without opening the log.
   if (r.warned.length && process.env.GITHUB_STEP_SUMMARY) {
     const summary = [
-      '### AI texts: facts moved by a source update', '',
-      ...r.warned.map((id) => `- \`${id}\`: approved, but its facts changed since, so the site hides it. Redraft or re-paste it, and approve it, to show it again.`),
+      '### AI texts: warnings', '',
+      'The site shows none of these: skipped on Telegram, or its facts moved with a source update. Redraft or re-paste one, and approve it, to show it.', '',
+      ...r.warned.map((id) => `- \`${id}\``),
       '', '```', ...r.lines.filter((l) => l.startsWith('warning:')), '```', '',
     ];
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n'));

@@ -1,9 +1,9 @@
 ---
 // The development index at /dev: every built page, for clicking through local and Preview builds. Not linked from
 // the site, noindex, disallowed in robots.txt like the other development pages.
-import Page from '../../layouts/Page.astro';
-import { routes, type Route } from '../../lib/routes';
-import { DOSSIERS } from '../../lib/country';
+import Page from '../layouts/Page.astro';
+import { routes, type Route } from '../lib/routes';
+import { DOSSIERS } from '../lib/country';
 
 const built = routes().filter((r) => r.live);
 const of = (kind: Route['kind']) => built.filter((r) => r.kind === kind);
@@ -22,7 +22,7 @@ const notLive = routes().filter((r) => !r.live).length;
   <header class="dx-head">
     <span class="gt-kicker">Local and Preview builds only</span>
     <h1 class="gt-title">Development index</h1>
-    <p class="gt-lede">Every page built so far. The homepage is at <a href="/">/</a>; in production that address shows the holding page until launch. {of('country').length} country pages in all (through Countries); {notLive} registered pages are not built yet.</p>
+    <p class="gt-lede">Every page built so far. The homepage is at <a href="/">/</a>. {of('country').length} country pages in all (through Countries); {notLive} registered pages are not built yet.</p>
   </header>
   {groups.filter((g) => g.items.length).map((g) => (
     <section class="dx-group">

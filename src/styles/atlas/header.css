@@ -9,16 +9,16 @@
 .gt-logo img, .gt-logo svg { height: 28px; width: auto; max-width: 100%; display: block; }
 .gt-header__util { display: flex; align-items: center; gap: 4px; }
 .gt-header__util a { font: 600 15px/1 var(--sans); color: var(--ink); text-decoration: none; padding: 12px; }
-.gt-header__util a:hover, .gt-header__util a.is-hover { text-decoration: underline; }
+.gt-header__util a:hover { text-decoration: underline; }
 .gt-searchbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; margin-left: 8px; border: 1px solid var(--rule-strong); background: var(--paper-raised); color: var(--ink-muted); font: 400 15px/1 var(--sans); cursor: pointer; min-width: 220px; }
 .gt-searchbtn__short { display: none; }
 .gt-searchbtn kbd { margin-left: auto; font: 600 12px/1 var(--sans); border: 1px solid var(--rule); padding: 3px 6px; color: var(--ink-muted); }
-.gt-searchbtn:hover, .gt-searchbtn.is-hover { border-color: var(--ink); }
+.gt-searchbtn:hover { border-color: var(--ink); }
 .gt-nav { display: flex; gap: 4px; border-top: 1px solid var(--rule); }
 .gt-nav__item { position: relative; }
 .gt-nav__btn { display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; border: 0; background: transparent; font: 600 15px/1 var(--sans); color: var(--ink); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .gt-nav__btn:first-child { padding-left: 0; }
-.gt-nav__btn:hover, .gt-nav__btn.is-hover { border-bottom-color: var(--rule-strong); }
+.gt-nav__btn:hover { border-bottom-color: var(--rule-strong); }
 .gt-nav__btn[aria-expanded="true"], .gt-nav__btn[aria-current="true"] { border-bottom-color: var(--brand); color: var(--brand); }
 .gt-nav__btn svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
 .gt-nav__sep { align-self: center; width: 1px; height: 24px; margin: 0 8px; background: var(--rule); }
@@ -27,7 +27,7 @@
 .gt-mega .gt-label { grid-column: 1 / -1; margin-bottom: 8px; }
 .gt-mega a { display: block; padding: 6px 0; font: 400 15px/22px var(--sans); color: var(--ink); text-decoration: none; }
 .gt-mega a span { display: block; font-size: 13px; line-height: 18px; color: var(--ink-muted); }
-.gt-mega a:hover strong, .gt-mega a.is-hover strong { text-decoration: underline; }
+.gt-mega a:hover strong { text-decoration: underline; }
 .gt-header__phone { display: none; }
 /* A tap leaves :hover on touch screens; the bar's buttons look the same before and after. */
 @media (hover: none) { .gt-header__phone .gt-iconbtn:hover { background: transparent; } }

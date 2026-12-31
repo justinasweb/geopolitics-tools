@@ -4,7 +4,7 @@
 import { demography, ageShares, type AgeGroup } from '../adapters/wpp.ts';
 import { treasuryHolders } from '../adapters/treasury.ts';
 import { ai } from '../adapters/epoch.ts';
-import { indicator, shared } from './data.ts';
+import { data, indicator, refreshed, shared } from './data.ts';
 import { figure, type Figure } from './country.ts';
 
 export interface SeriesView { years: number[]; values: (number | null)[] }
@@ -70,11 +70,18 @@ function peopleFor(id: string, pyramidYear: number): People | null {
   };
 }
 
+/** A count by year at its latest complete one: the year Epoch AI's list was fetched in is still running, so its few
+ *  models so far would read as a fall (the map view leaves it out too). Null when there is nothing before it. */
+export function latestFullYear(byYear: Record<number, number>, fetched: string): { value: number; year: number } | null {
+  const years = Object.keys(byYear).map(Number).filter((y) => y < Number(fetched.slice(0, 4)));
+  if (!years.length) return null;
+  const year = Math.max(...years);
+  return { value: byYear[year], year };
+}
+
 function modelsFor(id: string): { value: number; year: number } | null {
   const m = aiData()?.models[id];
-  if (!m) return null;
-  const year = Math.max(...Object.keys(m).map(Number));
-  return { value: m[year], year };
+  return m ? latestFullYear(m, refreshed('epoch') ?? data().snapshot.created) : null;
 }
 
 export interface Dossier {

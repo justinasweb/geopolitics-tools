@@ -134,18 +134,22 @@ describe('gdacs', () => {
     expect(n).toBe(3);
   });
 
-  it('asks only for the last 3 days of green alerts when a saved copy has the rest, and the whole month at 00 UTC', async () => {
+  it('asks only for the last 3 days of green alerts when a saved copy has the rest, and the whole month on the day’s first run', async () => {
     const saved = JSON.stringify({ type: 'FeatureCollection', features: [feature(900, 'Green'), { ...feature(901, 'Green'), properties: { ...feature(901, 'Green').properties, fromdate: '2026-08-01T00:00:00', todate: '2026-08-02T00:00:00' } }] });
     const routes: Route[] = [[/orange/, () => ({ features: Array.from({ length: 12 }, (_, i) => feature(i, 'Red')) })], [/green.*pagenumber=1$/, () => ({ features: [feature(500, 'Green')] })]];
     const calls: string[] = [];
-    const r = await gdacs.fetch(ctxFor(fakeHttp(routes, calls), { 'events.json': saved }));
+    const today = '2026-10-24T03:41:00Z';
+    const r = await gdacs.fetch(ctxFor(fakeHttp(routes, calls), { 'events.json': saved }, undefined, today));
+    expect(r.full).toBe(false);
     expect(calls.find((c) => /green/.test(c))).toMatch(/fromDate=2026-10-21&/);
     // The saved alert from this month is kept; the one older than 30 days is dropped.
     const ids = JSON.parse(body(r, 'events.json')).features.map((f: { properties: { eventid: number } }) => f.properties.eventid);
     expect(ids).toEqual(expect.arrayContaining([500, 900]));
     expect(ids).not.toContain(901);
+    // No run happened in the 00 hour: the first one of the day, whenever it is, asks for the whole month.
     const nightly: string[] = [];
-    await gdacs.fetch(ctxFor(fakeHttp(routes, nightly), { 'events.json': saved }, new Date('2026-10-24T00:41:00Z')));
+    const first = await gdacs.fetch(ctxFor(fakeHttp(routes, nightly), { 'events.json': saved }, new Date('2026-10-24T07:41:00Z'), '2026-10-23T00:41:00Z'));
+    expect(first.full).toBe(true);
     expect(nightly.find((c) => /green/.test(c))).toMatch(/fromDate=2026-09-24&/);
   });
 
@@ -325,9 +329,9 @@ describe('ioda', () => {
     const calls: string[] = [];
     const now = new Date('2026-10-24T12:00:00Z');
     const t = Math.floor(now.getTime() / 1000);
-    // A saved copy with the rest of the year and a run not at 00 UTC: one window, two pages.
+    // A saved copy with the rest of the year and a full fetch already made today: one window, two pages.
     const old = Array.from({ length: 60 }, (_, i) => ({ location: 'country/AA', start: t - 200 * 86_400 + i, duration: 60 }));
-    const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, (url) => ({ type: 'outages.events', data: query(url).page === '0' ? first : second })]], calls), { 'outage_events.json': JSON.stringify({ type: 'outages.events', data: old }) }, now));
+    const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, (url) => ({ type: 'outages.events', data: query(url).page === '0' ? first : second })]], calls), { 'outage_events.json': JSON.stringify({ type: 'outages.events', data: old }) }, now, '2026-10-24T01:00:00Z'));
     expect(calls.map((u) => query(u).page)).toEqual(['0', '1']);
     expect(JSON.parse(body(r, 'outage_events.json')).data).toHaveLength(60 + LIMIT + 40);
   });
@@ -337,7 +341,7 @@ describe('ioda', () => {
     await expect(ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => refused]])))).rejects.toThrow(/no "data" array; the format changed \(time window must not exceed 28 days/);
   });
 
-  it('asks only for the last 27 days when a saved copy has the rest of the year, and the whole year at 00 UTC', async () => {
+  it('asks only for the last 27 days when a saved copy has the rest of the year, and the whole year on the day’s first run', async () => {
     const now = new Date('2026-10-24T12:00:00Z');
     const t = Math.floor(now.getTime() / 1000);
     const old = Array.from({ length: 60 }, (_, i) => ({ location: 'country/AA', start: t - 200 * 86_400 + i, duration: 60 }));
@@ -345,12 +349,12 @@ describe('ioda', () => {
     const recent = { location: 'country/CC', start: t - 86_400, duration: 60 };
     const saved = JSON.stringify({ type: 'outages.events', data: [expired, ...old] });
     const calls: string[] = [];
-    const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', data: [recent] })]], calls), { 'outage_events.json': saved }, now));
+    const r = await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', data: [recent] })]], calls), { 'outage_events.json': saved }, now, '2026-10-24T01:00:00Z'));
     expect(calls).toHaveLength(1);
     expect(Number(query(calls[0]).from)).toBe(t - 27 * 86_400);
     expect(JSON.parse(body(r, 'outage_events.json')).data).toEqual([...old, recent]);
     const nightly: string[] = [];
-    await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', data: [...old, recent] })]], nightly), { 'outage_events.json': saved }, new Date('2026-10-24T00:41:00Z')));
+    await ioda.fetch(ctxFor(fakeHttp([[/outages\/events/, () => ({ type: 'outages.events', data: [...old, recent] })]], nightly), { 'outage_events.json': saved }, new Date('2026-10-24T05:41:00Z'), '2026-10-23T00:41:00Z'));
     expect(nightly).toHaveLength(14);
   });
 });

@@ -8,7 +8,6 @@ export const AI_TEXT = {
   largest: 'Largest known AI supercomputers',
   largestCaption: (n: number, y: number) => `The ${n} largest of the AI supercomputers Epoch AI lists as working at the end of ${y}, by computing power in H100 equivalents (one H100 equivalent is the power of one Nvidia H100 chip).`,
   name: 'Supercomputer',
-  owner: 'Owner',
   country: 'Country',
   power: 'H100 equivalents',
   since: 'Working since',

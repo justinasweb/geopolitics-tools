@@ -23,6 +23,8 @@ export interface FetchResult {
   /** Something the owner should know that is not a failure (a newer version of a pinned dataset): sent once, and again
    *  only when it changes. */
   notice?: string;
+  /** This fetch asked for everything again, not only what is new (FetchContext.lastFull). */
+  full?: boolean;
 }
 
 export interface FetchContext {
@@ -34,7 +36,12 @@ export interface FetchContext {
   /** Set by --allow-shrink, when a sharp drop is expected (a source removing a series, say). */
   allowShrink: boolean;
   env: Record<string, string | undefined>;
+  /** When the last successful full fetch ran (FetchResult.full). */
+  lastFull?: string;
 }
+
+/** Whether no full fetch has succeeded yet on this UTC day: the day's first run does it, whatever its hour. */
+export const fullDue = (ctx: Pick<FetchContext, 'lastFull' | 'now'>) => ctx.lastFull?.slice(0, 10) !== ctx.now.toISOString().slice(0, 10);
 
 export interface Source {
   id: string;

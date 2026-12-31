@@ -12,8 +12,6 @@ export const DEPS_TEXT = {
   definition: `Import reliance is net imports: imports minus exports, as a share of what the country uses; for potash and phosphate, of its supply (production plus net imports). Supplier concentration is the main supplier’s share of those imports; for oil, of its ${OIL_OF} shown.`,
   how: 'How this is measured',
   description: (n: number) => `${n} countries against ten commodities: net imports against use for oil, gas, grain and soybeans and against supply for fertiliser, and suppliers’ shares of imports for all ten (crude-oil imports for oil).`,
-  loading: 'Loading the figures…',
-  failed: 'The figures did not load. Check your connection and reload the page.',
 
   // Reliance on one supplier
   spofTitle: 'Reliance on one supplier',

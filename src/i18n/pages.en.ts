@@ -166,7 +166,6 @@ export const DEP_TEXT = {
   findImportPart: (share: string | null, noun: string) => `${share === null ? 'all' : share} of ${ofUse(noun)}`,
   findExport: (noun: string) => `exports ${noun}`,
   findSelf: (c: string, nouns: string) => `${c} produces about as much ${nouns} as it uses.`,
-  findNone: 'None of this page’s sources reports these resources for this country yet.',
 };
 
 export const COUNTRY_TEXT = {
@@ -185,7 +184,6 @@ export const COUNTRY_TEXT = {
   /** The name for one place, where it takes part under another name (Taiwan in APEC, as Chinese Taipei) or its membership is
    *  the grouping's own listing, not the place's confirmed one (Saudi Arabia in BRICS). */
   memberNameOf: { 'apec:TWN': 'APEC (member economy, as Chinese Taipei)', 'brics:SAU': 'BRICS (listed by BRICS; Saudi Arabia has not confirmed it)' } as Record<string, string>,
-  supplyChains: 'Its supply chains',
   compare: (other: string) => `Compare with ${other}`,
   allCountries: 'All countries',
   boundaries: 'Boundaries: Natural Earth 1:50m, which shows who controls an area in practice. Borders shown do not imply endorsement.',
@@ -194,7 +192,6 @@ export const COUNTRY_TEXT = {
   openAtlas: (name: string) => `Open ${name} in the Atlas`,
   openAtlasLink: 'Open in the Atlas',
   keyFigures: 'Key figures',
-  rank: (r: string, of: number) => `${r} of ${of}`,
   onThisPage: 'On this page',
   jumpTo: 'Jump to',
   backToTop: 'Back to top',
@@ -247,7 +244,6 @@ export const SUMMARY = {
   importsMany: (c: string, parts: string[]) => `${c} imports ${list(parts)}.`,
   importPart: (share: string | null, noun: string, src: string) => `${share === null ? 'all' : share} of ${ofUse(noun)} (${withBasis(noun, src)})`,
   hosts: (n: string, src: string) => `It hosts ${n} refugees and others in need of protection (${src}).`,
-  fled: (n: string, src: string) => `${n} people from it are refugees or others in need of protection abroad (${src}).`,
   none: (c: string) => `Few of this site’s sources report figures for ${c}.`,
 };
 
@@ -256,28 +252,20 @@ export const BLOCK_TEXT = {
   hosted: (year: number) => `refugees and others in need of protection hosted, ${year}`,
   fledFrom: (year: number) => `from it, abroad, ${year}`,
   lastReported: (value: string, year: number) => `Last reported: ${value} (${year})`,
-  refugeesLink: 'Refugees map',
   disasters: 'Disasters',
   alerts: (parts: string[]) => (parts.length ? `orange and red GDACS alerts in the past year: ${list(parts)}` : 'orange and red GDACS alerts in the past year'),
   noAlerts: 'No orange or red GDACS alert named it in the past year.',
   kinds: { EQ: ['earthquake', 'earthquakes'], TC: ['tropical cyclone', 'tropical cyclones'], FL: ['flood', 'floods'], DR: ['drought', 'droughts'], WF: ['wildfire', 'wildfires'], VO: ['volcanic eruption', 'volcanic eruptions'] } as Record<string, [string, string]>,
-  disastersLink: 'Disasters map',
   pastYear: (from: string, to: string) => `${from} – ${to}`,
   emissions: 'Emissions',
   co2pc: (year: number, rank: string, of: number) => `CO2 per person, ${year}, ${rank} of ${of}`,
-  emissionsLink: 'Emissions map',
   sanctions: 'Sanctions',
   listings: (parts: string[]) => `entries on the US, EU and UK lists give it as an address or nationality${parts.length ? `: ${list(parts)}` : ''}`,
   listPart: (list: string, n: string) => `${list} ${n}`,
   noListings: 'No entry on the US, EU or UK lists gives it as an address or nationality.',
   sanctionsNote: 'Counts entries (people, companies, ships and aircraft), not how strict the measures are.',
-  sanctionsLink: 'Sanctions map',
   lending: 'Chinese loans and grants',
   lent: (from: number, to: number) => `committed by Chinese state lenders, ${from}–${to}`,
-  lendingLink: 'Chinese loans and grants map',
-  arms: 'Arms',
-  armsImp: (period: string) => `arms imports, ${period}, million TIV`,
-  armsLink: 'Arms transfers map',
 };
 
 /** Dossier sections beyond the profile's. */
@@ -286,9 +274,6 @@ export const DOSSIER_TEXT = {
   moneyMenu: 'Money',
   moneyFind: (c: string, gdp: string, year: number) => `${possessive(c)} economy produced ${gdp} in ${year}.`,
   gdpChart: (c: string) => `${possessive(c)} GDP, current US$`,
-  growth: 'Growth', inflation: 'Inflation', unemployment: 'Unemployment', fdi: 'Foreign investment in', trade: 'Trade, share of GDP',
-  reserves: 'Reserves', reservesSplit: (fx: string, gold: string) => `Foreign currency and other reserves ${fx}; gold ${gold}`,
-  fx: 'Foreign currency and other', gold: 'Gold',
   treasuries: 'US Treasury securities held',
   treasuriesNote: (month: string, prev: string | null) => (prev ? `${month}; ${prev} a year earlier` : month),
   people: 'People', peopleMenu: 'People',
@@ -308,11 +293,9 @@ export const DOSSIER_TEXT = {
   tech: 'Technology and space', techMenu: 'Technology',
   /** `asOf`: the day a still-running year was counted (src/lib/as-of.ts); a finished year is its end. */
   techFind: (c: string, n: string, year: number, asOf?: string | null) => `Satellites owned in ${c} numbered ${n} ${asOf ? `as of ${asOf}` : `at the end of ${year}`}.`,
-  satellites: 'Satellites in orbit', launches: 'Orbital launches', compute: 'Share of AI computing power', models: 'Notable AI models',
-  links: 'Sanctions, Chinese loans and grants, and trade', linksMenu: 'Sanctions, loans and grants',
+  models: 'Notable AI models',
   climate: 'Climate and hazards', climateMenu: 'Climate',
   climateFind: (c: string, co2: string, year: number) => `${c} emitted ${co2} of CO2 from fossil fuels and cement in ${year}.`,
-  co2: 'CO2 emissions', co2pc: 'CO2 per person', co2cum: 'CO2 since 1750', waterstress: 'Water stress',
   co2Chart: (c: string) => `${possessive(c)} CO2 emissions, million tonnes`,
   projection: 'Projection',
 };
@@ -348,7 +331,6 @@ export const COMPARE_TEXT = {
   withheldLong: 'Withheld by USGS',
   withheldNote: 'Withheld by USGS: USGS lists this country as a producer but withholds the figure to protect company data.',
   others: 'Other comparisons',
-  change: 'Change',
   /** The first and second country's colour, named on their chips (tokens cmp-first and cmp-second). */
   /** Before the measures not compared. */
   notBoth: 'Not available for both.',
@@ -413,7 +395,6 @@ export const INDICATOR_PAGE = {
   captionCommon: (y: number) => `Every row is ${y}, so countries are compared on the same year.`,
   captionLatest: (n: number, y: number) => `${n} rows use a year before ${y}; rankings in this view mix years.`,
   tableLabel: (label: string) => `Countries ranked by ${lc(label)}`,
-  showAll: (n: number) => `Show all ${n}`,
   coverage: (n: number, of: number, y: number) => `${n} of ${of} have a figure for ${y} on this site.`,
   /** For a source that records events rather than collecting reports (UCDP), with the places above 0. */
   coverageEvents: (source: string, n: number, k: number, y: number) => `${source} covers ${n} countries and territories; ${k} had at least one recorded death in ${y}.`,
@@ -421,7 +402,6 @@ export const INDICATOR_PAGE = {
   coverageStatic: (n: number) => `${n} countries and territories have a figure.`,
   preliminary: (years: string) => `Some countries have already reported ${years}; it stays preliminary until most have.`,
   mapTitle: (unit: string, y: number) => `${unit}, ${y}`,
-  notReported: (y: number) => `Not reported for ${y}`,
   mapLabel: (label: string, y: number) => `Map: ${lc(label)} by country, ${y}`,
   overTime: 'Over time',
   trendFind: (lo: string, hi: string, from: number, to: number, who = 'country’s value') => (lo === hi ? `The median ${who === 'country’s value' ? who : `among ${who}`} was ${lo} in every year from ${from} to ${to}.` : `The median ${who === 'country’s value' ? who : `among ${who}`} ranged from ${lo} to ${hi} between ${from} and ${to}.`),
@@ -431,7 +411,6 @@ export const INDICATOR_PAGE = {
   trendCaption: (y: number, who = 'reporting countries') => `The median of ${who} and the five highest in ${y}. Dashed: median.`,
   median: 'Median',
   caveats: 'Caveats',
-  related: 'Related',
   download: 'Download',
   downloadCsv: 'Download CSV, all years',
   downloadNote: (licence: string, credit: string) => `Licence: ${licence}. Credit: ${credit}. Columns: country, ISO3, year, value, status, source, retrieved.`,
@@ -536,7 +515,6 @@ export const SOURCES_PAGE = {
   correctionsCols: ['Date', 'Page', 'What changed'],
   noCorrections: 'No corrections yet.',
   report: 'Report a correction: data@geopolitics.tools',
-  measures: 'All sources',
   caption: 'Generated from the source registry on each build. Download: “Yes” means pages that use the source offer a CSV; “Shown only” means the figures are on the site but the licence does not allow a download, or has not yet been confirmed.',
   licencesHeading: 'Licences and credit',
   licencesBody: [
@@ -565,7 +543,6 @@ export const OG_TEXT = {
   indicatorKicker: 'Indicator',
   compareKicker: 'Compare',
   pageKicker: 'geopolitics.tools',
-  source: (s: string) => `Source: ${s}`,
   /** The source as it closes the card's alt text. */
   altSource: (s: string) => `source: ${s}`,
   /** The credit for a country card's mineral bars, beside the headline figure's. */

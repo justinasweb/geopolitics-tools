@@ -25,6 +25,8 @@ export interface SourceState {
   files: Record<string, FileRecord>;
   rows?: number;
   dataTo?: string;
+  /** When the last full fetch succeeded, for a source that otherwise asks only for what is new (FetchResult.full). */
+  lastFull?: string;
   /** Files imported by hand (pipeline/import.ts): the downloaded file's name, when, and rows kept. */
   imported?: Record<string, { from: string; at: string; rows: number }>;
   /** The open alert, so it is sent once and then at most daily, not every hour. */

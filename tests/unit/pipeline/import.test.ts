@@ -293,6 +293,22 @@ describe('importing into the stores', () => {
     expect(again).toMatchObject({ changed: false, snapshot: '2026-10-24T1200Z' });
   });
 
+  it('does not report a source as off because the import has no key for it', async () => {
+    const stores = tempStores();
+    const keyed = { ...fetched, id: 'keyed' };
+    await run({ sources: [keyed], imported: IMPORTED, stores, http, alerter, now, log: () => {} });
+    const status = async () => JSON.parse(new TextDecoder().decode((await stores.snapshots.get('status.json'))!)).sources.keyed;
+    const before = await status();
+    expect(before).toMatchObject({ enabled: true, ok: true });
+    // The import's process has no API keys, so the source reads as switched off there.
+    const noKey: Source = { ...keyed, enabled: 'waits for an API key (A_KEY)' };
+    await importFile({ ...base(stores, 'usgs', write('MCS2026_Commodities_Data.csv', fixture(SAMPLES.usgs))), sources: [noKey] });
+    expect(await status()).toEqual(before);
+    // The data run does run it: when its key is really gone, the status says so.
+    await run({ sources: [noKey], imported: IMPORTED, stores, http, alerter, now: new Date('2026-10-24T13:00:00Z'), log: () => {} });
+    expect(await status()).toMatchObject({ enabled: false, off: 'waits for an API key (A_KEY)' });
+  });
+
   it('keeps several files of one source, and the hourly run keeps imported files in its snapshots', async () => {
     const stores = tempStores();
     await importFile(base(stores, 'wpp-total', write('WPP2024_TotalPopulationBySex.csv', fixture(SAMPLES['wpp-total']))));

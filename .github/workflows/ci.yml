@@ -17,9 +17,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   SITE_INDEXABLE: ${{ vars.SITE_INDEXABLE }}
-  # Production builds serve the holding page as the home page until launch (src/lib/site.ts); pull requests and
-  # local builds get the homepage (the development index is at /dev). At launch, set the repository variable SITE_HOLDING to false.
-  SITE_HOLDING: ${{ github.event_name != 'pull_request' && vars.SITE_HOLDING != 'false' }}
+  # Every build but a pull request's is a production build: no /dev pages (astro.config.mjs).
+  SITE_PRODUCTION: ${{ github.event_name != 'pull_request' }}
 
 jobs:
   check:
@@ -118,12 +117,14 @@ jobs:
           done
           code=$(curl -s -o worker.json -w '%{http_code}' -H "$auth" "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/geopolitics-tools/settings")
           echo "Worker settings: HTTP $code $(jq -c '.errors' worker.json)"
-          # Previews hang off an existing Worker. The very first run creates it with a production deploy
-          # (served only on workers.dev until the domain is connected, and noindex).
+          # Previews hang off an existing Worker, and only the production job deploys it: a pull request never does.
           # Some API paths answer 403 rather than 404 for a Worker that doesn't exist, so ask the list.
           exists=$(curl -s -H "$auth" "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts" | jq -r '[.result[]?.id] | index("geopolitics-tools") != null')
           echo "Worker exists: $exists"
-          if [ "$exists" = false ]; then npx wrangler deploy --message "first deploy from PR #${{ github.event.pull_request.number }}"; fi
+          if [ "$exists" != true ]; then
+            echo "::error::The Worker geopolitics-tools was not found in the account's list: the API call failed (see the lines above) or the Worker is gone. No Preview, and nothing was deployed."
+            exit 1
+          fi
       - name: Deploy the Preview
         id: deploy
         run: |
@@ -172,6 +173,10 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
+      - name: Make sure the build has no development pages
+        run: |
+          [ -f dist/index.html ]
+          if [ -e dist/dev ] || [ -e dist/dev.html ]; then echo "::error::dist/ has /dev pages; not deploying."; exit 1; fi
       - name: Make sure the R2 buckets and their retention rules exist
         run: |
           for b in gt-raw gt-snapshots; do
@@ -192,9 +197,8 @@ jobs:
           DIGEST_AT: ${{ vars.DIGEST_AT }}
         run: |
           set -o pipefail
-          # HOLDING keeps geopolitics.tools on the holding page (worker/index.ts) until SITE_HOLDING is false; it
-          # also stops the weekly digest. DIGEST_AT (repository variable, "mon 08" by default) is the digest's hour.
-          npx wrangler deploy --message "${{ github.sha }}" --var "HOLDING:$SITE_HOLDING" ${DIGEST_AT:+--var "DIGEST_AT:$DIGEST_AT"} | tee deploy.log
+          # DIGEST_AT (repository variable, "mon 08" by default) is the weekly digest's hour.
+          npx wrangler deploy --message "${{ github.sha }}" ${DIGEST_AT:+--var "DIGEST_AT:$DIGEST_AT"} | tee deploy.log
           url="${{ vars.PRODUCTION_URL }}"
           [ -n "$url" ] || url=$(grep -o 'https://geopolitics-tools\.[a-z0-9-]*\.workers\.dev' deploy.log | head -1)
           echo "BASE=$url" >> "$GITHUB_ENV"
@@ -218,13 +222,6 @@ jobs:
           npx playwright install --with-deps chromium
           node tests/e2e/wait-assets.ts
           npm run test:e2e -- shots-production
-      - name: Check the domain shows only the holding page
-        if: env.SITE_HOLDING == 'true'
-        run: |
-          home=$(curl -s -o /dev/null -w '%{http_code}' https://geopolitics.tools/)
-          other=$(curl -s -o /dev/null -w '%{http_code}' https://geopolitics.tools/countries)
-          echo "/ answers $home, /countries answers $other"
-          [ "$home" = 200 ] && [ "$other" = 302 ]
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: screenshots-production, path: shots-production, retention-days: 7, if-no-files-found: ignore }

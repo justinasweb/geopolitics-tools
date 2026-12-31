@@ -33,6 +33,12 @@ describe('disasters', () => {
     expect(n).toEqual([...n].sort((a, b) => a - b));
   });
 
+  it('covers exactly as many dates as it says, the last day among them', () => {
+    expect(D.firstDay('2026-12-31', 30)).toBe('2026-12-02');
+    expect(D.firstDay('2026-12-31', 365)).toBe('2026-01-01');
+    for (const x of D.disasterPage('all')!.periods) expect((Date.parse(x.to) - Date.parse(x.from)) / 864e5 + 1).toBe(x.days);
+  });
+
   it('counts an alert once for each country it names', () => {
     const rows = D.countRows([hz('a', 'red', ['PHL', 'VNM']), hz('b', 'orange', ['PHL']), hz('c', 'green', [])]);
     expect(rows).toEqual([

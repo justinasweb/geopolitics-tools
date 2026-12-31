@@ -118,9 +118,6 @@ export function median(l: Loaded, year: number): number | null {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-/** Ranked places with a value in at least one year: the "N countries and territories" in coverage notes. */
-export const placesWithData = (l: Loaded) => Object.keys(l.values).filter(ranked).length;
-
 /** Five class breaks for a choropleth: quantiles, rounded to two significant figures. */
 export function breaks(values: number[], n = 5): number[] {
   const v = [...values].sort((a, b) => a - b);

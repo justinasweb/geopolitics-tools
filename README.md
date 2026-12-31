@@ -4,9 +4,8 @@ Maps and charts from free official and research data on resources, trade, securi
 who depends on whom, for what.
 
 Static site built with [Astro](https://astro.build) and served by a Cloudflare Worker with static assets.
-Until launch the production home page is the holding page in `src/holding/index.html`, and every page is `noindex`.
-Local and Preview builds show the homepage at `/` instead (`SITE_HOLDING=true` gives the holding page locally); the
-development index of every built page is at `/dev`.
+The `/dev` pages (`src/dev-pages/`, with the development index of every built page at `/dev`) are built locally and for
+pull request Previews, never for production (`SITE_PRODUCTION=true`, set by CI for every other build).
 
 ## Commands
 
@@ -31,7 +30,7 @@ Needs Node 24 (`.nvmrc`).
 
 | Path | What |
 |---|---|
-| `src/pages/` | Pages and generated files (`robots.txt`, `sitemap.xml`, share images, CSVs, map files); `/dev/components` shows every design component, `/dev/map` every map overlay |
+| `src/pages/` | Pages and generated files (`robots.txt`, `sitemap.xml`, share images, CSVs, map files); `src/dev-pages/` holds `/dev` (local and Preview builds only): `/dev/components` shows every design component, `/dev/map` every map overlay |
 | `src/lib/routes.ts` | The route registry: every page, its path, redirects and whether it is built and indexed (see [docs/page-engine.md](docs/page-engine.md)) |
 | `src/templates/` | Page templates: country, Compare, indicator, long read, Sources, map views |
 | `src/lib/map/`, `src/scripts/map/` | The map engine: basemap, layer files, overlays, and the MapLibre island (see [docs/maps.md](docs/maps.md)) |
@@ -41,7 +40,6 @@ Needs Node 24 (`.nvmrc`).
 | `src/components/`, `src/styles/`, `src/scripts/` | The Atlas design system in code (see [docs/design-system.md](docs/design-system.md)) |
 | `src/design/tokens.json` | Design tokens; `node scripts/tokens.ts` checks them and writes `src/styles/tokens.css` |
 | `src/layouts/` | Document shell (`Base`) and site page (`Page`: header, page container, footer) |
-| `src/holding/` | Temporary holding page served as the production home page until launch |
 | `worker/` | The only server code: `/api/*` (health check, the correction form's `/api/correction`, the Telegram bot's `/api/telegram`) and the hourly cron (data watch, weekly digest) |
 | `public/` | Files copied as-is (`_headers`, favicon, share image) |
 | `scripts/` | Build helpers |

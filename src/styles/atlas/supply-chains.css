@@ -24,7 +24,7 @@
    stylesheets load in (base.css sets border-box on everything inside .gt). */
 .gt-sk { box-sizing: border-box; width: 100%; height: var(--h); padding: 0 var(--r) 0 var(--l); display: block; overflow: visible; }
 .gt-sk__band { fill-opacity: .42; stroke: var(--paper-raised); stroke-width: .6; vector-effect: non-scaling-stroke; }
-.gt-sk__band:hover, .gt-sk__band.is-hover { fill-opacity: .7; }
+.gt-sk__band:hover { fill-opacity: .7; }
 .gt-sk--0 { fill: var(--ink-disabled); } .gt-sk--1 { fill: var(--cat-1); } .gt-sk--2 { fill: var(--cat-5); } .gt-sk--3 { fill: var(--cat-3); } .gt-sk--4 { fill: var(--cat-6); } .gt-sk--5 { fill: var(--cat-4); } .gt-sk--6 { fill: var(--cat-2); } .gt-sk--7 { fill: var(--cat-8); }
 .gt-sk__node { fill: var(--ink); }
 .gt-sk__node.is-sel { fill: var(--accent); }

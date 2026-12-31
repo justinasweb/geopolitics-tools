@@ -18,14 +18,12 @@ main.gt-tl > *, .gt-tl > * { width: 100%; max-width: var(--content-max); margin-
 .gt-indmap__box { position: relative; aspect-ratio: 1000 / 440; background: var(--paper-sunk); border: 1px solid var(--rule); }
 .gt-indmap__box .gt-mapbox { position: absolute; inset: 0; padding: 0; height: 100%; }
 .gt-indmap__box .gt-world__svg { height: 100%; }
-.gt-mapleg--sm { position: static; box-shadow: none; border: 0; padding: 0; background: none; }
 .gt-ranktbl .gt-rk { color: var(--ink-muted); width: 3em; }
 .gt-ranktbl td.n { position: relative; white-space: nowrap; }
 .gt-ranktbl td.n b { display: inline-block; min-width: 3.2em; text-align: right; }
 .gt-inbar { display: inline-block; width: 90px; height: 8px; margin-right: 10px; background: linear-gradient(90deg, var(--seq-4) var(--w), var(--paper-sunk) var(--w)); vertical-align: 1px; }
 .gt-yr { color: var(--ink-muted); }
 .gt-oldyr { display: inline-flex; padding: 1px 6px; border: 1px dashed var(--ink); font: 600 13px/18px var(--sans); color: var(--ink); }
-.gt-ranktbl tr.is-old th, .gt-ranktbl tr.is-old td { background: var(--note-bg); }
 .gt-showall { justify-self: start; }
 .gt-indside { display: grid; gap: 22px; align-content: start; }
 .gt-caveats { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; font: 400 15px/22px var(--sans); color: var(--ink); }
@@ -49,7 +47,7 @@ main.gt-tl > *, .gt-tl > * { width: 100%; max-width: var(--content-max); margin-
 .gt-related a { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
 .gt-related a span { font: 600 16px/22px var(--sans); }
 .gt-related a small { font: 400 13px/18px var(--sans); color: var(--ink-muted); }
-.gt-related a:hover span, .gt-related a.is-hover span { text-decoration: underline; }
+.gt-related a:hover span { text-decoration: underline; }
 /* The Related row under a page's answer and source line: plain links, one per line on a phone (44px tall) */
 .gt-relrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; }
 .gt-relrow__lab { min-height: 44px; display: flex; align-items: center; }

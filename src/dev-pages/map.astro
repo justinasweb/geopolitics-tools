@@ -1,11 +1,11 @@
 ---
 // Hidden map engine page: the first map layer (lithium) with every overlay kind (flow arcs, dashed and solid lines, dots and
 // symbols), to check events over the sea, tooltips and drawing. Not linked anywhere, noindex, disallowed in robots.txt.
-import Page from '../../layouts/Page.astro';
-import MapStage from '../../components/MapStage.astro';
-import { demoOverlays } from '../../lib/map/overlays';
-import { mapLayers } from '../../lib/map/layers';
-import { MINERALS_VIEW as T, MAP_TEXT } from '../../i18n/map.en';
+import Page from '../layouts/Page.astro';
+import MapStage from '../components/MapStage.astro';
+import { demoOverlays } from '../lib/map/overlays';
+import { mapLayers } from '../lib/map/layers';
+import { MINERALS_VIEW as T, MAP_TEXT } from '../i18n/map.en';
 
 const overlays = demoOverlays();
 // The first layer the snapshot has; none until a source with a map view is in it.

@@ -63,14 +63,22 @@ export interface State {
 
 export const DEFAULTS: State = { blocs: DEFAULT_BLOCS, a: DEFAULT_PAIR[0], b: DEFAULT_PAIR[1], sort: 'total', dir: 'desc', all: false };
 
-/** The prototype's ids (#/overlap?blocs=NATO,EU,OPEC+) and this site's. */
-const norm = (id: string) => id.trim().toLowerCase().replace(/\+$/, '-plus');
+/** The prototype's ids (#/overlap?blocs=NATO,EU,OPEC+) and this site's. A "+" typed bare in an address reads as a space
+ *  (URLSearchParams), so either one at the end means "-plus" where there is such a bloc. */
+const norm = (id: string, known: Set<string>) => {
+  const low = id.trimStart().toLowerCase();
+  const plus = low.replace(/[\s+]+$/, '-plus');
+  return known.has(plus) ? plus : low.trimEnd();
+};
 
 export function parseState(q: URLSearchParams, data: Data): State {
   const known = new Set(data.blocs.map((b) => b.id));
-  const asked = new Set((q.get('blocs') ?? '').split(',').map(norm).filter((b) => known.has(b)));
+  const asked = new Set((q.get('blocs') ?? '').split(',').map((b) => norm(b, known)).filter((b) => known.has(b)));
   const blocs = asked.size >= 2 ? OVERLAP_ORDER.filter((b) => asked.has(b)) : DEFAULTS.blocs;
-  const one = (k: 'a' | 'b') => (known.has(norm(q.get(k) ?? '')) ? norm(q.get(k)!) : DEFAULTS[k]);
+  const one = (k: 'a' | 'b') => {
+    const id = norm(q.get(k) ?? '', known);
+    return known.has(id) ? id : DEFAULTS[k];
+  };
   const sort: Sort = q.get('sort') === 'country' ? 'country' : 'total';
   const dir = q.get('dir') === 'asc' || q.get('dir') === 'desc' ? (q.get('dir') as State['dir']) : sort === 'country' ? 'asc' : 'desc';
   return { blocs, a: one('a'), b: one('b'), sort, dir, all: q.get('all') === '1' };

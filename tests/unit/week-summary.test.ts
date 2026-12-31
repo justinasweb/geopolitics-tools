@@ -279,13 +279,21 @@ describe('the summary and digest runs', () => {
   }
   const model = (...replies: string[]): DraftClient => { let i = 0; return { complete: async () => ({ text: replies[Math.min(i++, replies.length - 1)], model: 'claude-sonnet-5-5' }) }; };
 
-  it('drafts, saves and sends a passing summary for review, once', async () => {
+  it('drafts and saves a passing summary once, and leaves sending it to the workflow', async () => {
     const r = repo();
     expect(await summary('2026-45', () => model(PUBLIC), b, '2026-11-09')).toEqual({ outcome: 'drafted' });
     expect(readText('week:2026-45', r)).toMatchObject({ text: PUBLIC, approved: false, drafted: '2026-11-09' });
-    expect(sent).toHaveLength(1);
-    expect(sent[0].text).toContain('For review');
+    // No Approve button yet: the draft is not on main until the workflow has pushed it.
+    expect(sent).toHaveLength(0);
     expect(await summary('2026-45', () => model(PUBLIC), b)).toEqual({ outcome: 'exists', detail: 'draft' });
+  });
+
+  it('sends the draft for review only after week.yml has pushed it', () => {
+    const yml = readFileSync(new URL('../../.github/workflows/week.yml', import.meta.url), 'utf8');
+    const push = yml.indexOf('git push origin HEAD:main');
+    expect(push).toBeGreaterThan(0);
+    expect(yml.indexOf('npm run ai:review -- send "$TEXT_ID"')).toBeGreaterThan(push);
+    expect(yml).toMatch(/for attempt in 1 2 3 4 5/);
   });
 
   it('drops a draft that fails twice and tells the owner the week shows the cards only', async () => {
@@ -348,13 +356,12 @@ describe('the summary and digest runs', () => {
     expect(post).toContain('• New data: IMF World Economic Outlook, data to 2031 (includes projections) (IMF World Economic Outlook)');
   });
 
-  it('sends the digest to the owner with Post, never while on the holding page or before the page is live', async () => {
+  it('sends the digest to the owner with Post, never before the page is live', async () => {
     repo();
-    expect(await digest('2026-45', b, { holding: true })).toBe('holding');
     expect(sent).toEqual([]);
-    expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 404 }) })).toBe('not live');
+    expect(await digest('2026-45', b, { check: async () => ({ status: 404 }) })).toBe('not live');
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 200 }) })).toBe('sent');
+    expect(await digest('2026-45', b, { check: async () => ({ status: 200 }) })).toBe('sent');
     expect(sent).toHaveLength(2);
     const post = sent[1];
     expect(post.text).toContain('• Red alert: tropical cyclone, Philippines and Vietnam (GDACS)');
@@ -381,21 +388,21 @@ describe('the summary and digest runs', () => {
     let asked = 0;
     const deploy = (state: 'ok' | 'failed' | 'unknown') => async () => { asked++; return { state, detail: 'https://github.com/x/y/actions/runs/1' }; };
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: blocked, deployed: deploy('ok') })).toBe('sent');
+    expect(await digest('2026-45', b, { check: blocked, deployed: deploy('ok') })).toBe('sent');
     // The owner is told the page was not checked, then gets the intro and the post.
     expect(sent).toHaveLength(3);
     expect(sent[0].text).toMatch(/could not be checked \(Cloudflare blocked the check, 403\), but the production deploy with this week succeeded/);
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: blocked, deployed: deploy('failed') })).toBe('deploy failed');
+    expect(await digest('2026-45', b, { check: blocked, deployed: deploy('failed') })).toBe('deploy failed');
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toMatch(/^No digest yet: .* the production deploy with this week failed/);
     // A deploy it cannot find: the digest goes to the owner with a warning to open the link first.
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: blocked, deployed: deploy('unknown') })).toBe('sent');
+    expect(await digest('2026-45', b, { check: blocked, deployed: deploy('unknown') })).toBe('sent');
     expect(sent[0].text).toMatch(/Open the link before you tap Post/);
     // A real 404 refuses without asking about the deploy.
     asked = 0;
-    expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 404 }), deployed: deploy('ok') })).toBe('not live');
+    expect(await digest('2026-45', b, { check: async () => ({ status: 404 }), deployed: deploy('ok') })).toBe('not live');
     expect(asked).toBe(0);
   });
 

@@ -57,10 +57,8 @@ const LOCKUP = (() => {
   if (body.includes('var(')) throw new Error('og: lockup colour left unresolved');
   return `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art[1]}">${body}</svg>`).toString('base64')}`;
 })();
-/** The lockup's width per pixel of height (its viewBox, 809.1 × 100), and its lowest band's height per pixel of height,
- *  which is its clear space on every side. */
+/** The lockup's width per pixel of height (its viewBox, 809.1 × 100). */
 const LOCKUP_RATIO = 8.091;
-export const LOCKUP_CLEAR = 0.2315;
 const lockup = (height: number, style: Record<string, unknown> = {}) =>
   ({ type: 'img', props: { src: LOCKUP, width: height * LOCKUP_RATIO, height, style: { flexShrink: 0, ...style } } });
 

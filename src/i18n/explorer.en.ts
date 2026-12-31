@@ -24,7 +24,6 @@ export const EXPLORER_TEXT = {
   settings: 'Settings',
   settingsTitle: 'Explorer settings',
   done: 'Done',
-  loading: 'Loading the figures…',
   failed: 'The figures did not load. Check your connection and reload the page.',
 
   // Table
@@ -91,8 +90,6 @@ export const EXPLORER_TEXT = {
   points: (n: number, year: number) => `${n} countries have both figures for ${year}.`,
   dropped: (n: number) => (n === 1 ? ' 1 with a zero or negative value is left off the log scale.' : ` ${n} with zero or negative values are left off the log scale.`),
   noPoints: (year: number) => `No country has both figures for ${year}. Pick another year or measure.`,
-  pin: (name: string) => `Keep ${name}'s label`,
-  unpin: (name: string) => `Remove ${name}'s label`,
 } as const;
 
 /** Starting points: a view and its settings. Shown on every view; a pressed one has a tick. */

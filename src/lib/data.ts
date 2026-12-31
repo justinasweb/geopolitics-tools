@@ -152,11 +152,6 @@ export function changed(source: string): string | undefined {
 /** Whether this build withholds a source's figures (never in a sample build). */
 export const isWithheld = (source: string): boolean => !data().sample && withheld(source);
 
-/** Whether a source is past its freshness deadline, by the runner's last public status. */
-export function isDelayed(source: string): boolean {
-  return Boolean(data().status?.sources[source]?.stale);
-}
-
 /** The edition a source line names, read from the source's own files: the WEO's release ("October 2026"); for WRI
  *  Aqueduct, whose terms ask for it, the day its files were downloaded with its site and licence
  *  ("accessed on 25 Oct 2026, aqueduct.wri.org (CC BY 4.0)"); for PeeringDB, the day its files were fetched

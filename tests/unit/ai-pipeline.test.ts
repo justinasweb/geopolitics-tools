@@ -247,6 +247,18 @@ describe('the check in CI', () => {
     }
   });
 
+  it('only warns about a skipped draft, whatever is wrong with it: it is never published', () => {
+    const skipped = (text: string, id = 'river:helmand') => approved(text, { id, approved: false, approvedOn: undefined, skipped: '2026-11-03' });
+    for (const [t, now] of [[skipped(GOOD), moved], [skipped(BAD), stored]] as const) {
+      for (const driftWarns of [true, false]) expect(run(t, now, driftWarns)).toMatchObject({ failed: [], warned: ['river:helmand'] });
+    }
+    // A country summary, the kind whose facts move with the data.
+    const r = checkTexts(['dossier:USA'], { driftWarns: true }, { text: () => skipped(GOOD, 'dossier:USA'), stored: () => stored, now: () => moved });
+    expect(r).toMatchObject({ failed: [], warned: ['dossier:USA'] });
+    // The same draft, not skipped, still fails.
+    expect(run(approved(GOOD, { approved: false, approvedOn: undefined }), moved, true)).toMatchObject({ failed: ['river:helmand'] });
+  });
+
   it('runs ai:check with --drift-warns on every CI run, pull request or not, so a data refresh never turns main red', async () => {
     const { readFileSync } = await import('node:fs');
     const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');

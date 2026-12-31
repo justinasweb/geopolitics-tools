@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dossierFor, peopleSection } from '../../src/lib/dossier.ts';
+import { dossierFor, latestFullYear, peopleSection } from '../../src/lib/dossier.ts';
 
 // A country page's money, people, technology and climate sections (every country page has them, spec D20) on the
 // sample files, which only cover the United States, China and Russia: the age pyramid's five-year steps and the year it
@@ -29,5 +29,19 @@ describe('Country page sections', () => {
     const chn = dossierFor('CHN', 2026);
     expect(chn.money && chn.tech && chn.climate).toBeTruthy();
     expect(dossierFor('TUV', 2026)).toEqual({ money: null, people: null, tech: null, climate: null });
+  });
+});
+
+describe('notable AI models on a country page', () => {
+  const byYear = { 2025: 60, 2026: 72, 2027: 2 };
+
+  it('shows the last complete year, never the one still running', () => {
+    expect(latestFullYear(byYear, '2026-12-31')).toEqual({ value: 60, year: 2025 });
+    expect(latestFullYear(byYear, '2027-01-01')).toEqual({ value: 72, year: 2026 });
+    expect(latestFullYear(byYear, '2027-12-31T23:00:00Z')).toEqual({ value: 72, year: 2026 });
+  });
+
+  it('shows nothing for a place whose only models are from the running year', () => {
+    expect(latestFullYear({ 2027: 1 }, '2027-03-01')).toBeNull();
   });
 });
