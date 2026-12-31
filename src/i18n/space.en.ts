@@ -13,7 +13,6 @@ export const SPACE_TEXT = {
   /** Constellation names as written in prose. */
   names: { STARLINK: 'Starlink', KUIPER: 'Kuiper', ONEWEB: 'OneWeb', QIANFAN: 'Qianfan', GUOWANG: 'Guowang', YAOGAN: 'Yaogan' } as Record<string, string>,
   sitesMark: 'Launch site (size: launches that year)',
-  sitesLabel: (y: number) => `Launch sites, ${y}`,
   siteTip: (site: string, n: string, y: number) => `${site}: ${n} launch${n === '1' ? '' : 'es'} in ${y}`,
   sites: 'Launch sites',
   sitesCaption: (y: number) => `Launches from each site in ${y} and since the first launch; a site counts for the country it is in, except Baikonur (in Kazakhstan), which counts for Russia, which leases and runs it; a sea platform counts for the state that runs it.`,

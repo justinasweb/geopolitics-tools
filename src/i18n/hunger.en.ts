@@ -27,8 +27,6 @@ export const HUNGER_TEXT = {
   label: labelOf,
   /** The same after a figure in a ranked row: "Oct 2026 – Jan 2027 projection". */
   rowPeriod: (kind: string, period: string) => `${period} ${kindOf(kind)}`,
-  /** What the analysis does with its people: an assessment estimates them, a projection projects them. */
-  verb: (kind: string) => (kindOf(kind) === 'projection' ? 'projected' : 'estimated'),
   /** Beside a count from an analysis of part of the country. */
   ofAnalysed: (analysed: string) => `(of ${analysed} people analysed)`,
   /** The same beside a figure that has its tags with it. */

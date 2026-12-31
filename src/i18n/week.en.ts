@@ -30,7 +30,6 @@ export function range(from: string, to: string, o: { long?: boolean; year?: bool
 
 /** "Sep 2026" or "September 2026" from YYYY-MM; "Aug–Sep 2026" for two months. */
 export const month = (m: string, long = false) => `${(long ? LONG : MONTHS)[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
-export const monthName = (m: string) => LONG[Number(m.slice(5, 7)) - 1];
 export const months = (a: string, b: string) => (a.slice(0, 4) === b.slice(0, 4) ? `${MONTHS[Number(a.slice(5, 7)) - 1]}–${month(b)}` : `${month(a)} – ${month(b)}`);
 
 const MINUS = '−';
@@ -112,7 +111,6 @@ export const PRICE_TEXT: Record<string, { name: string; unit: string }> = {
 };
 
 export const WEEK_TEXT = {
-  section: 'This week',
   crumb: 'This week',
   title: (r: string) => `Last 7 days: ${r}`,
   /** The h1 before its dates, which do not wrap: "Last 7 days:", "Week 45:". */
@@ -254,7 +252,6 @@ export const WEEK_TEXT = {
   feedSource: { disaster: 'GDACS', quake: 'USGS', conflict: 'UCDP', prices: 'World Bank', outage: 'IODA', food: 'IPC' } as Record<string, string>,
   updated: (d: string, t?: string) => `Updated ${d}${t ? `, ${t} UTC` : ''}`,
   monthly: (m: string) => `${m}, monthly averages`,
-  since: (d: string, to: string) => `${d} – ${to}`,
 
   go: {
     ai: 'Open the AI map', space: 'Open the space map', shipping: 'Open the chokepoints map', disaster: 'Open the disasters map', conflict: 'Open the conflict map', food: 'Open the food crises map', outage: 'Open the outages map', sanctions: 'Open the sanctions map',
@@ -313,7 +310,6 @@ export const WEEK_TEXT = {
   shippingChange: (c: number) => changeCell(c),
   shippingDays: (from: string, to: string) => dayRange(from, to, { short: true, year: true }),
   shippingNote: (days: string, fetched: string) => `The 7 days ${days} are the last ones PortWatch had counts for when the site fetched them on ${fetched}: its counts end some days before each fetch, so these are not the week’s days. The usual level is the median for the same week in the three years before. A chokepoint is below it at 10% or more below, and disrupted at 30% or more. Counts are estimates from ship signals.`,
-  shippingMore: (x: number) => `And ${s(x, 'more', 'more')} on the chokepoints map.`,
   // Earthquakes (USGS catalogue, magnitude 5.5 and up), on the disaster card
   quakesHead: (total: number, minMag: number) => `${s(total, 'earthquake', 'earthquakes')} of magnitude ${minMag} or more`,
   quakesLabel: (minMag: number) => `Earthquakes of magnitude ${minMag} or more`,
@@ -321,7 +317,6 @@ export const WEEK_TEXT = {
   quakesMore: (x: number) => `And ${s(x, 'more', 'more')} on the disasters map.`,
   quakesRule: (span: string, minMag: number, fallback: boolean, fetched: string) => `Earthquakes of magnitude ${minMag} or more that happened ${span}${fallback ? ' (fewer than three reached magnitude 6, so the list starts at 5.5)' : ''}, from the USGS catalogue fetched ${fetched}. Magnitudes and depths are USGS’s, and USGS revises them.`,
   quakesSource: 'USGS Earthquake Hazards Program',
-  alertsKey: 'Levels are GDACS’s own: red, the highest, is a solid triangle; orange is an outline.',
 
   // Conflict
   conflictHead: (top: string, ups: string[], prev: string, latest: string) =>
@@ -341,7 +336,6 @@ export const WEEK_TEXT = {
   pricesCaption: 'Change on the month before and on the same month a year earlier. Monthly averages in US dollars.',
   // Food crises: Phase 5 counts people; IPC's classification of areas is another thing and is never named here.
   inForce: (d: string) => `analyses in force on ${d}`,
-  countries: (x: number) => s(x, 'country', 'countries'),
   foodHead: (x: number) => (x ? `${s(x, 'country', 'countries')} with people in catastrophic hunger (IPC Phase 5)` : 'No country with people in catastrophic hunger (IPC Phase 5)'),
   foodLabel: 'People in IPC Phase 5 (catastrophe), by country',
   foodCaption: (d: string) => `People in Phase 5 (catastrophe) in each country’s IPC or Cadre Harmonisé analysis in force on ${d}. ${PHASE5_NOTE}`,
@@ -403,7 +397,6 @@ export const WEEK_TEXT = {
   sanctionsSplitRow: (detail: string) => `Added: ${detail}.`,
   sanctionsSplitNote: (name: string, detail: string) => `${name}, entries added: ${detail}. Programmes are each source’s own grouping; the US Entity List has none. An entry under several programmes counts under the first one listed.`,
   sanctionsEntry: 'An entry can be a person, company, ship or aircraft; the figures count entries, not how strict the measures are.',
-  sanctionsSince: (d: string) => `Compared with the lists as they stood on ${d}.`,
 
   // Latest feed
   feedTitle: 'Latest',
@@ -433,13 +426,11 @@ export const WEEK_TEXT = {
   pick: 'Go to a week',
   pickOption: (x: number, r: string) => `Week ${x} · ${r}`,
   pickLive: (r: string) => `Last 7 days · ${r}`,
-  newer: 'Back to this week',
 
   // The week in brief (AI summary, approved by the editor; a later task fills it)
   /** With the summary's own week, which on the live page is the last closed one: "The week in brief: 2–8 November". */
   summaryTitle: (r: string) => `The week in brief: ${r}`,
   aiLabel: 'Drafted with AI from that week’s data and reviewed by the editor',
-  aiShort: 'Drafted with AI, reviewed by the editor',
   summaryWeek: (x: number, r: string) => `Week ${x}, ${r}`,
   approved: (d: string) => `Approved ${d}`,
   howMade: 'How this summary is made',

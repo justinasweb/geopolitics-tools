@@ -106,7 +106,6 @@ export const CHOKEPOINTS_TEXT = {
   colBase: 'Usual',
   colChange: 'Against usual',
   colLast: 'Data to',
-  summary: 'Summary',
   related: 'Related',
   /** Said once, near the headline: what a crossing is. */
   counting: 'PortWatch counts a crossing in either direction from a ship’s position signals (AIS).',
@@ -188,7 +187,6 @@ export const CHOKEPOINTS_TEXT = {
   partMonth: (month: string, to: string) => `${month} (to ${to})`,
   types: { n_tanker: 'Tankers', n_container: 'Container ships', n_dry_bulk: 'Bulk carriers', n_general_cargo: 'General cargo', n_roro: 'Ro-ro (vehicles)' } as Record<string, string>,
   other: 'Other',
-  industries: 'Main industries of the trade through it (PortWatch)',
   others: 'Other chokepoints',
   allPoints: (n: number) => `All ${n} chokepoints`,
   mapView: 'Map view',

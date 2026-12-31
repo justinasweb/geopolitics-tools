@@ -46,7 +46,6 @@ export const DISASTERS_TEXT = {
   none: 'No alerts',
   noneIn: 'No alerts in this period',
   figureLabel: 'Alerts',
-  measure: 'alerts',
   alerts: (n: number) => `${n} alert${n === 1 ? '' : 's'}`,
   level: (l: string) => LEVEL[l] ?? l,
   levelAlert: (l: string) => `${LEVEL[l] ?? l} alert`,

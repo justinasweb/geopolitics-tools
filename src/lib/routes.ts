@@ -462,17 +462,6 @@ export function hashMap(): Record<string, string> {
   return out;
 }
 
-/** Counts by kind, for the build log and docs. */
-export const routeCounts = () => {
-  const c: Record<string, { live: number; indexed: number; hidden: number }> = {};
-  for (const r of routes()) {
-    const k = (c[r.kind] ??= { live: 0, indexed: 0, hidden: 0 });
-    if (r.live) k.live++; else k.hidden++;
-    if (r.live && r.indexed) k.indexed++;
-  }
-  return c;
-};
-
 /**
  * A few lines of JavaScript that move an old hash link (/#/country/RUS) to its page. Servers never see the part
  * after "#", so this runs on the home and 404 pages; unknown hashes stay where they are.

@@ -192,7 +192,6 @@ export const tagged = (text: string, status?: 'estimate' | 'projection' | 'preli
 export const SOURCE_TEXT = {
   source: 'Source:', sources: 'Sources', updated: 'Updated', fetched: 'Fetched', cite: 'Copy citation', withheld: 'Withheld', noData: 'No data',
   share: 'Share', copyLink: 'Copy link', shareOn: (p: string) => `Share on ${p}`,
-  since: (prev: string) => `since ${prev}`,
 };
 
 export const YEAR_TEXT = { year: 'Year', play: 'Play years', pause: 'Pause', estimate: 'estimate' };

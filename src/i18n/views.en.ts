@@ -535,7 +535,6 @@ export const PARTS_TEXT = {
   refugees: 'Refugees',
   asylum: 'Asylum seekers',
   asylumNote: 'claims not yet decided',
-  oip: 'Others in need of international protection',
   oipShort: 'Others in need of protection',
   /** Notes worked out from the figures, for the latest year. */
   mostlyAsylum: (share: string, year: number) => `${share} of the ${year} figure are asylum seekers whose claims were not yet decided (UNHCR).`,

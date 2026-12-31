@@ -53,7 +53,6 @@ export const MAP_TEXT = {
   rank: (rank: number, of: number) => `${rank} of ${of} listed`,
   selected: (name: string) => `${name} selected`,
   cleared: 'Selection cleared, world overview shown',
-  yearShown: (year: number) => `Showing ${year}`,
   movedYear: (want: number, got: number) => `${want} is not in this source; showing ${got}, the nearest year it has.`,
 };
 

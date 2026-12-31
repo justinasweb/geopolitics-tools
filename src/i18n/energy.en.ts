@@ -39,7 +39,6 @@ const LAYER = {
 const MARKS = { flows: 'Largest flows', pipe: 'Pipeline gas', lng: 'LNG' };
 
 export const ENERGY_TEXT = {
-  hub: 'Resources',
   fuelLabel: 'Fuel',
   layerLabel: 'Measure',
   sub: 'by country',
@@ -172,7 +171,6 @@ export const ENERGY_TEXT = {
   from: 'From',
   to: 'To',
   amount: 'Amount',
-  route: 'Route',
   // The country panel.
   balanceBlock: (year: number) => `Balance, ${year}`,
   balanceCaption: 'EIA estimates; net trade is output minus use',

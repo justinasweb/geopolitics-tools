@@ -29,7 +29,6 @@ const FLOWS_MARK = 'Largest flows';
 
 export const FOOD_TEXT = {
   section: 'Food and fertiliser',
-  hub: 'Resources',
   commodityLabel: 'Commodity',
   layerLabel: 'Measure',
   sub: 'by country',
@@ -101,7 +100,6 @@ export const FOOD_TEXT = {
       : 'This site takes fertiliser flows from UN Comtrade, not from FAOSTAT’s own bilateral fertiliser matrix, and this map has none.');
     return out;
   },
-  caveat: (c: string, layer: Layer) => FOOD_TEXT.caveats(c, layer, null).join(' '),
   // The world panel.
   highest: 'Highest',
   netExporters: 'Largest net exporters',
@@ -164,7 +162,6 @@ export const FOOD_TEXT = {
   totalRow: 'Total, reporting countries',
   related: 'Related',
   sameCommodity: 'Same commodity, another measure',
-  sameMeasure: 'Same measure, another commodity',
   countryPage: 'Country page',
   indicatorPage: 'Ranked table and trend',
   notes: 'Notes',
@@ -200,7 +197,6 @@ export const FOOD_TEXT = {
     `FAO. FAOSTAT: ${domains}, ${years}. Licence: CC BY 4.0. Accessed ${accessed}. Retrieved via ${url}.`,
   domainsCrops: 'Crops and livestock products; Trade (crops and livestock products); Detailed trade matrix',
   domainsFertilisers: 'Fertilizers by Nutrient',
-  ogCaption: (title: string, year: number) => `${title}, ${year}`,
 };
 
 const RUSSIA = 'Russia’s customs service stopped publishing foreign trade statistics in 2022. It resumed some aggregate figures in 2023, but not by commodity and partner, so FAOSTAT’s trade figures for Russia since then are estimates from its trading partners’ records.';
