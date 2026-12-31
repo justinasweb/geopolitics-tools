@@ -6,9 +6,9 @@ updated: "2026-11-11"
 approved: true
 author: "ai"
 model: "manual (Claude chat)"
-factsHash: "sha256:bcb932d3a9d69a0d77a08be8d273d02a"
+factsHash: "sha256:355ac7366009641e0b3c033c145e6181"
 drafted: "2026-11-10"
-approvedOn: "2026-11-10"
+approvedOn: "2026-12-31"
 approvedVia: "pr"
 ---
 
