@@ -6,7 +6,7 @@
 #             the production deploy, so the week's archive page is live before the digest links to it.
 #   digest    started by the Worker's hourly cron at the digest's hour (DIGEST_AT, default Monday 08:00 UTC): sends
 #             the owner the post for the Telegram channel with a Post button. Nothing reaches the channel until the
-#             owner taps it, and nothing at all while the site is on the holding page (SITE_HOLDING).
+#             owner taps it.
 # Both can be run by hand: Actions → week → Run workflow, with an ISO week such as 2026-45 or empty for the last one.
 name: week
 on:
@@ -29,9 +29,6 @@ permissions:
 concurrency:
   group: week-${{ inputs.task }}
   cancel-in-progress: false
-env:
-  # As in ci.yml: the site is on the holding page until the repository variable SITE_HOLDING is false.
-  SITE_HOLDING: ${{ vars.SITE_HOLDING != 'false' }}
 
 jobs:
   week:
@@ -42,20 +39,13 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       WEEK: ${{ inputs.week }}
     steps:
-      - name: Nothing to post while the site is on the holding page
-        if: inputs.task == 'digest' && env.SITE_HOLDING == 'true'
-        run: echo "No digest, SITE_HOLDING is true." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v7
-        if: inputs.task == 'summary' || env.SITE_HOLDING != 'true'
         with: { ref: main }
       - uses: actions/setup-node@v7
-        if: inputs.task == 'summary' || env.SITE_HOLDING != 'true'
         with: { node-version-file: .nvmrc, cache: npm }
-      - if: inputs.task == 'summary' || env.SITE_HOLDING != 'true'
-        run: npm ci
+      - run: npm ci
       # The frozen weeks come with the snapshot (pipeline/pull.ts, data/raw/weeks/).
       - name: Pull the latest data snapshot
-        if: inputs.task == 'summary' || env.SITE_HOLDING != 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -96,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref main
       - name: Send the digest to the owner for review
-        if: inputs.task == 'digest' && env.SITE_HOLDING != 'true'
+        if: inputs.task == 'digest'
         env:
           # When Cloudflare blocks the page check, the digest checks the production deploy instead (gh api).
           GH_TOKEN: ${{ github.token }}

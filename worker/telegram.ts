@@ -9,7 +9,7 @@
 // - It stores almost nothing. A decision on a draft starts a GitHub Actions run (ai-review.yml, with GH_DISPATCH_TOKEN) that
 //   records it in the repository with the text's id and the hash of the version the owner saw, both carried in the
 //   button itself; the normal deploy follows. The digest's Post button sends the message the owner saw, as it is,
-//   to the channel (TELEGRAM_CHANNEL_ID), and never while the site is on the holding page (HOLDING). Each week has a
+//   to the channel (TELEGRAM_CHANNEL_ID). Each week has a
 //   record in the SNAPSHOTS bucket (digest/posted/<week>.json): "sending" while a tap's post is on its way (a lock
 //   that expires, written only if nothing else wrote first) and "posted" once the channel has it, so a second tap,
 //   or Telegram sending the same tap again, does not post twice.
@@ -28,8 +28,6 @@ export interface TelegramEnv extends GitHubEnv {
   TELEGRAM_WEBHOOK_SECRET?: string;
   /** The public channel the weekly digest is posted to (its @name or numeric id). */
   TELEGRAM_CHANNEL_ID?: string;
-  /** "true" while the site's domain serves the holding page: nothing is posted to the channel. */
-  HOLDING?: string;
   /** The digest's day and hour, "mon 08" (UTC). */
   DIGEST_AT?: string;
   /** Where each posted digest is recorded (digestKey), so a week is never posted twice. */
@@ -168,10 +166,6 @@ async function onDigest(c: { action: 'p' | 'x'; week: string }, q: CallbackQuery
   }
 
   // Post: the message the owner saw goes to the channel as it is (its text and formatting, without the buttons).
-  if (env.HOLDING === 'true') {
-    await answer(T.postHolding, true);
-    return { did: 'refused', week: c.week, why: 'holding' };
-  }
   if (!env.TELEGRAM_CHANNEL_ID) {
     await answer(T.postNoChannel, true);
     return { did: 'refused', week: c.week, why: 'no channel' };
@@ -248,9 +242,8 @@ async function onMessage(m: Message, env: TelegramEnv): Promise<Outcome> {
   return { did: 'dispatched', action: 'edit', id: ref.id, status };
 }
 
-/** The hourly cron's part: at the digest's hour, start the week workflow's digest (never while on the holding page). */
-export async function digestCron(env: TelegramEnv, now: Date): Promise<{ digest: 'not due' | 'holding' | number }> {
+/** The hourly cron's part: at the digest's hour, start the week workflow's digest. */
+export async function digestCron(env: TelegramEnv, now: Date): Promise<{ digest: 'not due' | number }> {
   if (!digestDue(now, env.DIGEST_AT)) return { digest: 'not due' };
-  if (env.HOLDING === 'true') return { digest: 'holding' };
   return { digest: await dispatch(env, WEEK_WORKFLOW, { task: 'digest' }) };
 }

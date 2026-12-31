@@ -67,7 +67,7 @@ for (const path of htmlPages) {
     // row by row.
     const rowSourced = (el) => el.matches('table') && /Source/.test(el.tHead?.textContent ?? '') && /Year|year/.test(el.tHead?.textContent ?? '');
     for (const el of document.querySelectorAll(FIGURES)) {
-      if (el.closest('[hidden], template, .gt-holding, nav, footer, header, #corrections') || rowSourced(el)) continue;
+      if (el.closest('[hidden], template, nav, footer, header, #corrections') || rowSourced(el)) continue;
       // Its own box, then each box around it up to the nearest section (or six levels).
       let n = el, fine = false;
       for (let i = 0; n && i < 7 && !fine; n = n.parentElement, i++) {

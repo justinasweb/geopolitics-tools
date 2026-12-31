@@ -48,13 +48,10 @@ build; 100 Previews per Worker, oldest deleted automatically.
   [ai-drafting.md](ai-drafting.md)): `ANTHROPIC_API_KEY`, and `GH_PR_TOKEN` so its pull requests get checks and a Preview. Optional: `CF_ACCESS_CLIENT_ID`
   and `CF_ACCESS_CLIENT_SECRET`, an Access service token, so CI can check Previews once they are private.
   Without it the Preview check notices the Access login page and skips.
-- Repository variables (optional): `PRODUCTION_URL` (leave unset until launch: the domain shows only the holding
-  page until then, so the production checks run on the workers.dev address; set it to `https://geopolitics.tools`
-  at launch), `SITE_INDEXABLE` (`true` at launch: removes `noindex` and
-  opens `robots.txt` on `geopolitics.tools` only; every other host stays noindex), `SITE_HOLDING` (`false` at launch: production stops serving the holding page as
-  the home page; until then production builds get it and pull request builds get the homepage, with the development index at `/dev` (production builds never have the `/dev` pages, at launch or after); nothing is
-  posted to the Telegram channel while it is on), `DIGEST_AT` (the weekly digest's day and hour in UTC, `mon 08` when
-  unset).
+- Repository variables (optional): `PRODUCTION_URL` (the address the production checks run against,
+  `https://geopolitics.tools`; unset, they run on the workers.dev address), `SITE_INDEXABLE` (`true`: no `noindex`, and
+  `robots.txt` opens on `geopolitics.tools` only; every other host stays noindex), `DIGEST_AT` (the weekly digest's day
+  and hour in UTC, `mon 08` when unset).
 
 ## Correction form
 
@@ -78,28 +75,24 @@ Abuse protection, all without cookies or third-party scripts:
 Previews get no Telegram secrets, so on a Preview the form answers "Reports cannot be sent from here right now" and
 offers the email link; only production delivers reports.
 
-## Before launch: noindex everywhere
+## Noindex everywhere unless `SITE_INDEXABLE`
 
-Until `SITE_INDEXABLE` is `true`, every build, production and Previews alike, carries three signals:
+Unless `SITE_INDEXABLE` is `true`, every build, production and Previews alike, carries three signals:
 
 - `X-Robots-Tag: noindex` on every file (added to `_headers` at build time by `astro.config.mjs`; `/api/` sets its own),
-- `<meta name="robots" content="noindex">` on every page, including the holding page,
+- `<meta name="robots" content="noindex">` on every page,
 - `robots.txt` with `Disallow: /`.
 
 The browser checks (`tests/e2e/smoke.mjs`) fail if any of them is missing, so a deploy that loses one shows red.
-On top of that, while `SITE_HOLDING` is on, `geopolitics.tools` shows only the holding page: the Worker sends every
-other address there with a 302 (`worker/index.ts`, switched on by the `HOLDING` variable the production deploy sets).
-The workers.dev address and Previews keep every page, so CI can check them; they are not linked anywhere.
-
 ## Data files are never indexed
 
-The map data (`/map/*.json`), the basemap (`/geo/*.json`) and the CSVs (`/downloads/*.csv`) carry `X-Robots-Tag: noindex` after launch too, from
+The map data (`/map/*.json`), the basemap (`/geo/*.json`) and the CSVs (`/downloads/*.csv`) carry `X-Robots-Tag: noindex` even when the pages are indexable, from
 their own blocks in `public/_headers`. They stay open in `robots.txt`: crawlers need the JSON to render the maps.
 `scripts/check-dist.mjs` fails the build if one of the three blocks is missing or one of these files is in the sitemap.
 
 ## Only the production domain is ever indexable
 
-After launch too, the Worker (`worker/index.ts`) adds `X-Robots-Tag: noindex` to every response whose host is not
+With `SITE_INDEXABLE` on too, the Worker (`worker/index.ts`) adds `X-Robots-Tag: noindex` to every response whose host is not
 exactly `geopolitics.tools`: the workers.dev address, every Preview and `www`. So turning `SITE_INDEXABLE` on opens
 only the production domain, even though Previews and workers.dev serve a build with the same setting. On
 `geopolitics.tools` the Worker changes nothing, apart from the Atlas's `noindex, follow` on addresses with a query.
@@ -109,10 +102,9 @@ to cover it.
 
 ## Analytics
 
-Fathom (cookieless, site `DNBPMMDA`, set in `src/lib/site.ts`) is tagged on every page and on the holding page,
+Fathom (cookieless, site `DNBPMMDA`, set in `src/lib/site.ts`) is tagged on every page,
 with `data-included-domains="geopolitics.tools"`: Fathom counts visits only there, never on workers.dev, Previews
-or localhost. Until launch that domain serves only the holding page, so only it is counted; at launch every page
-is, with no change. The homepage also sends seven Fathom events, one for each group of links (page-engine.md, Homepage);
+or localhost. The homepage also sends seven Fathom events, one for each group of links (page-engine.md, Homepage);
 they are plain names ("home: tool"), with no cookie or personal data.
 
 ## R2 buckets

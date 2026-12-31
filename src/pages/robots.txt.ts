@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { indexable } from '../lib/site';
 
-// Before launch everything is disallowed; after, the data cache, site search's index and the development pages (/dev,
+// Unless the site is indexable everything is disallowed; when it is, the data cache, site search's index and the development pages (/dev,
 // the index of built pages, and everything under it) are, and the sitemap is named.
 export const GET: APIRoute = ({ site }) =>
   new Response(

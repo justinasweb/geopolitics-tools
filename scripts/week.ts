@@ -7,7 +7,7 @@
 //   npm run week:digest [-- --week 2026-45]    on the digest's day: send the owner the post for the Telegram channel
 //                                              (a link to the week's archive page and its approved summary, or the
 //                                              page's "What changed" rows) with a Post button. Nothing reaches the channel until
-//                                              the owner taps Post, and nothing at all while SITE_HOLDING is true.
+//                                              the owner taps Post.
 //
 // Both read the frozen week from data/raw/weeks/<id>.json (pipeline/pull.ts brings it from R2). Without --week they
 // take the last closed week. GITHUB_OUTPUT gets commit=true when the summary run saved files, and deploy=true when it
@@ -131,7 +131,7 @@ export function digestPost(id: string, w: WeekData, summaryText: string | null, 
   return lines.join('\n');
 }
 
-export type DigestResult = 'holding' | 'not archived' | 'not live' | 'deploy failed' | 'sent' | 'not sent';
+export type DigestResult = 'not archived' | 'not live' | 'deploy failed' | 'sent' | 'not sent';
 
 /** What the check of the week's page found: its status, and whether Cloudflare blocked the check itself (a 403 with
  *  cf-mitigated or a challenge page), which says nothing about whether the page is live. */
@@ -142,8 +142,7 @@ export interface DeployCheck { state: 'ok' | 'failed' | 'unknown'; detail: strin
 /** Sends the owner the digest for review, with Post and Don't post. It refuses only when the page is really missing
  *  (404, 410) or the deploy failed: a check Cloudflare blocks, or that gets no answer or a server error, falls back to
  *  the deploy, and the owner, who reviews every digest before it is posted, is told the page was not checked. */
-export async function digest(id: string, b: Bot, o: { holding: boolean; check?: (url: string) => Promise<PageCheck>; deployed?: (id: string) => Promise<DeployCheck> }): Promise<DigestResult> {
-  if (o.holding) { say(T.digestHolding); return 'holding'; }
+export async function digest(id: string, b: Bot, o: { check?: (url: string) => Promise<PageCheck>; deployed?: (id: string) => Promise<DeployCheck> } = {}): Promise<DigestResult> {
   const w = loadWeek(id);
   if (!w) { await b.send(T.digestNotArchived(weekNumber(id))); return 'not archived'; }
   const url = weekUrl(id);
@@ -233,7 +232,7 @@ async function main() {
     return;
   }
   if (cmd === 'digest') {
-    say(`week ${id}: digest ${await digest(id, b, { holding: process.env.SITE_HOLDING === 'true' })}`);
+    say(`week ${id}: digest ${await digest(id, b)}`);
     return;
   }
   throw new Error('Commands: summary, digest (see docs/telegram.md)');

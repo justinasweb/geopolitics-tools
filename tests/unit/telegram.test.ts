@@ -101,10 +101,6 @@ describe('the webhook', () => {
     expect(calls).toEqual([]);
   });
 
-  it('is reachable while the domain is on the holding page', async () => {
-    stubFetch();
-    expect((await post({ update_id: 1 }, undefined, { ...env, HOLDING: 'true' })).status).toBe(200);
-  });
 
   it('starts the review run on Approve, then takes the buttons away', async () => {
     const calls = stubFetch();
@@ -248,19 +244,17 @@ describe('the webhook', () => {
     expect(calls.some((c) => c.body.chat_id === '@geopoliticstools')).toBe(false);
   });
 
-  it('never posts while the site is on the holding page, or without a channel', async () => {
+  it('never posts without a channel', async () => {
     const calls = stubFetch();
-    expect(await handleUpdate(tap('p|2026-45'), { ...env, HOLDING: 'true' })).toMatchObject({ did: 'refused', why: 'holding' });
     expect(await handleUpdate(tap('p|2026-45'), { ...env, TELEGRAM_CHANNEL_ID: undefined })).toMatchObject({ did: 'refused', why: 'no channel' });
     expect(calls.some((c) => c.body.chat_id === '@geopoliticstools')).toBe(false);
   });
 });
 
 describe('the digest’s clock', () => {
-  it('starts the week workflow’s digest at its hour, never while on the holding page', async () => {
+  it('starts the week workflow’s digest at its hour', async () => {
     const calls = stubFetch();
     expect(await digestCron(env, new Date('2026-11-09T07:41:00Z'))).toEqual({ digest: 'not due' });
-    expect(await digestCron({ ...env, HOLDING: 'true' }, new Date('2026-11-09T08:41:00Z'))).toEqual({ digest: 'holding' });
     expect(calls).toEqual([]);
     expect(await digestCron(env, new Date('2026-11-09T08:41:00Z'))).toEqual({ digest: 204 });
     expect(calls[0].url).toMatch(/workflows\/week\.yml\/dispatches$/);

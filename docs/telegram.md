@@ -8,7 +8,7 @@ The site's Telegram bot already sends data alerts and correction reports to the 
    from that week's figures, checked, and sent for review.
 3. **Weekly digest.** On a fixed day (Monday 08:00 UTC unless changed), the owner gets the post for the public channel:
    a link to the week's archive page and the approved summary, or, when the week has none, the page's "What changed" rows. It goes to the channel only
-   when the owner taps **Post**, and never while the site is on the holding page.
+   when the owner taps **Post**.
 
 ## How it fits together
 
@@ -93,10 +93,6 @@ skipped because an earlier job failed (the tests, say) counts as a failed deploy
 one, or one it cannot find, sends the digest with a note that the page was not checked (the owner reviews it before
 tapping Post). From 23 Nov 2026, after week 47's digest stopped on such a 403.
 
-**Holding page.** Nothing is posted while the site is on the holding page, checked three times: the Worker does not
-start the digest while `HOLDING` is `true`, `week.yml` skips it while `SITE_HOLDING` is not `false`, and the Post
-button refuses while `HOLDING` is `true`.
-
 ## Settings
 
 | Where | Name | What |
@@ -107,11 +103,10 @@ button refuses while `HOLDING` is `true`.
 | Repository secret | `TELEGRAM_CHANNEL_ID` | **New.** The public channel for the digest: its `@name`, or its numeric id (`-100…`) |
 | Repository secret | `ANTHROPIC_API_KEY` | Already set for drafting; `week.yml` uses it for the summaries |
 | Repository variable | `DIGEST_AT` | Optional. The digest's day and hour in UTC, such as `mon 08` (the default) or `tue 06`. Takes effect on the next production deploy |
-| Repository variable | `SITE_HOLDING` | Already there. While it is not `false`, nothing is posted to the channel |
 
 The production deploy (`ci.yml`) copies `GH_DISPATCH_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`,
-`TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_CHANNEL_ID` into the Worker's secrets, and passes `DIGEST_AT` and `HOLDING` as
-variables. Previews get none of them, so the webhook answers 503 there.
+`TELEGRAM_WEBHOOK_SECRET` and `TELEGRAM_CHANNEL_ID` into the Worker's secrets, and passes `DIGEST_AT` as a
+variable. Previews get none of them, so the webhook answers 503 there.
 
 ## The owner's steps
 
@@ -135,8 +130,7 @@ variables. Previews get none of them, so the webhook answers 503 there.
      -d drop_pending_updates=true
    ```
 
-   Telegram answers `{"ok":true,"result":true,"description":"Webhook was set"}`. The domain works for `/api/` while
-   the site is on the holding page. To check it later:
+   Telegram answers `{"ok":true,"result":true,"description":"Webhook was set"}`. To check it later:
 
    ```bash
    curl -sS "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo"

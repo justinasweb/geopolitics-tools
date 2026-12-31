@@ -356,13 +356,12 @@ describe('the summary and digest runs', () => {
     expect(post).toContain('• New data: IMF World Economic Outlook, data to 2031 (includes projections) (IMF World Economic Outlook)');
   });
 
-  it('sends the digest to the owner with Post, never while on the holding page or before the page is live', async () => {
+  it('sends the digest to the owner with Post, never before the page is live', async () => {
     repo();
-    expect(await digest('2026-45', b, { holding: true })).toBe('holding');
     expect(sent).toEqual([]);
-    expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 404 }) })).toBe('not live');
+    expect(await digest('2026-45', b, { check: async () => ({ status: 404 }) })).toBe('not live');
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 200 }) })).toBe('sent');
+    expect(await digest('2026-45', b, { check: async () => ({ status: 200 }) })).toBe('sent');
     expect(sent).toHaveLength(2);
     const post = sent[1];
     expect(post.text).toContain('• Red alert: tropical cyclone, Philippines and Vietnam (GDACS)');
@@ -389,21 +388,21 @@ describe('the summary and digest runs', () => {
     let asked = 0;
     const deploy = (state: 'ok' | 'failed' | 'unknown') => async () => { asked++; return { state, detail: 'https://github.com/x/y/actions/runs/1' }; };
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: blocked, deployed: deploy('ok') })).toBe('sent');
+    expect(await digest('2026-45', b, { check: blocked, deployed: deploy('ok') })).toBe('sent');
     // The owner is told the page was not checked, then gets the intro and the post.
     expect(sent).toHaveLength(3);
     expect(sent[0].text).toMatch(/could not be checked \(Cloudflare blocked the check, 403\), but the production deploy with this week succeeded/);
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: blocked, deployed: deploy('failed') })).toBe('deploy failed');
+    expect(await digest('2026-45', b, { check: blocked, deployed: deploy('failed') })).toBe('deploy failed');
     expect(sent).toHaveLength(1);
     expect(sent[0].text).toMatch(/^No digest yet: .* the production deploy with this week failed/);
     // A deploy it cannot find: the digest goes to the owner with a warning to open the link first.
     sent.length = 0;
-    expect(await digest('2026-45', b, { holding: false, check: blocked, deployed: deploy('unknown') })).toBe('sent');
+    expect(await digest('2026-45', b, { check: blocked, deployed: deploy('unknown') })).toBe('sent');
     expect(sent[0].text).toMatch(/Open the link before you tap Post/);
     // A real 404 refuses without asking about the deploy.
     asked = 0;
-    expect(await digest('2026-45', b, { holding: false, check: async () => ({ status: 404 }), deployed: deploy('ok') })).toBe('not live');
+    expect(await digest('2026-45', b, { check: async () => ({ status: 404 }), deployed: deploy('ok') })).toBe('not live');
     expect(asked).toBe(0);
   });
 

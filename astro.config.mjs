@@ -7,7 +7,7 @@ const redirectsFile = {
   hooks: { 'astro:build:done': ({ dir }) => renameSync(new URL('redirects.txt', dir), new URL('_redirects', dir)) },
 };
 
-// Until launch (src/lib/site.ts) every file is sent with X-Robots-Tag: noindex, not only the HTML pages with their
+// Unless SITE_INDEXABLE is true (src/lib/site.ts) every file is sent with X-Robots-Tag: noindex, not only the HTML pages with their
 // meta tag: CSVs, images and JSON too, on the domain, workers.dev and Previews alike. /api/ sets its own.
 // It goes into the existing /* block: a second /* block would replace that block's headers, not add to them.
 const noindexHeader = {
