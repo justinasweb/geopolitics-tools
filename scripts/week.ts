@@ -1,8 +1,8 @@
 // This week's summary and the weekly digest (docs/telegram.md), run by the week workflow. Run through npm:
 //
 //   npm run week:summary [-- --week 2026-45]   after the data run froze a week: write its facts, draft the summary
-//                                              (ANTHROPIC_API_KEY), check it, save it as a draft and send it to the
-//                                              owner for review. Without a key, or if the draft fails the check
+//                                              (ANTHROPIC_API_KEY), check it and save it as a draft; the workflow
+//                                              sends it to the owner for review once pushed. Without a key, or if the draft fails the check
 //                                              twice, the week has no summary and its page shows the cards only.
 //   npm run week:digest [-- --week 2026-45]    on the digest's day: send the owner the post for the Telegram channel
 //                                              (a link to the week's archive page and its approved summary, or the
@@ -32,7 +32,6 @@ import { siteName } from '../src/lib/site.ts';
 import { digestKeyboard, WEEK } from '../src/lib/review.ts';
 import type { WeekData } from '../src/lib/week/model.ts';
 import { lastClosedWeek, prevWeek, weekNumber, weekRange } from '../src/lib/week/period.ts';
-import { sendReview } from './review.ts';
 import { bot, escapeHtml, type Bot } from './telegram.ts';
 
 const say = (s: string) => process.stdout.write(`${s}\n`);
@@ -52,7 +51,8 @@ export const weekUrl = (id: string, host = siteName) => `https://${host}/${SECTI
 
 export interface SummaryResult { outcome: 'not frozen' | 'exists' | 'no figures' | 'no key' | 'drafted' | 'dropped' | 'refused' | 'invalid facts'; detail?: string }
 
-/** Writes the week's facts, drafts its summary and sends it for review. Never redrafts a week that has a text. */
+/** Writes the week's facts and drafts its summary. Never redrafts a week that has a text. It does not send the draft
+ *  for review: the workflow does that once the draft is pushed, so an Approve tap always finds it on main. */
 export async function summary(id: string, client: () => DraftClient, b: Bot, on = today()): Promise<SummaryResult> {
   const w = loadWeek(id);
   if (!w) return { outcome: 'not frozen' };
@@ -85,7 +85,6 @@ export async function summary(id: string, client: () => DraftClient, b: Bot, on 
     return { outcome: 'dropped', detail: r.problems.join('\n') };
   }
   saveDraft(textId, { text: r.text, model: r.model, facts, on });
-  await sendReview(textId, b);
   return { outcome: 'drafted' };
 }
 
@@ -227,6 +226,8 @@ async function main() {
     const r = await summary(id, () => anthropicClient(), b);
     say(`week ${id}: ${r.outcome}${r.detail ? `\n${r.detail}` : ''}`);
     output('commit', String(['drafted', 'dropped', 'no key'].includes(r.outcome)));
+    // The text to send for review after the commit is pushed (week.yml).
+    if (r.outcome === 'drafted') output('send', `week:${id}`);
     // Production rebuilds only on a deploy: start one so the week's archive page is live before the digest links to it.
     output('deploy', String(r.outcome !== 'not frozen' && r.outcome !== 'exists' && r.outcome !== 'invalid facts'));
     return;

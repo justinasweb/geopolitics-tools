@@ -279,13 +279,21 @@ describe('the summary and digest runs', () => {
   }
   const model = (...replies: string[]): DraftClient => { let i = 0; return { complete: async () => ({ text: replies[Math.min(i++, replies.length - 1)], model: 'claude-sonnet-5-5' }) }; };
 
-  it('drafts, saves and sends a passing summary for review, once', async () => {
+  it('drafts and saves a passing summary once, and leaves sending it to the workflow', async () => {
     const r = repo();
     expect(await summary('2026-45', () => model(PUBLIC), b, '2026-11-09')).toEqual({ outcome: 'drafted' });
     expect(readText('week:2026-45', r)).toMatchObject({ text: PUBLIC, approved: false, drafted: '2026-11-09' });
-    expect(sent).toHaveLength(1);
-    expect(sent[0].text).toContain('For review');
+    // No Approve button yet: the draft is not on main until the workflow has pushed it.
+    expect(sent).toHaveLength(0);
     expect(await summary('2026-45', () => model(PUBLIC), b)).toEqual({ outcome: 'exists', detail: 'draft' });
+  });
+
+  it('sends the draft for review only after week.yml has pushed it', () => {
+    const yml = readFileSync(new URL('../../.github/workflows/week.yml', import.meta.url), 'utf8');
+    const push = yml.indexOf('git push origin HEAD:main');
+    expect(push).toBeGreaterThan(0);
+    expect(yml.indexOf('npm run ai:review -- send "$TEXT_ID"')).toBeGreaterThan(push);
+    expect(yml).toMatch(/for attempt in 1 2 3 4 5/);
   });
 
   it('drops a draft that fails twice and tells the owner the week shows the cards only', async () => {

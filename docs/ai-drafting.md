@@ -27,7 +27,7 @@ Facts files are in `src/data/ai/facts/<kind>/<id>.json` (`weeks/` for This week'
 | `npm run ai:check [-- <id>…]` | Checks stored texts against their current facts; CI runs it with `--all --drift-warns` on every pull request and push: an approved **short** text that still matches its committed facts file but not facts a source update moved (a dossier text gone `stale`, which the site hides) is a warning in the job summary, not a failure, so a data refresh never turns main red; a text that fails the number/fact check, an edited, unapproved or undated one, facts without a source, and a stale long page or hub intro (which shows its draft banner, not nothing) still fail. Run by hand without the flag, drift fails too. A short draft skipped on Telegram only ever warns: it is never published |
 | `npm run ai:approve -- <id> [--text-hash <h>] [--via cli\|telegram]` | Approves a short text |
 | `npm run ai:review -- send\|approve\|skip\|edit …` | The Telegram review step ([telegram.md](telegram.md)): sends drafts with Approve, Edit and Skip, and records a decision |
-| `npm run week:summary [-- --week 2026-45]` | Writes a closed week's facts, drafts its summary (100 to 150 words), checks it and sends it for review |
+| `npm run week:summary [-- --week 2026-45]` | Writes a closed week's facts, drafts its summary (100 to 150 words), checks it; the workflow sends it for review once it is pushed |
 | `npm run week:digest [-- --week 2026-45]` | Sends the owner the weekly digest for the Telegram channel, with a Post button |
 
 On GitHub: Actions → **ai-draft** → Run workflow does `ai:draft --pr` with the `ANTHROPIC_API_KEY` secret and the latest

@@ -14,7 +14,7 @@ The site's Telegram bot already sends data alerts and correction reports to the 
 
 ```
 data run (data.yml) ── freezes a closed week ──▶ week.yml "summary"
-                                                   facts → draft → check → commit draft → Telegram: Approve / Edit / Skip
+                                                   facts → draft → check → commit and push → Telegram: Approve / Edit / Skip
 owner taps a button ──▶ Telegram ──▶ Worker POST /api/telegram ──▶ ai-review.yml
                                                    records the decision → commits → starts the deploy (ci.yml)
 Worker hourly cron, at DIGEST_AT ──▶ week.yml "digest" ──▶ Telegram: the post, with Post / Don't post
@@ -61,7 +61,7 @@ Long pages (About, Methodology, Privacy) and hub intros are still approved in th
    run the workflow again.
 3. Drafts with the prompt's "Task: week" section, checks every number, date and country, and holds the draft to 100
    to 150 words. A draft that fails is sent back once; failing twice drops it, and the bot says so.
-4. Saves the draft, commits it with its facts, and sends it for review.
+4. Saves the draft. The workflow commits it with its facts, pushes (retrying), and only then sends it for review.
 5. Starts the production deploy, so the week's archive page is live (production rebuilds only on a deploy).
 
 On Approve, the summary shows at the top of `/this-week` and on that week's archive page ("The week in brief"),
