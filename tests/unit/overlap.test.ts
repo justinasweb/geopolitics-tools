@@ -52,6 +52,15 @@ describe('Bloc overlap model', () => {
     expect(parseState(new URLSearchParams('blocs=nato'), data).blocs).toEqual(DEFAULTS.blocs);
   });
 
+  it('reads OPEC+ from an old link, with the plus bare or encoded', () => {
+    const both: Data = { ...data, blocs: [...data.blocs, bloc('opec-plus', 'OPEC+', ['SAU', 'RUS'])] };
+    for (const plus of ['OPEC+', 'OPEC%2B']) {
+      expect(parseState(new URLSearchParams(`blocs=NATO,${plus}&a=${plus}&b=OPEC`), both)).toMatchObject({ blocs: ['nato', 'opec-plus'], a: 'opec-plus', b: 'opec' });
+    }
+    // A stray space after another bloc is still that bloc.
+    expect(parseState(new URLSearchParams('blocs=nato+,opec'), both).blocs).toEqual(['nato', 'opec']);
+  });
+
   it('gives the phone the picked pair and the chosen blocs closest to it', () => {
     expect(phoneBlocs(data, DEFAULTS)).toEqual(['brics', 'sco', 'g20', 'quad']);
   });
