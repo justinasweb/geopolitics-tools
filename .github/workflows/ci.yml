@@ -20,6 +20,8 @@ env:
   # Production builds serve the holding page as the home page until launch (src/lib/site.ts); pull requests and
   # local builds get the homepage (the development index is at /dev). At launch, set the repository variable SITE_HOLDING to false.
   SITE_HOLDING: ${{ github.event_name != 'pull_request' && vars.SITE_HOLDING != 'false' }}
+  # Every build but a pull request's is a production build, before and after launch: no /dev pages (astro.config.mjs).
+  SITE_PRODUCTION: ${{ github.event_name != 'pull_request' }}
 
 jobs:
   check:
@@ -174,6 +176,10 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with: { name: dist, path: dist }
+      - name: Make sure the build has no development pages
+        run: |
+          [ -f dist/index.html ]
+          if [ -e dist/dev ] || [ -e dist/dev.html ]; then echo "::error::dist/ has /dev pages; not deploying."; exit 1; fi
       - name: Make sure the R2 buckets and their retention rules exist
         run: |
           for b in gt-raw gt-snapshots; do

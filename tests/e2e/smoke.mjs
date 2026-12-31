@@ -274,13 +274,21 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   check(errors.length === 0, `${name}: /blocs/overlap has no console errors${errors.length ? ` (${errors.join('; ')})` : ''}`);
   await page.screenshot({ path: `${out}/blocs-overlap-${name}.png`, fullPage: true });
 
-  // The design system's components page (hidden, noindex): renders without errors or sideways scroll.
-  errors.length = 0;
-  await page.goto(`${base}/dev/components`, { waitUntil: 'networkidle' });
-  check(/noindex/.test(await page.content()), `${name}: /dev/components is noindex`);
-  check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${name}: /dev/components has no sideways scroll`);
-  check(errors.length === 0, `${name}: /dev/components has no console errors${errors.length ? ` (${errors.join('; ')})` : ''}`);
-  await page.screenshot({ path: `${out}/components-${name}.png`, fullPage: true });
+  // Production builds have no development pages; local and Preview builds do.
+  if (process.env.SITE_PRODUCTION === 'true') {
+    for (const path of ['/dev', '/dev/components', '/dev/map', '/dev/map.json']) {
+      const res = await get(path);
+      check(res.status === 404, `${name}: ${path} is not in a production build (got ${res.status})`);
+    }
+  } else {
+    // The design system's components page (hidden, noindex): renders without errors or sideways scroll.
+    errors.length = 0;
+    await page.goto(`${base}/dev/components`, { waitUntil: 'networkidle' });
+    check(/noindex/.test(await page.content()), `${name}: /dev/components is noindex`);
+    check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${name}: /dev/components has no sideways scroll`);
+    check(errors.length === 0, `${name}: /dev/components has no console errors${errors.length ? ` (${errors.join('; ')})` : ''}`);
+    await page.screenshot({ path: `${out}/components-${name}.png`, fullPage: true });
+  }
   await page.close();
 }
 await browser.close();

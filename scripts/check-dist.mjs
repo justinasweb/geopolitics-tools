@@ -2,7 +2,8 @@
 // 25 MiB per file), is missing a file the deploy relies on, or a page outside /dev/ carries a Sample tag
 // (illustrative figures must never reach a live page), or a page in the sitemap has an empty or duplicate title or
 // description, or more than one <h1>; also if _headers does not send noindex for the data files under /map/,
-// /downloads/ and /geo/, or one of those is in the sitemap. Warns on a title over 65 characters or a description outside 70–170, and on
+// /downloads/ and /geo/, or one of those is in the sitemap; also if a production build (SITE_PRODUCTION=true) has a
+// /dev page. Warns on a title over 65 characters or a description outside 70–170, and on
 // indexed pages with fewer than 3 links in from other indexed pages. Prints a size summary.
 import { readdirSync, statSync, existsSync, appendFileSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -31,6 +32,11 @@ for (const f of files) {
   if (!allowSample && f.path.endsWith('.html') && !f.path.startsWith('dev/') && readFileSync(join(dir, f.path), 'utf8').includes('gt-tag--sample')) {
     errors.push(`${f.path} shows a Sample tag: illustrative figures must not reach a live page`);
   }
+}
+// Development pages are never part of a production build (astro.config.mjs).
+if (process.env.SITE_PRODUCTION === 'true') {
+  const dev = files.filter((f) => f.path === 'dev.html' || f.path.startsWith('dev/'));
+  if (dev.length) errors.push(`a production build contains /dev pages: ${dev.map((f) => f.path).join(', ')}`);
 }
 for (const r of REQUIRED) if (!existsSync(join(dir, r))) errors.push(`missing ${r}`);
 

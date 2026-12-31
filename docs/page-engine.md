@@ -64,7 +64,7 @@ servers never see the part after `#`.
 | Atlas | `/atlas`: every live map view's layer on one map, live when any map view is. Its states are noindex. See [maps.md](maps.md), "The Atlas" |
 | This week | `/this-week`, live once one of its sources is in the snapshot, and `/this-week/{yyyy}-{ww}` for every closed ISO week the data run froze; an archived week is indexed once one of its cards has figures. See "This week" below |
 | Homepage | `/`: hero option C, the This week strip, topics, questions, countries and rankings, trust strip. Production serves the holding page there until `SITE_HOLDING` is `false`. See "Homepage" below |
-| Development index | `/dev`: every built page, noindex, disallowed in robots.txt; never linked |
+| Development index | `/dev`: every built page, in local and Preview builds only (`SITE_PRODUCTION`), noindex, disallowed in robots.txt; never linked |
 | Supply chains | `/supply-chains` and `/supply-chains/{flow}` for each of the 11 flows whose source is in the snapshot with at least one pair; the index lists only those. See "Supply chains" below |
 
 A sample build has 129 country pages and 37 indicator pages; the real snapshot has more sources and more places.

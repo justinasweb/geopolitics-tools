@@ -1,9 +1,9 @@
 ---
 // The development index at /dev: every built page, for clicking through local and Preview builds. Not linked from
 // the site, noindex, disallowed in robots.txt like the other development pages.
-import Page from '../../layouts/Page.astro';
-import { routes, type Route } from '../../lib/routes';
-import { DOSSIERS } from '../../lib/country';
+import Page from '../layouts/Page.astro';
+import { routes, type Route } from '../lib/routes';
+import { DOSSIERS } from '../lib/country';
 
 const built = routes().filter((r) => r.live);
 const of = (kind: Route['kind']) => built.filter((r) => r.kind === kind);

@@ -23,6 +23,21 @@ const noindexHeader = {
   },
 };
 
+// The development pages (/dev, the component gallery, the map engine test) are for local and Preview builds. CI sets
+// SITE_PRODUCTION=true for every build that is not a pull request's, and then they are not routes at all.
+// scripts/check-dist.mjs fails such a build if one is in dist/ anyway.
+const devPages = {
+  name: 'dev-pages',
+  hooks: {
+    'astro:config:setup': ({ injectRoute }) => {
+      if (process.env.SITE_PRODUCTION === 'true') return;
+      for (const [pattern, file] of [['/dev', 'index.astro'], ['/dev/components', 'components.astro'], ['/dev/map', 'map.astro'], ['/dev/[demo].json', '[demo].json.ts']]) {
+        injectRoute({ pattern, entrypoint: `./src/dev-pages/${file}` });
+      }
+    },
+  },
+};
+
 // Static build: every page is plain HTML, served by Cloudflare Workers static assets.
 // build.format 'file' writes /about.html, which Workers serves at /about (and redirects /about.html there).
 export default defineConfig({
@@ -30,5 +45,5 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'never',
   build: { format: 'file' },
-  integrations: [redirectsFile, noindexHeader],
+  integrations: [redirectsFile, noindexHeader, devPages],
 });
