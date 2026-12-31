@@ -8,9 +8,9 @@
   font-family: var(--sans); font-size: 17px; line-height: 27px; color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-.gt :focus-visible, .gt .is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gt :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .gt a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.gt a:hover, .gt a.is-hover { text-decoration-thickness: 2px; }
+.gt a:hover { text-decoration-thickness: 2px; }
 .gt .tnum { font-variant-numeric: tabular-nums lining-nums; }
 .gt-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -27,12 +27,12 @@
   font: 600 15px/1 var(--sans); border: 1px solid var(--brand); background: var(--brand); color: var(--on-brand); border-radius: 0; cursor: pointer; text-decoration: none; }
 .gt a.gt-btn { color: var(--on-brand); text-decoration: none; }
 .gt a.gt-btn--quiet { color: var(--brand); }
-.gt-btn:hover, .gt-btn.is-hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+.gt-btn:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
 .gt-btn--quiet { background: transparent; color: var(--brand); border-color: var(--rule-strong); }
-.gt-btn--quiet:hover, .gt-btn--quiet.is-hover { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
+.gt-btn--quiet:hover { background: var(--brand-soft); color: var(--brand); border-color: var(--brand); }
 .gt-btn:disabled, .gt-btn[aria-disabled="true"] { background: transparent; color: var(--ink-disabled); border-color: var(--ink-disabled); cursor: not-allowed; }
 .gt-iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); cursor: pointer; padding: 0; }
-.gt-iconbtn:hover, .gt-iconbtn.is-hover { background: var(--paper-sunk); }
+.gt-iconbtn:hover { background: var(--paper-sunk); }
 .gt-iconbtn svg { width: 22px; height: 22px; }
 .gt-ico { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .gt-tag--sample { background: transparent; color: var(--ink); border: 1px dashed var(--rule-strong); }
@@ -42,7 +42,7 @@
 .gt-display { font: 600 64px/68px var(--serif); font-variation-settings: "opsz" 72; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
 .gt-h2 { font: 600 30px/36px var(--serif); font-variation-settings: "opsz" 36; margin: 0; text-wrap: balance; }
 .gt-h3 a, .gt-h2 a { color: inherit; text-decoration: none; }
-.gt-h3 a:hover, .gt-h3 a.is-hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.gt-h3 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .gt-chg { display: inline-flex; align-items: center; gap: 3px; justify-content: flex-end; font-variant-numeric: tabular-nums lining-nums; }
 .gt-chg svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2; }
 .gt-label small { font-weight: 400; color: var(--ink-muted); }
@@ -53,7 +53,7 @@
 .gt-sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; border-top: 3px double var(--ink); padding-top: 14px; }
 .gt-sechead__sub { margin: 6px 0 0; font: 400 15px/22px var(--sans); color: var(--ink-muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gt a.gt-sechead__link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font: 600 15px/1 var(--sans); color: var(--brand); text-decoration: none; justify-self: start; }
-.gt a.gt-sechead__link:hover, .gt a.gt-sechead__link.is-hover { text-decoration: underline; }
+.gt a.gt-sechead__link:hover { text-decoration: underline; }
 @container page (max-width: 759px) {
   .gt-page { padding: 20px 16px 56px; gap: 44px; }
   .gt-display { font-size: 40px; line-height: 44px; }
@@ -67,6 +67,5 @@ html { background: var(--paper); }
 body.gt { margin: 0; background: var(--paper); min-height: 100vh; display: flex; flex-direction: column; }
 body.gt > main { flex: 1; width: 100%; box-sizing: border-box; }
 .gt-page--wide { max-width: 1440px; }
-.gt-pagehead { display: grid; gap: 10px; }
 .gt-prose { max-width: var(--grid-text); }
 .gt-prose > :first-child { margin-top: 0; }

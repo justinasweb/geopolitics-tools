@@ -10,11 +10,11 @@
 .gt-footer__end { display: flex; align-items: center; gap: 8px 28px; flex-wrap: wrap; }
 .gt-footer__links { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 24px; }
 .gt-footer__links a { display: inline-flex; align-items: center; min-height: 40px; font: 600 15px/1 var(--sans); color: var(--ink); text-decoration: none; }
-.gt-footer__links a:hover, .gt-footer__links a.is-hover { text-decoration: underline; }
+.gt-footer__links a:hover { text-decoration: underline; }
 .gt-footer__social { list-style: none; margin: 0; padding: 0 0 0 20px; display: flex; gap: 4px; border-left: 1px solid var(--rule); }
 .gt-social { display: inline-grid; place-items: center; width: 40px; height: 40px; color: var(--ink); border: 1px solid transparent; }
 .gt-social svg { width: 18px; height: 18px; fill: currentColor; }
-.gt-social:hover, .gt-social.is-hover { border-color: var(--rule-strong); background: var(--paper-sunk); }
+.gt-social:hover { border-color: var(--rule-strong); background: var(--paper-sunk); }
 .gt-footer__base { border-top: 1px solid var(--rule); padding-top: 14px; margin: 0; font: 400 13px/18px var(--sans); color: var(--ink-muted);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
 .gt-footer__base p { margin: 0; min-width: 0; flex: 1 1 32ch; }
@@ -27,5 +27,3 @@
   .gt-footer__social { padding: 0; border-left: 0; margin-left: -10px; }
   .gt-social { width: 44px; height: 44px; }
 }
-.gt-footer__cookie { margin: 0; font: 400 14px/20px var(--sans); color: var(--ink-muted); display: inline-flex; gap: 8px; align-items: center; }
-.gt-footer__cookie svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
