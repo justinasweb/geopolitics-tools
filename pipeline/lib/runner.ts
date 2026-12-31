@@ -335,6 +335,7 @@ export async function run(opts: RunOptions): Promise<RunReport> {
       now,
       allowShrink: opts.allowShrink ?? false,
       env: opts.env ?? process.env,
+      lastFull: st.lastFull,
       log: (...a) => log(src.id.padEnd(12), ...a),
       previous: async (name) => {
         const rec = st.files[name];
@@ -364,6 +365,7 @@ export async function run(opts: RunOptions): Promise<RunReport> {
         changed = true;
       }
       st.lastSuccess = now.toISOString();
+      if (result.full) st.lastFull = st.lastSuccess;
       st.failures = 0;
       delete st.lastError;
       st.rows = result.rows;

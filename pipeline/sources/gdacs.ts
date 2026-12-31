@@ -5,7 +5,7 @@
 // one with no saved copy) pages through all 30 days again. Orange and red alerts fit on one page, so they are always
 // asked for in full.
 import { getJson } from '../lib/http.ts';
-import { type Source, HOUR, DAY, check, guardShrink, json } from '../lib/source.ts';
+import { type Source, HOUR, DAY, check, fullDue, guardShrink, json } from '../lib/source.ts';
 
 const TYPES = 'EQ;TC;FL;VO;DR;WF';
 const PAGE = 100;
@@ -33,7 +33,7 @@ const source: Source = {
     const base = ctx.env.GDACS_BASE ?? 'https://www.gdacs.org';
     const prev = await ctx.previous('events.json');
     const saved = prev ? (JSON.parse(prev) as Collection).features : undefined;
-    const full = !Array.isArray(saved) || ctx.now.getUTCHours() === 0;
+    const full = !Array.isArray(saved) || fullDue(ctx);
     const seen = new Map<string, Feature>();
     const query = async (levels: string, days: number) => {
       const from = day(new Date(ctx.now.getTime() - days * 86_400_000));
@@ -87,7 +87,7 @@ const source: Source = {
     check(strong >= 10, `only ${strong} orange and red alerts in a year`);
     guardShrink(ctx, 'events.json', features.length, prev, (p) => (JSON.parse(p) as Collection).features!.length, 0.3);
     const dates = features.map((f) => String(f.properties.todate ?? f.properties.fromdate).slice(0, 10)).sort();
-    return { files: [json('events.json', { type: 'FeatureCollection', features })], rows: features.length, dataTo: dates.at(-1) };
+    return { files: [json('events.json', { type: 'FeatureCollection', features })], rows: features.length, dataTo: dates.at(-1), full };
   },
 };
 export default source;

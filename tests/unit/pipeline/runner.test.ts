@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Alerter } from '../../../pipeline/lib/alert.ts';
 import { createHttp, getJson } from '../../../pipeline/lib/http.ts';
 import { run, loadState, type Snapshot } from '../../../pipeline/lib/runner.ts';
-import { HOUR, DAY, CheckError, type Source, type FetchResult } from '../../../pipeline/lib/source.ts';
+import { HOUR, DAY, CheckError, fullDue, type Source, type FetchResult } from '../../../pipeline/lib/source.ts';
 import type { Stores } from '../../../pipeline/lib/store.ts';
 import { tempStores } from './helpers.ts';
 
@@ -230,4 +230,27 @@ it('keeps a failing source’s last good copy out of its retention rule, so a bu
   // Saving the copy again is not a change of data.
   expect(st.lastChange).toBe('2026-10-01T00:00:00.000Z');
   expect(st.failures).toBe(30);
+});
+
+it('remembers when a full fetch last succeeded, so the first run of each UTC day can do one', async () => {
+  const stores = tempStores();
+  const seen: boolean[] = [];
+  let fail = false;
+  const src = fakeSource('s', () => ({ files: [], rows: 0 }), {
+    fetch: async (ctx) => {
+      const full = fullDue(ctx);
+      seen.push(full);
+      if (fail) throw new Error('down');
+      return { files: [{ name: 'x.json', body: String(seen.length) }], rows: 1, full };
+    },
+  });
+  const at = async (iso: string) => run({ sources: [src], stores, http, alerter: recorder(), now: new Date(iso), force: true, log: () => {} });
+  await at('2026-10-24T03:23:00Z');
+  await at('2026-10-24T04:23:00Z');
+  fail = true;
+  await at('2026-10-25T02:23:00Z');
+  fail = false;
+  await at('2026-10-25T03:23:00Z');
+  await at('2026-10-25T04:23:00Z');
+  expect(seen).toEqual([true, false, true, true, false]);
 });

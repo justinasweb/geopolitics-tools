@@ -1,7 +1,7 @@
 // IODA (Georgia Tech) internet outage events → ioda/outage_events.json, country-level events over
 // 365 days in the API's own { data: [...] } format. Outages per country and year, and the outages layer.
 import { getJson } from '../lib/http.ts';
-import { type Source, HOUR, DAY, check, guardShrink, json } from '../lib/source.ts';
+import { type Source, HOUR, DAY, check, fullDue, guardShrink, json } from '../lib/source.ts';
 
 /** The API's longest window without an entityCode filter is under 28 days. */
 export const STEP = 27 * 86_400;
@@ -32,7 +32,7 @@ const source: Source = {
     // to older events still arrive.
     const until = Math.floor(ctx.now.getTime() / 1000);
     const yearAgo = until - 365 * 86_400;
-    const full = !Array.isArray(saved) || ctx.now.getUTCHours() === 0;
+    const full = !Array.isArray(saved) || fullDue(ctx);
     const start = full ? yearAgo : until - STEP;
     const key = (e: Event) => `${e.location}|${e.start}`;
     const seen = new Map<string, Event>();
@@ -59,7 +59,7 @@ const source: Source = {
     guardShrink(ctx, 'outage_events.json', data.length, prev, (p) => (JSON.parse(p) as Res).data!.length, 0.3);
     const newest = new Date(Math.max(...data.map((e) => e.start as number)) * 1000).toISOString().slice(0, 10);
     // Request metadata (query time and the like) is left out, so an unchanged list saves no new copy.
-    return { files: [json('outage_events.json', { type, data })], rows: data.length, dataTo: newest };
+    return { files: [json('outage_events.json', { type, data })], rows: data.length, dataTo: newest, full };
   },
 };
 export default source;

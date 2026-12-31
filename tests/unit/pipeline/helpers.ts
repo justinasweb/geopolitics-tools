@@ -25,7 +25,7 @@ export const fakeHttp = (routes: Route[], calls?: string[]): Http => createHttp(
 
 export const tempStores = (): Stores => openStores(`dir:${mkdtempSync(`${tmpdir()}/gt-`)}`);
 
-export function ctxFor(http: Http, previous: Record<string, string> = {}, now = new Date('2026-10-24T12:00:00Z')): FetchContext {
+export function ctxFor(http: Http, previous: Record<string, string> = {}, now = new Date('2026-10-24T12:00:00Z'), lastFull?: string): FetchContext {
   return {
     http,
     now,
@@ -33,6 +33,7 @@ export function ctxFor(http: Http, previous: Record<string, string> = {}, now = 
     previous: async (name) => previous[name] ?? null,
     allowShrink: false,
     env: {},
+    lastFull,
   };
 }
 
