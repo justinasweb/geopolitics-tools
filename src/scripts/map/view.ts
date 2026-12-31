@@ -9,6 +9,7 @@ import type { LayerFile } from '../../lib/map/types';
 import type { Hit, MapController } from './engine';
 import { countryPanelHtml, tooltipHtml } from './panel';
 import { showYear } from './by-year';
+import { retryable } from './load';
 import { readState, writeState, type StateContext } from './state';
 import { esc, fill } from './text';
 
@@ -35,10 +36,11 @@ export function initMapView(root: HTMLElement): void {
   const summary = document.querySelector('[data-filters-summary]');
 
   // The layer file is small and comes first: the panel, the URL state and the map all read it.
-  const layer: Promise<LayerFile> = fetch(root.dataset.layer!).then((r) => {
+  // Retry fetches it again after a failure.
+  const layer = retryable(() => fetch(root.dataset.layer!).then((r) => {
     if (!r.ok) throw new Error(`layer ${r.status}`);
     return r.json() as Promise<LayerFile>;
-  });
+  }).then((f) => { adopt(f); return f; }));
   const yearsInPage = [...root.querySelectorAll<HTMLElement>('.gt-pyear[data-year]')].map((e) => Number(e.dataset.year));
   let file: LayerFile | null = null;
   let ctrl: MapController | null = null;
@@ -223,7 +225,7 @@ export function initMapView(root: HTMLElement): void {
         const [engine, base, f] = await Promise.all([
           import('./engine'),
           fetch(root.dataset.basemap!).then((r) => { if (!r.ok) throw new Error(`basemap ${r.status}`); return r.json(); }),
-          layer,
+          layer(),
         ]);
         ctrl = engine.createMap(canvasEl, base, f, {
           ready() {
@@ -366,7 +368,7 @@ export function initMapView(root: HTMLElement): void {
   }
 
   // ---------- the state in the URL, once the layer file is in ----------
-  layer.then((f) => {
+  function adopt(f: LayerFile) {
     file = f;
     // A page without a year control (the engine's test page) shows the layer's latest year.
     if (!f.years.includes(year)) year = f.year;
@@ -383,5 +385,6 @@ export function initMapView(root: HTMLElement): void {
       note.textContent = moved;
       (slider?.closest('[data-gt-years], [data-gt-periods]') ?? world).append(note);
     }
-  }, (e) => fail((e as Error).message));
+  }
+  layer().catch((e) => fail((e as Error).message));
 }

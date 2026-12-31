@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadWanted } from '../../src/scripts/map/load.ts';
+import { loadWanted, retryable } from '../../src/scripts/map/load.ts';
 
 /** Loads that end only when the test says so. */
 function held() {
@@ -30,5 +30,16 @@ describe('loading the layer wanted now (Atlas)', () => {
     await tick();
     open.get('oil')!.reject(new Error('oil 500'));
     await expect(got).rejects.toThrow('oil 500');
+  });
+});
+
+describe('the map layer file and Retry', () => {
+  it('fetches again after a failure, and only once after it works', async () => {
+    let calls = 0;
+    const load = retryable(async () => { if (++calls === 1) throw new Error('layer 503'); return 'file'; });
+    await expect(load()).rejects.toThrow('layer 503');
+    expect(await load()).toBe('file');
+    expect(await load()).toBe('file');
+    expect(calls).toBe(2);
   });
 });

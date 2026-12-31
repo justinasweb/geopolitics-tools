@@ -16,3 +16,16 @@ export async function loadWanted<T>(wanted: () => string, load: (key: string) =>
     }
   }
 }
+
+/** One load shared by every caller and kept once it works. A failed one is forgotten, so the next call (Retry) loads again. */
+export function retryable<T>(load: () => Promise<T>): () => Promise<T> {
+  let kept: Promise<T> | null = null;
+  return () => {
+    if (!kept) {
+      const p = load();
+      kept = p;
+      p.catch(() => { kept = null; });
+    }
+    return kept;
+  };
+}
