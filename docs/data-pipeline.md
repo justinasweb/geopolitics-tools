@@ -211,7 +211,7 @@ node pipeline/import.ts wpp-age WPP2024_PopulationByAge5GroupSex_Medium.csv.gz -
 Without a local copy of the repository, the **import** workflow does the same with the repository's secrets: Actions
 tab → import → Run workflow, with the kind and the file's download address (and `name` when the address does not end
 in the file's own name, as USGS needs `MCS2026_Commodities_Data.csv`). The next hourly run starts a deploy with the new
-snapshot within a day (above); run the **ci** workflow on `main` to rebuild sooner.
+snapshot within a day (above); run the **ci** workflow on `main` to rebuild sooner. Neither way needs the API keys: an import leaves a fetched source's entry in `status.json` switched on as the data run left it.
 
 It takes the file as downloaded: CSV, tab-delimited text (`.tsv`, `.txt`, or the IMF's text `.xls`), JSON or an Excel workbook (the sheet with the needed columns is found, or name
 it with `--sheet=`), gzipped or zipped (`--entry=` picks the file when a zip holds several); Windows text is turned

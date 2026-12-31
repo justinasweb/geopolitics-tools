@@ -257,7 +257,19 @@ export async function publish(stores: Stores, state: State, own: string[], about
     await stores.snapshots.put('latest.json', snap, 'application/json');
   }
   await stores.raw.put(STATE_KEY, enc(state), 'application/json');
-  await stores.snapshots.put('status.json', enc(publicStatus(now, state, about.sources, snapshot, about.imported)), 'application/json');
+  const status = publicStatus(now, state, about.sources, snapshot, about.imported);
+  // Whether a source is switched on depends on the keys this process has. A writer that does not run a source (the
+  // import tool, which has none) leaves it on if the status said so, instead of reporting it off.
+  const off = about.sources.filter((s) => s.enabled !== true && !own.includes(s.id));
+  if (off.length) {
+    const b = await stores.snapshots.get('status.json');
+    const before = b ? (JSON.parse(new TextDecoder().decode(b)) as Partial<ReturnType<typeof publicStatus>>) : null;
+    for (const s of off) {
+      const had = before?.sources?.[s.id];
+      if (had && 'enabled' in had && had.enabled) status.sources[s.id] = had;
+    }
+  }
+  await stores.snapshots.put('status.json', enc(status), 'application/json');
   return { snapshot, published };
 }
 
